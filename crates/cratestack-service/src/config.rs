@@ -157,15 +157,6 @@ impl ServiceConfig {
     }
 }
 
-/// Reads `{prefix}_ENV`; `true` for `production` or `prod`. Free function
-/// (in addition to [`ServiceConfig::is_production`]) for callers that need
-/// the answer before a [`ServiceConfig`] exists yet.
-pub fn is_production_env(prefix: &str) -> bool {
-    std::env::var(format!("{prefix}_ENV"))
-        .map(|value| matches!(value.as_str(), "production" | "prod"))
-        .unwrap_or(false)
-}
-
 mod redact;
 mod values;
 
