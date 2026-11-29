@@ -80,6 +80,9 @@ impl ServiceConfig {
             .unwrap_or(default_port);
         let public_base_url =
             lookup("PUBLIC_BASE_URL").unwrap_or_else(|| format!("http://127.0.0.1:{port}"));
+        // Through the same injected lookup as every other variable: `from_env` passes the real environment, so
+        // `{prefix}_ENV` is read as before, and `from_env_with`'s fake can test it (ANR-1582).
+        let production = matches!(lookup("ENV").as_deref(), Some("production" | "prod"));
 
         #[cfg(feature = "postgres")]
         let database_url = lookup("DATABASE_URL").ok_or_else(|| {
@@ -99,7 +102,7 @@ impl ServiceConfig {
             object_storage_access_key: lookup("OBJECT_STORAGE_ACCESS_KEY"),
             object_storage_secret_key: lookup("OBJECT_STORAGE_SECRET_KEY"),
             public_base_url,
-            production: is_production_env(prefix),
+            production,
             env_prefix: prefix.to_string(),
         })
     }
