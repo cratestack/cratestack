@@ -65,9 +65,9 @@
   },
   "devDependencies": {
     "@cratestack/ts-types": "0.20.6",
-    "@napi-rs/cli": "^3.10.12",
+    "@napi-rs/cli": "^3.11.1",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=24"
