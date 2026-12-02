@@ -3,8 +3,9 @@
 //!
 //! A tower service the application mounts on its own axum router,
 //! authenticated by the application's own `AuthProvider`: the extension
-//! point its REST and RPC routers use. It speaks MCP `2026-07-28` only:
-//! one `POST` endpoint, no sessions, every request self-contained.
+//! point its REST and RPC routers use. It speaks MCP `2026-07-28` and
+//! `2025-11-25` (`version.rs`): one `POST` endpoint, no sessions, every
+//! request self-contained, 2025-11-25's `initialize` included.
 //!
 //! What this adds around `rmcp`'s service, and why each is here rather than
 //! left to `rmcp`:
@@ -19,6 +20,9 @@
 //!   token by default; [`CredentialPresence`] (`presence.rs`) lets a
 //!   provider that authenticates another way decide (cratestack#1243), and
 //!   an `AuthRefusal` keeps its status, members and challenges.
+//! - **The versions served** (`version.rs`). Without `rmcp`'s
+//!   per-request-metadata requirement (a 2025-11-25 client sends none), a
+//!   request must name one served version in its header, or it is refused.
 //! - **Two request shapes `rmcp` would serve** (`strict.rs`): a token in
 //!   the query string, and a header MCP mirrors from the body sent twice.
 //! - **The caller's identity** (`caller.rs`). The provider's
@@ -76,6 +80,7 @@ mod resource;
 mod strict;
 #[cfg(test)]
 mod tests_call_guard;
+mod version;
 
 pub use builder::{StreamableHttp, StreamableHttpServer};
 pub use error::HttpConfigError;

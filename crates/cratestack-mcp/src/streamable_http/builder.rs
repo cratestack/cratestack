@@ -126,14 +126,17 @@ impl<T: McpTools, A: AuthProvider> StreamableHttpServer<T, A> {
         }
         let server = Arc::new(server);
 
-        // Stateless (2026-07-28 has no sessions), JSON answers for a
-        // terminal message, per-request protocol metadata required, and the
-        // Origin list enforced even if it were empty: the guard's check is
-        // the first wall, this is the second (defence in depth).
+        // Stateless (2026-07-28 has no sessions, and 2025-11-25's
+        // `initialize` is answered per request, with no session), JSON
+        // answers for a terminal message, and the Origin list enforced even
+        // if it were empty: the guard's check is the first wall, this is
+        // the second (defence in depth). `rmcp`'s per-request-metadata
+        // requirement is off, because a 2025-11-25 client sends none; the
+        // guard's `version.rs` refuses a request that names no served
+        // version instead.
         let config = StreamableHttpServerConfig::default()
             .with_legacy_session_mode(false)
             .with_json_response(true)
-            .with_stateless_protocol_metadata_required(true)
             .with_max_request_body_bytes(MAX_BODY_BYTES)
             .with_allowed_hosts(hosts)
             .with_allowed_origins(origins.for_rmcp())

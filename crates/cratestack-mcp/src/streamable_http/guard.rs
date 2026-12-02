@@ -48,6 +48,7 @@ use super::presence::CredentialPresence;
 use super::reply::{self, Reply};
 use super::resource::Resolved;
 use super::strict;
+use super::version;
 use crate::server::McpServer;
 use crate::table::McpTools;
 
@@ -123,6 +124,9 @@ impl<T: McpTools, A: AuthProvider> Shared<T, A> {
             };
         if let Some(name) = strict::repeated_mirror(&parts.headers) {
             return reply::header_mismatch(format!("the {name} header appears more than once"));
+        }
+        if let Some(refusal) = version::refuse_unserved(&parts.headers, &body) {
+            return refusal;
         }
 
         hand_over(&mut parts, caller);

@@ -16,11 +16,14 @@ fn server(tools: FakeTools) -> StdioServer<FakeTools> {
 }
 
 #[tokio::test]
-async fn discover_advertises_exactly_2026_07_28_and_tools() {
+async fn discover_advertises_2025_11_25_and_2026_07_28_and_tools() {
     let mut client = Client::start(server(FakeTools::default()));
     let response = client.request("server/discover", json!({})).await;
     let result = &response["result"];
-    assert_eq!(result["supportedVersions"], json!([PROTOCOL_VERSION]));
+    assert_eq!(
+        result["supportedVersions"],
+        json!(["2025-11-25", PROTOCOL_VERSION])
+    );
     assert_eq!(PROTOCOL_VERSION, "2026-07-28");
     assert!(result["capabilities"]["tools"].is_object(), "{result}");
     assert!(result["capabilities"].get("resources").is_none());
@@ -138,10 +141,10 @@ async fn a_5xx_error_reveals_only_the_rest_envelope() {
 async fn another_protocol_version_is_refused() {
     let tools = FakeTools::default();
     let mut client = Client::start(server(tools.clone()));
-    // A 2026-07-28-shaped request that names the previous revision.
+    // A 2026-07-28-shaped request that names a revision with no place here.
     let response = client
         .request_as(
-            "2025-11-25",
+            "2025-06-18",
             "tools/call",
             json!({ "name": "echo", "arguments": { "text": "x" } }),
         )
@@ -151,24 +154,58 @@ async fn another_protocol_version_is_refused() {
     client.close().await.expect("clean exit");
 }
 
+/// stdio: a 2025-11-25 client opens with `initialize` and
+/// `notifications/initialized`, then lists and calls; an older version is
+/// `-32022` with the list, and `rmcp` ends a connection whose opening
+/// request failed.
 #[tokio::test]
-async fn a_legacy_initialize_is_refused() {
-    let mut client = Client::start(server(FakeTools::default()));
-    let response = client
-        .send(json!({
+async fn a_2025_11_25_handshake_then_list_and_call() {
+    let tools = FakeTools::default();
+    let mut client = Client::start(server(tools.clone()));
+    let init = |version: &str| {
+        json!({
             "jsonrpc": "2.0", "id": 1, "method": "initialize",
             "params": {
-                "protocolVersion": "2025-11-25",
+                "protocolVersion": version,
                 "capabilities": {},
                 "clientInfo": { "name": "legacy", "version": "0" },
             },
+        })
+    };
+    let response = client.send(init("2025-11-25")).await;
+    assert_eq!(
+        response["result"]["protocolVersion"], "2025-11-25",
+        "{response}"
+    );
+    client
+        .notify(json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }))
+        .await;
+    let listed = client
+        .send(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list" }))
+        .await;
+    assert_eq!(listed["result"]["tools"][0]["name"], "echo", "{listed}");
+    let call = client
+        .send(json!({
+            "jsonrpc": "2.0", "id": 3, "method": "tools/call",
+            "params": { "name": "echo", "arguments": { "text": "hi" } },
         }))
         .await;
     assert_eq!(
-        response["error"]["code"], -32022,
-        "no handshake revision is supported, so initialize cannot succeed: {response}"
+        call["result"]["structuredContent"],
+        json!({ "text": "hi" }),
+        "{call}"
     );
-    // `rmcp` ends a connection whose opening request failed.
+    assert_eq!(tools.runs(), 1);
+    client.close().await.expect("clean exit");
+
+    let mut client = Client::start(server(FakeTools::default()));
+    let response = client.send(init("2025-06-18")).await;
+    assert_eq!(response["error"]["code"], -32022, "{response}");
+    assert_eq!(
+        response["error"]["data"]["supported"],
+        json!(["2025-11-25", "2026-07-28"]),
+        "{response}"
+    );
     assert!(client.close().await.is_err());
 }
 

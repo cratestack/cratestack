@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### MCP: serve the 2025-11-25 `initialize` handshake again, and move `rmcp` to 3.12.0
+
+**This widens what the MCP server accepts.** `cratestack-mcp` served only `2026-07-28` and refused every `initialize` with `-32022`. It now also answers `initialize` for **`2025-11-25`**, so a client that still opens with the handshake (an older MCP Inspector or SDK) connects. No older revision is added: `2025-06-18`, `2025-03-26` and `2024-11-05` still get `-32022` and the list, `["2025-11-25", "2026-07-28"]` (`server/discover` now lists both). `rmcp` alone would have agreed on `2025-11-25` for a client asking for `2025-06-18`; this server refuses it.
+
+- **No session.** Over Streamable HTTP each 2025-11-25 request is answered on its own (no `Mcp-Session-Id`, `GET` and `DELETE` still `405`), so the caller the guard authenticated for a request is the caller of that request, and a session id can never carry one caller's identity to another. Over stdio the connection handshakes as `rmcp` does.
+- **The caller guard holds on the new path.** `initialize` (no `serverInfo`, no capabilities), `notifications/initialized`, `ping`, every list and `tools/call` need the guard's caller: over HTTP an unauthenticated request is `401` before any MCP handling, and a request that reaches the handler without a caller is `-32603`. `ping` now resolves the caller too (`rmcp`'s default answered it whoever asked).
+- **A request must name a served version.** A 2025-11-25 client sends no per-request `_meta`, so `rmcp`'s `stateless_protocol_metadata_required` is off. The guard (`version.rs`) takes over its job: any request but `initialize` must carry exactly one `MCP-Protocol-Version` naming `2025-11-25` or `2026-07-28`, else `400` with `-32020` (none) or `-32022` and the list. Not changed for `2026-07-28`: its requests still need their `_meta`.
+- **Embedders.** `PROTOCOL_VERSION` stays `"2026-07-28"` (the newest). A request that names `2025-11-25` in its `_meta` without an `initialize` is now served (it was refused); it is as stateless as any other.
+- **`rmcp` 3.4.1 to 3.12.0** (workspace requirement and every lockfile that holds it). Its changelog for 3.10 to 3.12 lists no breaking change and no new protocol revision; `2026-07-28` is still its `LATEST`. Carried in: `rmcp` now rejects methods a server did not advertise by default, and bounds buffered Streamable HTTP responses (3.11).
+- **Tests.** `tests/http_legacy_lifecycle.rs`, `tests_call_guard/legacy.rs`, `tests/protocol.rs::a_2025_11_25_handshake_then_list_and_call`; the Inspector conformance run (`just mcp-conformance`) now drives a 2025-11-25 client over stdio and HTTP.
+
 ### New crate `cratestack-catalog`: the RFC 9727 API catalogue at `/.well-known/api-catalog`
 
 Additive. Services that published an [RFC 9727](https://www.rfc-editor.org/rfc/rfc9727) catalogue each carried their own copy of the same code; this crate is that code once, with the union of their rules. It is a library mounted by hand beside the generated routes, not schema codegen, and the macros do not change.

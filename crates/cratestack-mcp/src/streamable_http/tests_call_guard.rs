@@ -11,6 +11,7 @@
 
 mod discovery;
 mod every_method;
+mod legacy;
 
 use bytes::Bytes;
 use cratestack_core::{

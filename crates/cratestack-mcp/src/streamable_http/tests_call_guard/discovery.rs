@@ -29,7 +29,7 @@ async fn a_discover_that_skipped_the_guard_fails_closed() {
     let guarded = answer(inner.handle(guarded).await).await;
     assert_eq!(
         guarded["result"]["supportedVersions"],
-        json!(["2026-07-28"]),
+        json!(["2025-11-25", "2026-07-28"]),
         "{guarded}"
     );
     assert!(
@@ -59,7 +59,7 @@ async fn an_authenticated_discover_is_rmcps_default_answer_whole() {
         guarded["result"],
         json!({
             "resultType": "complete",
-            "supportedVersions": ["2026-07-28"],
+            "supportedVersions": ["2025-11-25", "2026-07-28"],
             "capabilities": { "tools": {} },
             "ttlMs": 0,
             "cacheScope": "private",

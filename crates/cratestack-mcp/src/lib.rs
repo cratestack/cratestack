@@ -38,11 +38,16 @@
 //!
 //! # Protocol version
 //!
-//! Pinned to [`PROTOCOL_VERSION`] (`2026-07-28`): no `initialize`, no
-//! session, `server/discover` required. `rmcp` 3.4's `ProtocolVersion::LATEST`
-//! still names `2025-11-25`, so relying on its default would silently
-//! advertise the older revision. The server advertises exactly one version,
-//! so a legacy `initialize` is refused rather than negotiated down.
+//! Two revisions: [`PROTOCOL_VERSION`] (`2026-07-28`: no `initialize`, no
+//! session, `server/discover` required) and `2025-11-25`, whose
+//! `initialize` handshake is answered again. Neither opens a session: over
+//! Streamable HTTP each 2025-11-25 request is answered on its own, with the
+//! caller the guard authenticated for it, and over stdio the connection
+//! handshakes as `rmcp` does. Every other revision is refused with
+//! `-32022` and the list, never negotiated down: `rmcp` would agree on
+//! `2025-11-25` for a client asking `2025-06-18`, and this server does not.
+//! The list is `SUPPORTED` in `server/discovery.rs`; it is set explicitly
+//! because `rmcp`'s default is every revision it knows.
 
 mod admission;
 mod call;
@@ -76,7 +81,8 @@ pub use streamable_http::{
 };
 pub use table::{ArgumentsError, McpTools, ToolDescriptor, decode_arguments, encode_output};
 
-/// The one MCP revision this server speaks (ADR 0002 § Transports).
+/// The newest MCP revision this server speaks (ADR 0002 § Transports); it
+/// also answers `2025-11-25`'s `initialize` handshake.
 pub const PROTOCOL_VERSION: &str = "2026-07-28";
 
 /// The vendor `_meta` key a `tools/call` may carry an idempotency key under

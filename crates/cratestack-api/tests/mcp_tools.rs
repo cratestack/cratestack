@@ -25,7 +25,7 @@ async fn tools_list_is_exactly_the_annotated_tools_in_declaration_order() {
     let discovered = client.request("server/discover", json!({})).await;
     assert_eq!(
         discovered["result"]["supportedVersions"],
-        json!(["2026-07-28"])
+        json!(["2025-11-25", "2026-07-28"])
     );
 
     let listed = client.request("tools/list", json!({})).await;

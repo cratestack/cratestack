@@ -25,6 +25,8 @@ use crate::table::McpTools;
 mod config;
 mod discovery;
 
+pub(crate) use discovery::SUPPORTED;
+
 /// An MCP server over one schema's tools.
 ///
 /// Over stdio it answers as one caller, a constructor argument with no
@@ -82,6 +84,14 @@ impl<T: McpTools> ServerHandler for McpServer<T> {
 
     fn supported_protocol_versions(&self) -> Cow<'static, [ProtocolVersion]> {
         Cow::Borrowed(&discovery::SUPPORTED)
+    }
+
+    /// `rmcp`'s default answers `ping` whoever asks. On 2025-11-25 a `ping`
+    /// is an ordinary request, so it resolves the caller like every other
+    /// method (below 2026-07-28 it has no `_meta`, and `{}` is enough).
+    async fn ping(&self, context: RequestContext<RoleServer>) -> Result<(), ErrorData> {
+        self.caller.resolve(&context)?;
+        Ok(())
     }
 
     async fn list_tools(

@@ -2,19 +2,14 @@
 
 ## 0.21.0 (2026-11-21)
 
-<!-- TODO: edit this section from the seed below -->
-<!-- seeded from v0.20.6..HEAD at bccf7a23b090748a5ec0ab487374a1896b0e6f97 -->
-
-This is an auto-generated seed. Please rewrite into narrative prose describing
-the changes in this release, grouped by concern. Refer to existing entries in
-this file for the house prose style. Do not commit with this placeholder text.
-
-### Changes
-
-#### Features
-
-- write Bytes, Geography and Geometry as CBOR byte strings (#1426)
-- database errors keep table, column and schema; log-safe accessors (#1429)
+- No change to this package's code. From 0.21.0 a CrateStack server writes a
+  schema `Bytes`, `Geography` or `Geometry` field as a CBOR byte string
+  instead of an array of integers (cratestack#1425, #1426). `decodeJson` has
+  handed a byte string over as a list of integers since 0.19.6, so generated
+  Dart code reads both forms alike; new tests in `native_cbor_codec_test.dart`
+  and `web_cbor_codec_test.dart` pin it on native and web. An app resolving
+  this package below 0.19.6 breaks against a 0.21.0 server: upgrade it first.
+  Dart still sends integer arrays, which servers accept.
 
 ## 0.20.6 (2026-11-20)
 
