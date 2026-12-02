@@ -135,9 +135,9 @@ For a desktop client that reads the common `mcpServers` configuration:
 }
 ```
 
-The client must speak protocol `2026-07-28`. The server offers only that revision, so a client that
-opens with a legacy `initialize` is refused with `-32022 Unsupported protocol version` instead of
-being negotiated down. With the Inspector, that is `--protocol-era modern`.
+The client speaks protocol `2026-07-28` (with the Inspector, `--protocol-era modern`) or `2025-11-25`
+(`--protocol-era legacy`: its `initialize` handshake is answered, with no session). Any older revision
+is refused with `-32022 Unsupported protocol version` instead of being negotiated down.
 
 ## Run over Streamable HTTP
 
@@ -254,8 +254,9 @@ cases, over stdio and over Streamable HTTP:
 - `resources/read` for a record, for a collection, and for a hidden row, which answers exactly like a
   missing one.
 
-It also runs the refusals: no token (over stdio the server does not even start), a token for another
-audience, and a legacy-era client. A refusal must give the server's own reason, so a server that
+It also runs a legacy-era (`2025-11-25`) client over stdio and HTTP, served as its own caller, and the
+refusals: no token (over stdio the server does not even start; over HTTP, for a legacy-era client too)
+and a token for another audience. A refusal must give the server's own reason, so a server that
 died of something else fails the case. The run fails unless every expected case ran, under a
 distinct name, and passed. CI runs it in the `mcp-example` job.
 

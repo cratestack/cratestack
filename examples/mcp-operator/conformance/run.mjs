@@ -41,13 +41,13 @@ function stdioTarget(token, era = "modern") {
   };
 }
 
-function httpTarget(url, token) {
+function httpTarget(url, token, era = "modern") {
   const auth = token ? ["--header", `Authorization: Bearer ${token}`] : [];
   // `--stored-auth-only`: a 401 must end the run, never open a browser.
   return {
     name: "http",
     target: [url],
-    options: ["--transport", "http", "--protocol-era", "modern", "--stored-auth-only", ...auth],
+    options: ["--transport", "http", "--protocol-era", era, "--stored-auth-only", ...auth],
   };
 }
 
@@ -179,9 +179,9 @@ try {
     call(stdioTarget(mint(http.url, "u-1", "member")), "--method", "tools/list"),
     (r) => r.status !== 0 && r.result === undefined
       && /MCP_EXAMPLE_TOKEN refused: .*token audience is not this resource/.test(r.raw));
-  check("stdio", "control: a legacy-era (initialize) client is refused, not negotiated down",
+  check("stdio", "a legacy-era (2025-11-25 initialize) client is served",
     call(stdioTarget(mint(STDIO_AUDIENCE, "u-1", "member"), "legacy"), "--method", "tools/list"),
-    (r) => r.status !== 0 && /Unsupported protocol version/.test(r.raw));
+    (r) => r.status === 0 && Array.isArray(r.result.tools) && r.result.tools.length > 0);
 
   // Streamable HTTP: a bearer token whose audience is this endpoint's URL.
   suite(
@@ -198,6 +198,16 @@ try {
     call(httpTarget(http.url, mint(STDIO_AUDIENCE, "u-1", "member")), "--method", "tools/list"),
     (r) => r.status !== 0 && r.error.code === "auth_required");
 
+  // 2025-11-25 over HTTP: the initialize handshake, answered per request
+  // with no session, and only for a caller the guard authenticated.
+  check("http", "a legacy-era (2025-11-25 initialize) client is served, as its own caller",
+    call(httpTarget(http.url, mint(http.url, "u-1", "member"), "legacy"),
+      "--method", "tools/call", "--tool-name", "recent_posts", "--tool-args-json", '{"limit":10}'),
+    (r) => r.status === 0 && r.result.isError === false && same(ids(text(r)), [1, 2, 4]));
+  check("http", "a legacy-era client without a token: 401, auth_required, no serverInfo",
+    call(httpTarget(http.url, null, "legacy"), "--method", "tools/list"),
+    (r) => r.status !== 0 && r.error.code === "auth_required" && !/serverInfo/.test(r.raw));
+
   // cratestack#1245: a non-bearer credential opens the endpoint, and is
   // refused like a bearer token.
   check("http", "X-Agent-Token: the same token opens the endpoint, rows filtered by @@allow",
@@ -211,4 +221,4 @@ try {
   http.child.kill();
 }
 
-h.finish(2 * SUITE_CASES + 3 + 5);
+h.finish(2 * SUITE_CASES + 3 + 5 + 2);

@@ -2,7 +2,7 @@
 
 **L4 — the MCP binding.** Serves a CrateStack schema's `@mcp(tool)` procedures and `@@mcp(resource)`
 models to agents over the
-[Model Context Protocol](https://modelcontextprotocol.io), revision `2026-07-28`, through the same
+[Model Context Protocol](https://modelcontextprotocol.io), revision `2026-07-28` (and `2025-11-25`'s `initialize` handshake, with no session), through the same
 generated policy check as REST and RPC (ADR 0002, cratestack#1033).
 
 You do not depend on this crate directly. Enable the `mcp` feature on the facade your schema already

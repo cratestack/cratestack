@@ -229,7 +229,10 @@ async fn discovery_is_authenticated_too() {
         .unwrap();
     let reply = send(&served(&FakeTools::default()), request).await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.text);
-    assert_eq!(reply.result()["supportedVersions"], json!(["2026-07-28"]));
+    assert_eq!(
+        reply.result()["supportedVersions"],
+        json!(["2025-11-25", "2026-07-28"])
+    );
 }
 
 fn forbidding(_: &http::HeaderMap) -> Result<CratestackContext, CratestackError> {

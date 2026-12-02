@@ -191,40 +191,40 @@ async fn the_allowed_host_defaults_to_the_identifiers_authority() {
     assert_eq!(tools.runs(), 1);
 }
 
-/// 2026-07-28 has no sessions. A legacy `initialize` is answered like any
-/// other request from a version this server does not speak, and no session
-/// is ever minted. With `rmcp`'s legacy session mode on, it would try to
-/// open one instead.
+/// 2025-11-25's `initialize` is answered, and still opens no session:
+/// 2026-07-28 has none and the 2025-11-25 path is stateless too (the
+/// lifecycle is in `http_legacy_lifecycle.rs`). A version with no place
+/// here (2025-06-18) is `-32022`.
 #[tokio::test]
 async fn a_legacy_initialize_opens_no_session() {
-    let body = json!({
-        "jsonrpc": "2.0",
-        "id": 1,
-        "method": "initialize",
-        "params": {
-            "protocolVersion": "2025-11-25",
-            "capabilities": {},
-            "clientInfo": { "name": "legacy", "version": "0" },
-        },
-    });
-    let mut request = post("/mcp", Some(&token("u-1")), &body)
-        .body(Body::from(body.to_string()))
-        .unwrap();
-    request
-        .headers_mut()
-        .insert("mcp-protocol-version", "2025-11-25".parse().unwrap());
+    for (version, code) in [("2025-11-25", None), ("2025-06-18", Some(-32022))] {
+        let body = json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": version,
+                "capabilities": {},
+                "clientInfo": { "name": "legacy", "version": "0" },
+            },
+        });
+        let mut request = post("/mcp", Some(&token("u-1")), &body)
+            .body(Body::from(body.to_string()))
+            .unwrap();
+        request
+            .headers_mut()
+            .insert("mcp-protocol-version", version.parse().unwrap());
 
-    let reply = send(&served(&FakeTools::default()), request).await;
+        let reply = send(&served(&FakeTools::default()), request).await;
 
-    assert!(
-        reply.headers.get("mcp-session-id").is_none(),
-        "{:?}",
-        reply.headers
-    );
-    assert_eq!(
-        reply.json()["error"]["code"],
-        json!(-32022),
-        "{}",
-        reply.text
-    );
+        assert!(
+            reply.headers.get("mcp-session-id").is_none(),
+            "{:?}",
+            reply.headers
+        );
+        match code {
+            None => assert_eq!(reply.result()["protocolVersion"], version),
+            Some(code) => assert_eq!(reply.json()["error"]["code"], json!(code), "{}", reply.text),
+        }
+    }
 }

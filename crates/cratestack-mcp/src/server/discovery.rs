@@ -1,4 +1,4 @@
-//! What the server says about itself: the one version it speaks, the
+//! What the server says about itself: the versions it speaks, the
 //! `serverInfo` it reports, `get_info`'s config, and the three methods whose
 //! answer is that config, a constant or a refusal: `server/discover`,
 //! `completion/complete` and a legacy `initialize`. Split from `server.rs`
@@ -28,9 +28,10 @@ use rmcp::{ErrorData, ServerHandler};
 use super::McpServer;
 use crate::table::McpTools;
 
-/// The single version [`ServerHandler::supported_protocol_versions`]
-/// returns. A `static` because the trait wants a `'static` slice.
-pub(super) static SUPPORTED: [ProtocolVersion; 1] = [ProtocolVersion::V_2026_07_28];
+/// The versions [`ServerHandler::supported_protocol_versions`] returns:
+/// 2025-11-25, whose `initialize` is answered, and 2026-07-28. No older one. A `static` because the trait wants a `'static` slice.
+pub(crate) static SUPPORTED: [ProtocolVersion; 2] =
+    [ProtocolVersion::V_2025_11_25, ProtocolVersion::V_2026_07_28];
 
 impl<T: McpTools> McpServer<T> {
     /// The `serverInfo` `server/discover` reports. Defaults to this crate's
@@ -61,21 +62,30 @@ impl<T: McpTools> McpServer<T> {
         Ok(DiscoverResult::from_server_info(versions, self.get_info()))
     }
 
-    /// A legacy `initialize`, behind the caller check (maintainer decision
-    /// on cratestack#1033, answering #1068's question). `SUPPORTED` holds no
-    /// version with an `initialize` handshake, so `rmcp`'s negotiation
-    /// refuses every one with `-32022` and the version list; checking the
-    /// caller first means a request without the guard's caller is refused
-    /// like any other method, `-32603`, and that widening `SUPPORTED` later
-    /// could never answer `serverInfo` below the guard. Over stdio the
-    /// caller is fixed and the answer stays `-32022`. `rmcp`'s default also
-    /// records the peer's `clientInfo`; nothing is recorded for a refusal.
+    /// An `initialize`, behind the caller check (maintainer decision on
+    /// cratestack#1033, answering #1068's question; widened to 2025-11-25 by
+    /// the owner, 2026-12-02). A request without the guard's caller is
+    /// refused like any other method, `-32603`, so `serverInfo` and the
+    /// capabilities are never answered below the guard. With the caller, 2025-11-25 is
+    /// agreed and any other version is `-32022` with the list. Over stdio
+    /// the caller is fixed. `rmcp`'s default also records the peer's
+    /// `clientInfo`; nothing is recorded for a refusal.
     pub(super) fn initialized(
         &self,
         extensions: &Extensions,
         request: &InitializeRequestParams,
     ) -> Result<InitializeResult, ErrorData> {
         self.caller.resolve_from(extensions)?;
+        // `rmcp` would agree on the newest supported version with a
+        // handshake when the client asks for an older one (a fallback it
+        // designed for pinned clients). This server answers the one version
+        // it serves with `initialize`, or says which exist.
+        if !SUPPORTED.contains(&request.protocol_version) {
+            return Err(ErrorData::unsupported_protocol_version(
+                request.protocol_version.clone(),
+                &SUPPORTED,
+            ));
+        }
         self.negotiate_initialize(request)
     }
 

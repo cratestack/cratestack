@@ -72,6 +72,15 @@ impl Client {
         serde_json::from_str(&reply).expect("the server writes JSON")
     }
 
+    /// Send a notification: there is no answer to wait for.
+    pub async fn notify(&mut self, message: Value) {
+        let mut line = message.to_string();
+        line.push('\n');
+        let writer = self.writer.as_mut().expect("client still open");
+        writer.write_all(line.as_bytes()).await.expect("write");
+        writer.flush().await.expect("flush");
+    }
+
     /// `tools/call`, returning the `result` object (panics on a JSON-RPC error).
     pub async fn call(&mut self, name: &str, arguments: Value, meta: Option<Value>) -> Value {
         let mut params = json!({ "name": name, "arguments": arguments });
