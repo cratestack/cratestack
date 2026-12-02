@@ -402,7 +402,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-axum"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -429,7 +429,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-client-rust"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "async-trait",
  "bytes",
@@ -455,7 +455,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-codec-cbor"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "cratestack-core",
  "minicbor",
@@ -466,7 +466,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-codec-json"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "cratestack-core",
  "serde",
@@ -476,7 +476,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-core"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -501,7 +501,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-exec"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "cratestack-core",
  "uuid",
@@ -509,7 +509,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-macros"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "cratestack-core",
  "cratestack-parser",
@@ -522,7 +522,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-mcp"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "axum",
  "bytes",
@@ -544,7 +544,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-parser"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "ariadne",
  "chumsky",
@@ -555,7 +555,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-pg"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "async-stream",
  "chrono",
@@ -580,7 +580,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-policy"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "cratestack-core",
  "serde",
@@ -588,7 +588,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-sql"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "chrono",
  "cratestack-core",
@@ -601,7 +601,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-sqlx"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -623,7 +623,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-websocket"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "axum",
  "cratestack-codec-cbor",
@@ -639,7 +639,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-webtransport"
-version = "0.20.6"
+version = "0.21.0"
 dependencies = [
  "cratestack-codec-cbor",
  "cratestack-codec-json",
@@ -842,9 +842,9 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 
 [[package]]
 name = "form_urlencoded"
-version = "1.2.2"
+version = "1.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
+checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
 ]
@@ -2995,9 +2995,9 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 
 [[package]]
 name = "url"
-version = "2.5.8"
+version = "2.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
+checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
 dependencies = [
  "form_urlencoded",
  "idna",

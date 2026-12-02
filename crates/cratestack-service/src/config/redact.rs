@@ -38,6 +38,7 @@ impl fmt::Debug for ServiceConfig {
                 &self.object_storage_secret_key.as_ref().map(|_| REDACTED),
             )
             .field("public_base_url", &self.public_base_url)
+            .field("production", &self.production)
             .field("env_prefix", &self.env_prefix)
             .finish()
     }

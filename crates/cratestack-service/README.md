@@ -15,10 +15,13 @@ environment," "what does `kubectl` probe to know this pod is ready," or
 line." `cratestack-service` is where that lives instead.
 
 - [`telemetry::init`] — `tracing_subscriber` bootstrap: env-driven filter,
-  optional JSON output, idempotent.
-- [`ServiceConfig`] + [`health`] — env-driven config and a
-  `/healthz`/`/healthz/ready` router. Every readiness check is opt-in:
-  Redis and object storage are only probed when their URL is configured.
+  optional JSON output, idempotent. [`telemetry::init_with`] takes the
+  format a service read from its own file instead.
+- [`ServiceConfig`] + [`health`] — config from the environment
+  (`from_env`) or from the values a service read from its own file
+  (`from_values`), and a `/healthz`/`/healthz/ready` router. Every
+  readiness check is opt-in: Redis and object storage are only probed
+  when their URL is configured.
 - [`run`] — installs request tracing and serves a router.
 - [`migrations`] (feature `postgres`, default on) — load an
   `include_dir!`-embedded migration tree and apply it.
@@ -28,6 +31,13 @@ Every environment variable is prefixed with a caller-supplied string —
 `AUTH_SERVICE_HOST`, `AUTH_DATABASE_URL`, etc. This crate ships no fixed
 prefix, no default connection string, and no service-name-to-database-name
 table: those are application specifics, not framework surface.
+
+A service that reads a YAML file builds the same config without touching
+the environment: `ServiceConfig::from_values(ServiceConfigValues { .. })`
+takes the host, port, public base URL, database/Redis URLs, object storage
+and the `production` flag, and `telemetry::init_with(LogFormat::Json)`
+takes the log format. `from_env` and `telemetry::init` stay the env-shaped
+wrappers they are.
 
 ## Installation
 

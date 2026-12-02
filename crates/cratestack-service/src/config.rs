@@ -34,6 +34,8 @@ pub struct ServiceConfig {
     pub object_storage_access_key: Option<String>,
     pub object_storage_secret_key: Option<String>,
     pub public_base_url: String,
+    /// The deployment's `production` flag, from `{prefix}_ENV` or from the file the service read (ANR-1582).
+    pub production: bool,
     env_prefix: String,
 }
 
@@ -78,6 +80,9 @@ impl ServiceConfig {
             .unwrap_or(default_port);
         let public_base_url =
             lookup("PUBLIC_BASE_URL").unwrap_or_else(|| format!("http://127.0.0.1:{port}"));
+        // Through the same injected lookup as every other variable: `from_env` passes the real environment, so
+        // `{prefix}_ENV` is read as before, and `from_env_with`'s fake can test it (ANR-1582).
+        let production = matches!(lookup("ENV").as_deref(), Some("production" | "prod"));
 
         #[cfg(feature = "postgres")]
         let database_url = lookup("DATABASE_URL").ok_or_else(|| {
@@ -97,6 +102,7 @@ impl ServiceConfig {
             object_storage_access_key: lookup("OBJECT_STORAGE_ACCESS_KEY"),
             object_storage_secret_key: lookup("OBJECT_STORAGE_SECRET_KEY"),
             public_base_url,
+            production,
             env_prefix: prefix.to_string(),
         })
     }
@@ -107,9 +113,10 @@ impl ServiceConfig {
             .expect("service bind address should be valid")
     }
 
-    /// Reads `{prefix}_ENV`; `true` for `production` or `prod`.
+    /// The deployment's production flag: `{prefix}_ENV` for [`ServiceConfig::from_env`], the file's value for
+    /// [`ServiceConfig::from_values`].
     pub fn is_production(&self) -> bool {
-        is_production_env(&self.env_prefix)
+        self.production
     }
 
     /// Fails with a descriptive [`CratestackError::Internal`] when
@@ -119,10 +126,12 @@ impl ServiceConfig {
     /// [`ServiceConfig`] for components that don't.
     pub fn require_redis_url(&self, component: &str) -> Result<&str, CratestackError> {
         self.redis_url.as_deref().ok_or_else(|| {
-            CratestackError::Internal(format!(
-                "{component} requires {}_REDIS_URL to be configured",
-                self.env_prefix
-            ))
+            let variable = if self.env_prefix.is_empty() {
+                "REDIS_URL".to_owned()
+            } else {
+                format!("{}_REDIS_URL", self.env_prefix)
+            };
+            CratestackError::Internal(format!("{component} requires {variable} to be configured"))
         })
     }
 
@@ -148,16 +157,10 @@ impl ServiceConfig {
     }
 }
 
-/// Reads `{prefix}_ENV`; `true` for `production` or `prod`. Free function
-/// (in addition to [`ServiceConfig::is_production`]) for callers that need
-/// the answer before a [`ServiceConfig`] exists yet.
-pub fn is_production_env(prefix: &str) -> bool {
-    std::env::var(format!("{prefix}_ENV"))
-        .map(|value| matches!(value.as_str(), "production" | "prod"))
-        .unwrap_or(false)
-}
-
 mod redact;
+mod values;
+
+pub use values::ServiceConfigValues;
 
 #[cfg(test)]
 mod tests;
