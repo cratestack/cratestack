@@ -253,6 +253,12 @@ lint:
 	# Same blind spot for `cratestack-sync` (ADR 0020): both halves are behind
 	# off-by-default features, and its PG suites are `required-features`.
 	cargo clippy -p cratestack-sync --features client,server --all-targets -- -D warnings {{clippy_allow}}
+	# Same blind spot for `cratestack-catalog`: its `axum` feature is on by
+	# default, so `--workspace` never lint-checks the axum-free build, and the
+	# facades' `catalog` feature (the re-export) is off by default.
+	cargo clippy -p cratestack-catalog --no-default-features --all-targets -- -D warnings {{clippy_allow}}
+	cargo clippy -p cratestack-api --features catalog --lib --test catalog_reexport -- -D warnings {{clippy_allow}}
+	cargo clippy -p cratestack-pg --features catalog --lib -- -D warnings {{clippy_allow}}
 
 # Verify formatting without writing — blocking CI gate.
 fmt-check:
@@ -741,6 +747,11 @@ test-ci-host *args='':
 	# feature) against the real server: `required-features`, so the
 	# `--workspace` run above compiles it to nothing. No database needed.
 	cargo test -p cratestack-webtransport --features client --test client {{args}} || status=1
+	# `cratestack-catalog` without its default `axum` feature (the core a
+	# non-axum service uses), and the facade re-export, `required-features =
+	# ["catalog"]`. No database needed.
+	cargo test -p cratestack-catalog --no-default-features {{args}} || status=1
+	cargo test -p cratestack-api --features catalog --test catalog_reexport {{args}} || status=1
 	# cratestack#1037: the `decimal = BigDecimal` half of the JSON Schema
 	# round-trip suite. `required-features = ["decimal-bigdecimal", "mcp"]`
 	# (the schemas are read from the generated MCP table since #1038), so the

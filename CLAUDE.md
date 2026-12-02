@@ -163,6 +163,8 @@ The dependency flow is roughly: **parser → core/policy/sql → macros → back
   `cratestack-auth-conformance` (the `AuthProvider` conformance kit, a dev-dependency of provider tests),
   `cratestack-cose` (COSE_Mac0 / COSE_Sign1 envelope over the CBOR codec's bytes, ADR 0006),
   `cratestack-service` (service-bootstrap batteries: env-driven `ServiceConfig`, `/healthz`, tracing init),
+  `cratestack-catalog` (RFC 9727 `/.well-known/api-catalog`: a checked config section, the linkset built once with
+  its ETag; axum route behind its default-on `axum` feature, reached through the facades' `catalog` feature),
   `cratestack-outbox` (transactional outbox over the caller's own Postgres transaction, no schema macro), and
   `cratestack-sync` (experimental offline sync engine, ADR 0020 — `publish = false` prototype).
 - Agent binding: `cratestack-mcp` — serves `@mcp(tool)` procedures and `@@mcp(resource)` models to agents

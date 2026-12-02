@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### New crate `cratestack-catalog`: the RFC 9727 API catalogue at `/.well-known/api-catalog`
+
+Additive. Services that published an [RFC 9727](https://www.rfc-editor.org/rfc/rfc9727) catalogue each carried their own copy of the same code; this crate is that code once, with the union of their rules. It is a library mounted by hand beside the generated routes, not schema codegen, and the macros do not change.
+
+- **API.** `CatalogSection` / `ApiSection` / `LinkSection`: the `catalog` block of a configuration file (serde, camelCase, unknown keys refused at every level), also buildable in code. `CatalogSection::rules(prefix) -> Vec<CatalogError>`: every rule the block breaks, in file order. `Catalog::from_section(&section)` / `from_section_at(&section, prefix) -> Result<Catalog, CatalogErrors>`: the rules, then the answer built once (body, a SHA-256 `ETag`, headers). `Catalog::response(&Method, &HeaderMap) -> http::Response<Bytes>`: `GET` 200, `HEAD` 200 with no body, a matching `If-None-Match` (weak comparison, or `*`) 304, any other method 405 with `Allow: GET, HEAD`; `Content-Type: application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"`, `Link: <…>; rel="api-catalog"`, `Cache-Control: public, max-age=N` (default 300, at most 86400). `Catalog::router()` behind the default-on `axum` feature. Plus `url()`, `body()`, `etag()` and the constants `WELL_KNOWN_PATH`, `MEDIA_TYPE`, `PROFILE`, `INTERNAL_SEGMENTS`.
+- **The document.** An RFC 9264 linkset: the catalogue's own context first (`item` per API, `api-catalog` per other catalogue), then one context per API with `service-desc`, `service-doc`, `status` and `service-meta` as arrays of link objects; every URL absolute (`/path` resolves against `baseUrl`); an empty relation left out.
+- **The rules.** `baseUrl` a bare http(s) origin; at least one API, each with a 1-120 character title, a `status` link and a `serviceDesc` or `serviceDoc` link, and no anchor listed twice; every URL absolute http(s) or a `/path`, without credentials or a fragment, and without a query on an anchor or a catalogue; no path segment `admin`, `internal`, `metrics`, `debug`, `pprof` or `actuator`, compared case-insensitively **after percent-decoding** (`/adm%69n`, `/%61dmin`, `/v1/a%2Fmetrics`) and without a `;parameter` suffix (`/actuator;x/health`); a link `type` that looks like a media type. Each refusal is a `CatalogError` with the key and a `Rule` (`#[non_exhaustive]`, a fixed sentence): it never holds the value, so a credential written by mistake does not reach a log.
+- **Facades.** A `catalog` feature on `cratestack-pg` and `cratestack-api` re-exports the crate as `cratestack::catalog`, router included. Off by default; `cratestack-client` and `cratestack-sqlite` have none (CI's `facade-disjointness` job asserts all three states). `cratestack-api`'s macro-support `__private` module moved to its own file to keep `lib.rs` under the 200-line ceiling; its paths are unchanged.
+- **Not yet.** `service-desc` is written by hand; filling it from the schema is a later step.
+
+**Transport parity.** Not a request surface of the schema: a well-known route outside REST and RPC dispatch, served the same whatever the schema's transport.
+
 ## 0.21.0 (2026-11-21)
 
 ### Wire change: `Bytes`, `Geography` and `Geometry` travel as CBOR byte strings (cratestack#1425)

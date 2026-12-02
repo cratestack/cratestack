@@ -217,6 +217,15 @@ websocket = ["cratestack-macros/websocket", "dep:cratestack-websocket"]
 # default, and with it off `rmcp` is absent from this crate's normal
 # dependency graph (CI's `facade-disjointness` job asserts it).
 mcp = ["dep:cratestack-mcp", "cratestack-macros/mcp"]
+# The RFC 9727 API catalogue (`cratestack-catalog`), re-exported as
+# `cratestack::catalog`: a `catalog` config section, its rules, and
+# `/.well-known/api-catalog` built once (`Catalog::from_section`,
+# `Catalog::router`). A library mounted by hand beside the generated routes,
+# not schema codegen, so no `cratestack-macros` forward. Off by default; with
+# it off `cratestack-catalog` is absent from this crate's normal dependency
+# graph (CI's `facade-disjointness` job asserts it, and that
+# `cratestack-client` and `cratestack-sqlite` offer no such feature).
+catalog = ["dep:cratestack-catalog"]
 # The envelope layer (`cratestack::envelope_layer`, ADR 0006,
 # cratestack#1006): opens signed requests and seals responses in front of
 # the generated routers. `envelope` is the layer, its traits and the
@@ -241,14 +250,15 @@ cose = ["envelope", "cratestack-axum/cose", "cratestack-client-rust/cose"]
 
 # docs.rs builds default features only, which would leave
 # `cratestack::envelope_layer` and `cratestack::cose` off the published
-# docs (API-review nit, cratestack#1006).
+# docs (API-review nit, cratestack#1006), and `cratestack::catalog` too.
 [package.metadata.docs.rs]
-features = ["cose"]
+features = ["cose", "catalog"]
 
 [dependencies]
 async-stream.workspace = true
 chrono.workspace = true
 cratestack-axum.workspace = true
+cratestack-catalog = { workspace = true, optional = true, features = ["axum"] }
 cratestack-client-rust.workspace = true
 cratestack-core.workspace = true
 cratestack-macros.workspace = true
