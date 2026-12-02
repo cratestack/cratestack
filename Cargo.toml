@@ -453,7 +453,7 @@ sha2 = "0.11"
 # that feature has no `rmcp` in its graph (CI's `facade-disjointness` job
 # asserts it). Default features off: its `macros` feature (`#[tool]`) is
 # exactly what the generated tool table replaces.
-rmcp = { version = "3.4.1", default-features = false }
+rmcp = { version = "3.12.0", default-features = false }
 async-trait = "0.1"
 hmac = "0.13"
 subtle = "2"
