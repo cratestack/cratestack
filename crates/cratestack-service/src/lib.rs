@@ -54,6 +54,7 @@ mod run;
 pub mod migrations;
 
 pub use config::ServiceConfig;
+pub use config::ServiceConfigValues;
 /// The pool builder `ServiceConfig::state` is built on, re-exported so a
 /// service that needs its own bounds or session settings does not name sqlx.
 #[cfg(feature = "postgres")]

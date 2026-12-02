@@ -28,21 +28,44 @@ pub const DEFAULT_FILTER: &str = "info,tower_http=warn";
 ///   or a log aggregator, where escape codes are noise, never a TTY.
 /// - Emits plain text by default, or line-delimited JSON when
 ///   `{prefix}_LOG_FORMAT=json` is set (for ingestion into an
-///   ELK/Loki-shaped pipeline).
+///   ELK/Loki-shaped pipeline). A service that read the format from its
+///   own file calls [`init_with`] instead.
 ///
 /// Idempotent: uses `try_init`, so a second call (e.g. a test harness that
 /// also installs its own subscriber) is a no-op rather than a panic.
 pub fn init(prefix: &str) {
+    init_with(format_from(
+        std::env::var(log_format_var(prefix)).ok().as_deref(),
+    ));
+}
+
+/// How [`init`] and [`init_with`] emit a line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LogFormat {
+    /// Human-readable text, the default.
+    Text,
+    /// One JSON object per line, for an ELK/Loki-shaped pipeline.
+    Json,
+}
+
+/// Install the global subscriber with the format a service read from its own file (ANR-1582), without reading
+/// `{prefix}_LOG_FORMAT`. [`init`] stays the env-shaped wrapper it is.
+///
+/// The rest is [`init`]'s: `RUST_LOG` when set, ANSI off, idempotent through `try_init`.
+pub fn init_with(format: LogFormat) {
     let filter =
         EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(DEFAULT_FILTER));
     let builder = tracing_subscriber::fmt()
         .with_env_filter(filter)
         .with_ansi(false);
 
-    if is_json_format(std::env::var(log_format_var(prefix)).ok().as_deref()) {
-        let _ = builder.json().try_init();
-    } else {
-        let _ = builder.try_init();
+    match format {
+        LogFormat::Json => {
+            let _ = builder.json().try_init();
+        }
+        LogFormat::Text => {
+            let _ = builder.try_init();
+        }
     }
 }
 
@@ -54,29 +77,30 @@ fn log_format_var(prefix: &str) -> String {
 /// without touching process environment (this workspace `forbid`s
 /// `unsafe_code`, and mutating env vars from a test is unsound against
 /// concurrent reads on other threads without it).
-fn is_json_format(value: Option<&str>) -> bool {
-    value
-        .map(|value| value.eq_ignore_ascii_case("json"))
-        .unwrap_or(false)
+fn format_from(value: Option<&str>) -> LogFormat {
+    match value {
+        Some(value) if value.eq_ignore_ascii_case("json") => LogFormat::Json,
+        _ => LogFormat::Text,
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{is_json_format, log_format_var};
+    use super::{LogFormat, format_from, log_format_var};
 
     #[test]
     fn recognizes_json_case_insensitively() {
-        assert!(is_json_format(Some("json")));
-        assert!(is_json_format(Some("JSON")));
-        assert!(is_json_format(Some("Json")));
+        assert_eq!(format_from(Some("json")), LogFormat::Json);
+        assert_eq!(format_from(Some("JSON")), LogFormat::Json);
+        assert_eq!(format_from(Some("Json")), LogFormat::Json);
     }
 
     #[test]
     fn defaults_to_plain_text() {
-        assert!(!is_json_format(None));
-        assert!(!is_json_format(Some("")));
-        assert!(!is_json_format(Some("text")));
-        assert!(!is_json_format(Some("pretty")));
+        assert_eq!(format_from(None), LogFormat::Text);
+        assert_eq!(format_from(Some("")), LogFormat::Text);
+        assert_eq!(format_from(Some("text")), LogFormat::Text);
+        assert_eq!(format_from(Some("pretty")), LogFormat::Text);
     }
 
     #[test]
