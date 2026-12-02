@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.21.1 (2026-12-02)
+
 ### MCP: serve the 2025-11-25 `initialize` handshake again, and move `rmcp` to 3.12.0
 
 **This widens what the MCP server accepts.** `cratestack-mcp` served only `2026-07-28` and refused every `initialize` with `-32022`. It now also answers `initialize` for **`2025-11-25`**, so a client that still opens with the handshake (an older MCP Inspector or SDK) connects. No older revision is added: `2025-06-18`, `2025-03-26` and `2024-11-05` still get `-32022` and the list, `["2025-11-25", "2026-07-28"]` (`server/discover` now lists both). `rmcp` alone would have agreed on `2025-11-25` for a client asking for `2025-06-18`; this server refuses it.
