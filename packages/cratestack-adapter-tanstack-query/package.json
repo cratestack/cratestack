@@ -41,7 +41,7 @@
     "@cratestack/ts-types": "0.21.1"
   },
   "peerDependencies": {
-    "@tanstack/query-core": "^5.107.1"
+    "@tanstack/query-core": "^5.108.4"
   },
   "peerDependenciesMeta": {
     "@tanstack/query-core": {
@@ -49,9 +49,9 @@
     }
   },
   "devDependencies": {
-    "@tanstack/query-core": "^5.107.1",
+    "@tanstack/query-core": "^5.108.4",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=24"
