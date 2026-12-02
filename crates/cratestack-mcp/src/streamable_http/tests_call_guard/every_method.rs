@@ -8,17 +8,17 @@
 //! capabilities (`rmcp` 3.4.1, `handler/server.rs`). Neither is reachable
 //! today, and each for a reason set elsewhere:
 //!
-//! - `with_stateless_protocol_metadata_required(true)` (`builder.rs`) makes
-//!   `rmcp` refuse a request without an `MCP-Protocol-Version` header and a
-//!   `_meta` version. Without it, a request naming no version is read as
-//!   2025-03-26, and `ping` answers.
+//! - The guard's `version.rs` refuses, after authentication, any request
+//!   but `initialize` that names no served version in its
+//!   `MCP-Protocol-Version` header. `rmcp`'s own per-request metadata
+//!   requirement is off (`builder.rs`), because a 2025-11-25 client sends
+//!   no `_meta`; without `version.rs`, a request naming no version would be
+//!   read as 2025-03-26.
 //! - `SUPPORTED` (`server/discovery.rs`) holds 2025-11-25 and 2026-07-28,
 //!   so `rmcp` refuses a request whose `_meta` names an older version.
 //!   `ping` and `initialize` check the caller first (cratestack#1033),
 //!   which this test pins as `-32603`. The 2025-11-25 shape (header only,
-//!   no `_meta`) is in `legacy.rs`. The guard's own `version.rs` refuses
-//!   a request naming no served version, and `rmcp`'s per-request metadata
-//!   requirement is off (`builder.rs`).
+//!   no `_meta`) is in `legacy.rs`.
 //!
 //! On 2026-07-28 itself, `ping` and every method this server does not
 //! implement are method-not-found. So this sends every method `rmcp`'s
