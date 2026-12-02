@@ -74,6 +74,7 @@ jobs:
             --features cratestack-webtransport/dev-cert \
             -p cratestack-pg \
             -p cratestack-axum \
+            -p cratestack-catalog \
             -p cratestack-cli \
             -p cratestack-client-dart \
             -p cratestack-client-flutter \

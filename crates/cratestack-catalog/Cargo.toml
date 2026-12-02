@@ -1,0 +1,49 @@
+[package]
+name = "cratestack-catalog"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "CrateStack's RFC 9727 API catalogue: a checked config section, a linkset document built once with its ETag, and the GET/HEAD answer of /.well-known/api-catalog. The axum route sits behind the default-on `axum` feature; the rest needs only the `http` crate."
+repository.workspace = true
+homepage.workspace = true
+documentation.workspace = true
+readme = "README.md"
+keywords.workspace = true
+categories.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["axum"]
+# Gates `Catalog::router`, the mountable `axum::Router`. Everything else —
+# the config section, its rules, the document and `Catalog::response` —
+# speaks the plain `http` crate, so a service that does not use axum calls
+# `Catalog::response(&method, &headers)` itself. Same split as
+# `cratestack-auth`'s `axum` feature.
+axum = ["dep:axum"]
+
+[dependencies]
+axum = { workspace = true, optional = true }
+bytes.workspace = true
+http.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+http-body-util.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tower.workspace = true
+
+# The route needs the `axum` feature; without it Cargo skips this target.
+[[test]]
+name = "router"
+path = "tests/router.rs"
+required-features = ["axum"]

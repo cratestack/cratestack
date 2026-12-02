@@ -175,6 +175,14 @@ pub use cratestack_axum::rpc;
 #[cfg(feature = "mcp")]
 pub use cratestack_mcp as mcp;
 
+/// The RFC 9727 API catalogue, behind the `catalog` feature: the `catalog`
+/// config section ([`catalog::CatalogSection`]), its rules, and
+/// [`catalog::Catalog`], which answers `/.well-known/api-catalog`
+/// (`Catalog::router` for axum, `Catalog::response` without it). Mounted
+/// by hand beside the generated routes, outside any authentication layer.
+#[cfg(feature = "catalog")]
+pub use cratestack_catalog as catalog;
+
 /// The WebTransport subscription binding
 /// (`docs/design/subscriptions-websocket.md` §6a). A schema declaring
 /// `extension webtransport { }` binds it to its generated dispatcher with

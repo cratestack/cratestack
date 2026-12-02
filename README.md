@@ -201,7 +201,9 @@ ship together — every request/response feature lands on both.
 `cratestack-auth` (Ed25519 request signing, SD-JWT identity tokens, multi-issuer
 JWKS), `cratestack-cose` (COSE_Sign1 / COSE_Mac0 request and response signing,
 ADR 0006), `cratestack-outbox`, `cratestack-service` (env config, health checks,
-graceful shutdown), and `cratestack-migrate`.
+graceful shutdown), `cratestack-catalog` (the RFC 9727 API catalogue at
+`/.well-known/api-catalog`, also reached through the `catalog` feature of
+`cratestack-pg`/`cratestack-api`), and `cratestack-migrate`.
 
 `cratestack-exec` is the transport-neutral execution layer (L3) that owns
 idempotency and rate-limit admission; you don't depend on it directly — it
