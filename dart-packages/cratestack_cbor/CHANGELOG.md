@@ -1,5 +1,10 @@
 ## Unreleased
 
+## 0.21.1 (2026-12-02)
+
+- No functional changes. Version kept in lockstep with the CrateStack
+  workspace, which every published CrateStack artifact shares.
+
 ## 0.21.0 (2026-11-21)
 
 - No change to this package's code. From 0.21.0 a CrateStack server writes a
