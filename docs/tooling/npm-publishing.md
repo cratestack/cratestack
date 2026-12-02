@@ -35,7 +35,11 @@ authenticate it. (The publish step's own "not set; skipping" branch is still in 
 tag-push run cannot reach it.) The npm jobs are a **hard cutover, not a soft-skip**: they
 authenticate via npm's OIDC Trusted Publishing (see below), which has no repo secret to check for
 absence — until the Trusted Publisher is configured on npmjs.com for each package, these jobs just
-fail rather than quietly no-op'ing. This tag is normally produced by the **"Prepare Release"** →
+fail rather than quietly no-op'ing. The same `preflight` job checks that before anything publishes:
+it mints the job's OIDC token and sends it to npm's token exchange endpoint once per package (the
+call `npm publish` itself makes first). A refusal for any main package fails the pre-flight; a
+refusal for a `cbor-node` platform subpackage is a warning, for the reason given under
+`publish-npm-cbor-node` below. This tag is normally produced by the **"Prepare Release"** →
 **"Cut Release Tag"** pipeline described in [`RELEASE.md`](../../RELEASE.md), not pushed by hand.
 
 ## npm one-time setup: Trusted Publishing (needs `@cratestack` npm org access)
@@ -285,10 +289,33 @@ hook runs with `--skip-optional-publish` and the job publishes each `npm/<platfo
 in a loop that attempts every name, reports all the failures, publishes the main package regardless,
 and only then exits non-zero.
 
+### The "npm tokens that bypass 2FA are being restricted" notice
+
+Since v0.21.1 every `npm publish` in the release log prints `npm notice npm tokens that bypass 2FA
+are being restricted for account changes and direct publishing`, with a link to
+<https://gh.io/npm-gat-bypass2fa-deprecation>. The registry sends this notice; it does not mean the
+job used a token. Every package at 0.21.1 records `_npmUser` "GitHub Actions"
+(`npm-oidc-no-reply@github.com`) with a `trustedPublisher` entry, which is how npm marks an OIDC
+publish (checked with `curl https://registry.npmjs.org/@cratestack%2f<name>/0.21.1`, 2026-12-02).
+The jobs have no npm token to fall back to: no job sets `NODE_AUTH_TOKEN` or `NPM_TOKEN`, and the
+repository holds no `NPM_TOKEN` secret.
+
+The restriction is aimed at granular access tokens with "bypass 2FA" set: they lose direct
+publishing in January 2027 (GitHub changelog, 2026-07-31, *verified 2026-12-02*). Trusted Publishing
+is the replacement npm names, so the release is not affected. What is left is on npmjs.com, for a
+maintainer of the `@cratestack` org:
+
+1. For each of the 22 packages, set **Settings → Publishing access** to **Require two-factor
+   authentication and disallow tokens**. npm's docs say Trusted Publishers keep working under this
+   setting, because it only affects token authentication (docs.npmjs.com/trusted-publishers,
+   *verified 2026-12-02*).
+2. Revoke any npm access token that was made for CI, including the Automation token behind the old
+   `NPM_TOKEN` secret described below, if it still exists.
+
 **Superseded: the old `NPM_TOKEN` PAT setup.** Before this, the npm jobs read an npmjs.com
 Automation-type access token from an `NPM_TOKEN` repo secret — CI no longer reads this secret (the
-env var was removed from every job), so it can be deleted once Trusted Publishing is confirmed
-working, or just left inert. Kept here for history: `NPM_TOKEN` had to specifically be an
+env var was removed from every job), and the secret is no longer in the repository (checked
+2026-12-02). Kept here for history: `NPM_TOKEN` had to specifically be an
 **Automation**-type token, since a regular token from a 2FA-on-publish account fails with `npm
 error code EOTP` / `npm error This operation requires a one-time password from your
 authenticator.` — npm has no way to satisfy an OTP challenge from unattended CI. Confirmed the hard
