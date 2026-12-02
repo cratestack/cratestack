@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Release pre-flight asks npm whether it trusts this workflow, per package
+
+The release workflow already publishes every npm package with Trusted Publishing (OIDC), with no npm
+token. Before this change, its pre-flight only proved that GitHub would mint an OIDC token. It did
+not prove that npm would accept that token for each package, so a missing or wrong Trusted Publisher
+entry on npmjs.com surfaced only when that package's publish failed, after crates.io and other
+packages had already published.
+
+The `preflight` job now sends the token to npm's token exchange endpoint for each of the 22 package
+names. A refusal for one of the 15 main packages fails the pre-flight, and nothing publishes. A
+refusal for one of the 7 `@cratestack/cbor-node` platform subpackages is a warning, because the main
+package bundles every binary (cratestack#850). The short-lived npm token in the answer is never
+printed. A rehearsal now checks the npm entries too.
+
+The `npm notice` about tokens that bypass 2FA, printed by every publish since v0.21.1, comes from the
+registry and does not mean a token was used. `docs/tooling/npm-publishing.md` explains it and lists
+the npmjs.com settings that remain.
+
 ## 0.21.1 (2026-12-02)
 
 ### MCP: serve the 2025-11-25 `initialize` handshake again, and move `rmcp` to 3.12.0
