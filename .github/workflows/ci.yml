@@ -378,6 +378,41 @@ jobs:
               exit 1
             fi
           done
+      - name: cratestack-catalog absent without the catalog feature (every facade)
+        # The RFC 9727 catalogue sits behind the `catalog` feature of
+        # `cratestack-pg`/`cratestack-api` only: a server library mounted by
+        # hand, which the client and embedded facades never serve. Same shape
+        # and the same `set -e` capture discipline as the rmcp step above:
+        # absent by default everywhere, present with the feature on pg/api,
+        # and the feature refused outright by sqlite/client.
+        run: |
+          set -euo pipefail
+          for facade in cratestack-pg cratestack-api cratestack-sqlite cratestack-client; do
+            graph="$(cargo tree --locked -e normal -p "$facade")"
+            if grep -q '\bcratestack-catalog v' <<<"$graph"; then
+              echo "::error::expected no cratestack-catalog in $facade's default normal dependency graph"
+              cargo tree --locked -e normal -p "$facade" -i cratestack-catalog
+              exit 1
+            fi
+          done
+          for facade in cratestack-pg cratestack-api; do
+            graph="$(cargo tree --locked -e normal -p "$facade" --features catalog)"
+            if ! grep -q '\bcratestack-catalog v' <<<"$graph"; then
+              echo "::error::expected cratestack-catalog in $facade's graph with --features catalog"
+              exit 1
+            fi
+          done
+          for facade in cratestack-sqlite cratestack-client; do
+            if refusal="$(cargo tree --locked -e normal -p "$facade" --features catalog 2>&1)"; then
+              echo "::error::$facade must not offer a catalog feature"
+              exit 1
+            fi
+            if ! grep -q 'does not contain this feature: catalog' <<<"$refusal"; then
+              echo "::error::cargo tree failed for $facade, but not for the missing catalog feature:"
+              echo "$refusal"
+              exit 1
+            fi
+          done
       - name: COSE crates absent without the cose feature (every facade, cratestack-axum, and every standalone example)
         # cratestack#1006 (maintainer decision D7, and the API review's
         # additive split): the envelope layer sits behind `cratestack-axum`'s

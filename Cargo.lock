@@ -1146,6 +1146,7 @@ dependencies = [
  "chrono",
  "cratestack-auth",
  "cratestack-axum",
+ "cratestack-catalog",
  "cratestack-client-rust",
  "cratestack-codec-cbor",
  "cratestack-codec-json",
@@ -1253,6 +1254,23 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "cratestack-catalog"
+version = "0.20.6"
+dependencies = [
+ "axum",
+ "bytes",
+ "http",
+ "http-body-util",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "thiserror 2.0.21",
+ "tokio",
+ "tower",
+ "url",
 ]
 
 [[package]]
@@ -1668,6 +1686,7 @@ dependencies = [
  "axum",
  "chrono",
  "cratestack-axum",
+ "cratestack-catalog",
  "cratestack-client-rust",
  "cratestack-codec-cbor",
  "cratestack-codec-json",

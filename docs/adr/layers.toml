@@ -8,8 +8,8 @@
 # `crates/`. An unassigned crate fails the check; see ADR 0014's "unassigned
 # crate" rule.
 #
-# Scope: only packages whose manifest lives under `crates/` (40 as of this
-# writing, 39 of them workspace members — `cratestack-studio-ui` is excluded
+# Scope: only packages whose manifest lives under `crates/` (41 as of this
+# writing, 40 of them workspace members — `cratestack-studio-ui` is excluded
 # from the workspace and not covered here; cratestack#490's `cratestack-client`
 # is included). `examples/*` and
 # app-shaped workspace members are consumers of the layered architecture,
@@ -97,6 +97,17 @@ cratestack-macros = 1
 # this check sees it, and 1 <= 2 holds. The edge points cose -> auth only:
 # auth depends on nothing but `cratestack-core`, never on cose.
 cratestack-auth = 1
+# `cratestack-catalog` (RFC 9727 API catalogue, `/.well-known/api-catalog`):
+# a config section, its rules, a linkset built once, and the GET/HEAD
+# answer over the plain `http` crate; the mountable `axum::Router` sits
+# behind its own default-on `axum` feature, the posture `cratestack-auth`
+# takes above. It has no in-workspace dependency at all, under either
+# feature state, so any number satisfies `dep.layer <= self.layer`; L1 is
+# `cratestack-auth`'s number for the same shape (a service battery over
+# `http`, not a binding of a schema's routes, and no `cratestack-axum`
+# edge). Its dependents are `cratestack-pg` and `cratestack-api` (L5),
+# optionally, behind their `catalog` feature: 1 <= 5.
+cratestack-catalog = 1
 
 # --- L2: Adapters ----------------------------------------------------------
 cratestack-sqlx = 2
