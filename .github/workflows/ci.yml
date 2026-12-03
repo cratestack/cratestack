@@ -1210,6 +1210,18 @@ jobs:
       - name: Every packageManager pin matches the root's
         run: just verify-pnpm-pins
 
+  mise-pins:
+    timeout-minutes: 10
+    name: mise.toml pins agree with CI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - name: Every mise.toml pin matches the version CI installs
+        run: just verify-mise-pins
+
   # Changelog verification (issue #479). Detects unedited changelog seeds
   # that would silently degrade the changelog from prose to a commit list
   # (worse than an honest gap, because it looks maintained but isn't), AND

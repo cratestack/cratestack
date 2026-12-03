@@ -19,6 +19,19 @@ uncommitted `flutter_rust_bridge` glue (E0583), and `cratestack-pg`'s
 than let `install_fips_crypto_provider` report success without installing a
 FIPS provider ([#334](https://github.com/cratestack/cratestack/issues/334)).
 
+## Tools
+
+`mise.toml` pins the tools CI uses: the Rust toolchain, Node, Python, Trunk, wasm-bindgen and
+cargo-zigbuild. Run `mise install` once, then `mise exec -- <command>` (or activate mise in your
+shell). For example, the studio UI that `cratestack-studio`'s `api_smoke` tests serve:
+
+```bash
+cd crates/cratestack-studio-ui && mise exec -- trunk build --locked
+```
+
+The `mise-pins` CI job (`just verify-mise-pins`) fails when a pin differs from what CI installs.
+The Trunk install in CI reads its version from `mise.toml`.
+
 ## Commands
 
 Most workflows are encoded in the `justfile` (`just --list`). The important ones:

@@ -1,0 +1,23 @@
+# Local tool pins: the versions CI installs, so `mise install` gives a
+# contributor the same toolchain. Every pin is checked against CI by
+# `.ci/mise-pins-check.sh` (the `mise-pins` job), and the studio's Trunk build
+# in CI reads `trunk` from this file, so the two cannot drift.
+#
+# Tools CI installs at "latest" (just, wasm-pack, cargo-deny) are not pinned
+# here: a pin would drift from CI the day a new release ships.
+
+[tools]
+# The channel in rust-toolchain.toml; rustup reads that file, mise matches it.
+rust = "1.98.0"
+# `node-version` in every workflow.
+node = "24"
+# `python-version` in every workflow that sets one.
+python = "3.12"
+# Trunk builds crates/cratestack-studio-ui. Not the bare `trunk` short name:
+# mise's registry maps that to an unrelated linter launcher.
+"github:trunk-rs/trunk" = "0.22.2"
+# Trunk matches wasm-bindgen by exact version: the `wasm-bindgen` entry of
+# crates/cratestack-studio-ui/Cargo.lock.
+"github:wasm-bindgen/wasm-bindgen" = "0.2.125"
+# Cross-builds the CLI's npm binaries (release-cli.yml).
+"github:rust-cross/cargo-zigbuild" = "0.23.4"

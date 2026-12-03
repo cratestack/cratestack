@@ -1975,6 +1975,13 @@ verify-napi-targets:
 verify-pnpm-pins:
 	./.ci/pnpm-pin-check.sh
 
+# mise pin agreement — asserts every tool `mise.toml` pins (rust, node, python,
+# trunk, wasm-bindgen, cargo-zigbuild) has the version CI installs, so
+# `mise install` gives a contributor CI's toolchain. Blocking CI gate, run as
+# the `mise-pins` job in `.github/workflows/ci.yml`. See `.ci/mise-pins-check.sh`.
+verify-mise-pins:
+	./.ci/mise-pins-check.sh
+
 # Changelog verification: detect unedited seeds, and (cratestack#739) any
 # entry a PR adds that landed under a dated release section instead of
 # under "## Unreleased".
