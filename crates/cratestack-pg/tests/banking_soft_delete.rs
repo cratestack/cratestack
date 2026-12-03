@@ -60,7 +60,7 @@ async fn delete_tombstones_the_row_instead_of_removing_it() {
         .await
         .expect("read raw");
     let id: i64 = row.get("id");
-    let deleted_at: Option<chrono::DateTime<chrono::Utc>> = row.try_get("deleted_at").ok();
+    let deleted_at: Option<cratestack::DateTime> = row.try_get("deleted_at").ok();
     assert_eq!(id, 1);
     assert!(
         deleted_at.is_some(),
@@ -150,12 +150,11 @@ async fn redeleting_a_tombstoned_row_does_not_change_the_timestamp_again() {
     .execute(pool)
     .await
     .expect("seed");
-    let original: chrono::DateTime<chrono::Utc> =
-        query("SELECT deleted_at FROM customers WHERE id = 1")
-            .fetch_one(pool)
-            .await
-            .expect("read")
-            .get("deleted_at");
+    let original: cratestack::DateTime = query("SELECT deleted_at FROM customers WHERE id = 1")
+        .fetch_one(pool)
+        .await
+        .expect("read")
+        .get("deleted_at");
 
     let cool = cratestack_schema::Cratestack::builder(pool.clone()).build();
     let result = cool.customer().delete(1).run(&ctx()).await;
@@ -164,12 +163,11 @@ async fn redeleting_a_tombstoned_row_does_not_change_the_timestamp_again() {
         "re-deleting a tombstoned row should fail rather than silently bump the timestamp",
     );
 
-    let after: chrono::DateTime<chrono::Utc> =
-        query("SELECT deleted_at FROM customers WHERE id = 1")
-            .fetch_one(pool)
-            .await
-            .expect("read")
-            .get("deleted_at");
+    let after: cratestack::DateTime = query("SELECT deleted_at FROM customers WHERE id = 1")
+        .fetch_one(pool)
+        .await
+        .expect("read")
+        .get("deleted_at");
     assert_eq!(
         original, after,
         "deleted_at must not change on re-delete attempts",

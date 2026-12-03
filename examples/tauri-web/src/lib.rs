@@ -69,11 +69,11 @@ mod wasm {
     // already fixed (issue #287), back-ported here: this module never
     // actually compiled to wasm32 — there is no CI coverage for that target
     // — and was missing the same imports the `tests` module below already
-    // has for the identical types (`create_table_sql`, `Utc`, `Uuid`,
+    // has for the identical types (`create_table_sql`, `DateTime`, `Uuid`,
     // `ModelDelegate`). The two files are otherwise byte-identical, so the
     // fix landed on one and not the other. `cargo check` on the host does
     // not catch this; only a wasm32 build does.
-    use chrono::*;
+    use cratestack::DateTime;
     use cratestack_rusqlite::ddl::*;
     use cratestack_rusqlite::opfs;
     use cratestack_rusqlite::*;
@@ -153,7 +153,7 @@ mod wasm {
     pub fn add_note(input: JsValue) -> Result<JsValue, JsValue> {
         let parsed: NewNote = serde_wasm_bindgen::from_value(input)
             .map_err(|error| JsValue::from_str(&format!("invalid input: {error}")))?;
-        let now = Utc::now();
+        let now = DateTime::now();
         let id = Uuid::new_v4();
         with_runtime(|runtime| {
             let notes = ModelDelegate::new(runtime, &cratestack_schema::NOTE_MODEL);
@@ -208,7 +208,7 @@ mod wasm {
                 .set(
                     cratestack_schema::UpdateNoteInput::builder()
                         .completed(true)
-                        .updatedAt(Utc::now())
+                        .updatedAt(DateTime::now())
                         .build(),
                 )
                 .run()
@@ -246,7 +246,7 @@ pub use wasm::*;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::*;
+    use cratestack::DateTime;
     use cratestack_rusqlite::ddl::*;
     use cratestack_rusqlite::*;
     use uuid::Uuid;
@@ -261,7 +261,7 @@ mod tests {
             })
             .unwrap();
         let notes = ModelDelegate::new(&runtime, &cratestack_schema::NOTE_MODEL);
-        let now = Utc::now();
+        let now = DateTime::now();
         let created = notes
             .create(cratestack_schema::CreateNoteInput {
                 id: Uuid::new_v4(),

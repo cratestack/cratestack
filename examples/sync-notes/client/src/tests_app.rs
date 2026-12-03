@@ -2,7 +2,7 @@
 //! a server-shaped row through `DescriptorModel`, and the unsynced marker
 //! follows the ack. The wasm build runs this same code.
 
-use chrono::Utc;
+use cratestack::DateTime;
 use cratestack_rusqlite::RusqliteRuntime;
 use cratestack_sync::protocol::{
     ACK_MODEL, Change, ChangeOp, Cursor, PullResponse, RegisterResponse,
@@ -57,7 +57,7 @@ fn a_server_row_lands_through_the_generated_model_and_the_ack_clears_the_marker(
         ownerId: "alice".into(),
         title: "Buy milk".into(),
         done: false,
-        updatedAt: Utc::now(),
+        updatedAt: DateTime::now(),
     })
     .unwrap();
     let response = PullResponse {

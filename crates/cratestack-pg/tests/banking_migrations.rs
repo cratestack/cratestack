@@ -355,7 +355,7 @@ async fn apply_pending_dollar_quoted_trigger_fires_on_update() {
     .execute(pool)
     .await
     .expect("seed row");
-    let (before,): (chrono::DateTime<chrono::Utc>,) =
+    let (before,): (cratestack::DateTime,) =
         cratestack::sqlx::query_as("SELECT updated_at FROM migration_trigger_target WHERE id = 1")
             .fetch_one(pool)
             .await
@@ -365,7 +365,7 @@ async fn apply_pending_dollar_quoted_trigger_fires_on_update() {
         .execute(pool)
         .await
         .expect("trigger update");
-    let (after,): (chrono::DateTime<chrono::Utc>,) =
+    let (after,): (cratestack::DateTime,) =
         cratestack::sqlx::query_as("SELECT updated_at FROM migration_trigger_target WHERE id = 1")
             .fetch_one(pool)
             .await

@@ -14,7 +14,7 @@
 
 use std::sync::OnceLock;
 
-use chrono::Utc;
+use cratestack::DateTime;
 use cratestack_client_rust::{ClientConfig, CratestackClient};
 use cratestack_codec_cbor::CborCodec;
 use cratestack_rusqlite::ddl::create_table_sql;
@@ -124,7 +124,7 @@ fn list_notes(state: State<'_, AppState>, only_open: bool) -> Result<Vec<JsNote>
 
 #[tauri::command]
 fn add_note(state: State<'_, AppState>, input: NewNote) -> Result<JsNote, String> {
-    let now = Utc::now();
+    let now = DateTime::now();
     note_delegate(&state.runtime)
         .create(
             notes_schema::cratestack_schema::CreateNoteInput::builder()
@@ -150,7 +150,7 @@ fn mark_done(state: State<'_, AppState>, id: String) -> Result<JsNote, String> {
         .set(
             notes_schema::cratestack_schema::UpdateNoteInput::builder()
                 .completed(true)
-                .updatedAt(Utc::now())
+                .updatedAt(DateTime::now())
                 .build(),
         )
         .run()
@@ -272,7 +272,7 @@ mod tests {
     fn note_crud_round_trip() {
         let state = in_memory_state();
         let notes = note_delegate(&state.runtime);
-        let now = Utc::now();
+        let now = DateTime::now();
         let created = notes
             .create(notes_schema::cratestack_schema::CreateNoteInput {
                 id: Uuid::new_v4(),

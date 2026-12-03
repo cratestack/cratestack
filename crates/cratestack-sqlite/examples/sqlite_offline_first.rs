@@ -74,7 +74,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .parse::<Decimal>()
                 .expect("valid decimal literal"),
             active: true,
-            openedAt: chrono::Utc::now(),
+            openedAt: cratestack::DateTime::now(),
         })
         .run()?;
     accounts
@@ -83,7 +83,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ownerName: "Bob".to_string(),
             balance: "42.00".parse::<Decimal>().expect("valid decimal literal"),
             active: true,
-            openedAt: chrono::Utc::now(),
+            openedAt: cratestack::DateTime::now(),
         })
         .run()?;
 
@@ -99,7 +99,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 accountId: alice_id,
                 amount: amount.parse::<Decimal>().expect("valid decimal literal"),
                 memo: memo.to_string(),
-                createdAt: chrono::Utc::now(),
+                createdAt: cratestack::DateTime::now(),
             })
             .run()?;
     }

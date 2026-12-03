@@ -40,7 +40,7 @@ pub enum GeneratedValue {
 impl GeneratedValue {
     pub fn generate(self) -> SqlValue {
         match self {
-            Self::Now => SqlValue::DateTime(chrono::Utc::now()),
+            Self::Now => SqlValue::DateTime(cratestack_core::DateTime::now()),
             Self::Uuid => SqlValue::Uuid(uuid::Uuid::new_v4()),
             Self::UuidText => SqlValue::String(uuid::Uuid::new_v4().hyphenated().to_string()),
             Self::Cuid => SqlValue::String(cratestack_core::cuid::new_cuid()),

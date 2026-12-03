@@ -14,7 +14,6 @@ name = "notes"
 path = "src/main.rs"
 
 [dependencies]
-chrono = { workspace = true }
 clap = { workspace = true }
 # NOTE(0.3.x): the macro currently emits `::cratestack::*` paths for shared
 # helpers (IntoSqlValue, FilterExpr, ...). Until that is fixed to emit

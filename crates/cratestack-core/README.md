@@ -121,7 +121,7 @@ impl AuthProvider for MyAuthProvider {
 
 ```rust
 use cratestack_core::{AuditEvent, AuditOperation, AuditActor};
-use chrono::Utc;
+use cratestack_core::DateTime;
 
 let event = AuditEvent {
     event_id: uuid::Uuid::new_v4(),
@@ -138,7 +138,7 @@ let event = AuditEvent {
     before: Some(serde_json::json!({"balance": 1000})),
     after: Some(serde_json::json!({"balance": 900})),
     request_id: Some("trace-abc".to_owned()),
-    occurred_at: Utc::now(),
+    occurred_at: DateTime::now(),
 };
 ```
 

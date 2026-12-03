@@ -542,9 +542,8 @@ fn session_model(id: &str, label: &str) -> cratestack_schema::Session {
         externalId: cratestack::uuid::Uuid::parse_str("11111111-1111-1111-1111-111111111111")
             .expect("uuid should parse"),
         label: label.to_owned(),
-        createdAt: cratestack::chrono::DateTime::parse_from_rfc3339("2026-01-01T00:00:00Z")
-            .expect("datetime should parse")
-            .with_timezone(&cratestack::chrono::Utc),
+        createdAt: cratestack::DateTime::parse_rfc3339("2026-01-01T00:00:00Z")
+            .expect("datetime should parse"),
         revokedAt: None,
         userId: 1,
     }

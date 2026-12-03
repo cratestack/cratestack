@@ -6,7 +6,7 @@
 //! that a second delivery inside that window is refused. P2's `window`
 //! mode (device counters, no time limit) replaces this for device keys.
 
-use chrono::{DateTime, Utc};
+use cratestack_core::DateTime;
 use cratestack_core::{CratestackError, REQUEST_NONCE_LEN, RequestNonce};
 
 /// The default clock skew: 300 s either side of the verifier's clock.
@@ -26,7 +26,7 @@ pub(crate) fn is_fresh(now: i64, iat: u64, skew: u64) -> bool {
 ///
 /// The request stops being fresh at `iat + skew` **on the verifier's
 /// clock**, but the store expires entries on **another** clock: the
-/// in-memory store compares against `Utc::now()`, and `cratestack-auth`'s
+/// in-memory store compares against `DateTime::now()`, and `cratestack-auth`'s
 /// Redis store turns the expiry into a TTL against the recording replica's
 /// clock. If the clocks disagree, an entry can vanish while some replica
 /// still accepts the request, which is a replay window. The second `skew` is the margin
@@ -35,11 +35,11 @@ pub(crate) fn is_fresh(now: i64, iat: u64, skew: u64) -> bool {
 /// held to the same bound. The final second covers the boundary, where
 /// `InMemoryNonceStore` drops an entry whose expiry is not strictly in the
 /// future. The cost is a working set twice the skew window.
-pub(crate) fn nonce_expiry(iat: u64, skew: u64) -> Option<DateTime<Utc>> {
+pub(crate) fn nonce_expiry(iat: u64, skew: u64) -> Option<DateTime> {
     let iat = i64::try_from(iat).ok()?;
     let skew = i64::try_from(skew).ok()?;
     let last = iat.checked_add(skew.checked_mul(2)?)?.checked_add(1)?;
-    DateTime::from_timestamp(last, 0)
+    DateTime::from_unix(last, 0)
 }
 
 /// The key a `(kid, cti)` pair is recorded under. `NonceStore` takes a
@@ -63,10 +63,10 @@ fn push_hex(out: &mut String, bytes: &[u8]) {
     }
 }
 
-/// The default clock: Unix seconds from `chrono`, which also works on
-/// `wasm32-unknown-unknown`.
+/// The default clock: Unix seconds from `DateTime`, which
+/// also works on `wasm32-unknown-unknown`.
 pub(crate) fn system_clock() -> i64 {
-    Utc::now().timestamp()
+    DateTime::now().unix_seconds()
 }
 
 /// The default `cti` source: 16 bytes from the operating system's CSPRNG.

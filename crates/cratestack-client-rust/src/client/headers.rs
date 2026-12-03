@@ -1,4 +1,3 @@
-use chrono::Utc;
 use cratestack_core::canonical_request_string;
 use reqwest::header::{ACCEPT, CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
 use reqwest::{Method, StatusCode};
@@ -139,7 +138,7 @@ where
                     .get(CONTENT_TYPE)
                     .and_then(|value| value.to_str().ok())
                     .map(ToOwned::to_owned),
-                recorded_at: Utc::now(),
+                recorded_at: cratestack_core::DateTime::now(),
             })
             // Not `.map_err(ClientError::from)` — see the comment on
             // `CratestackClient::state` in `client/core.rs`: the blanket

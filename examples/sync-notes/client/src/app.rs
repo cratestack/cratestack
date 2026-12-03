@@ -9,7 +9,7 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use chrono::{DateTime, Utc};
+use cratestack::DateTime;
 use cratestack_rusqlite::ddl::create_table_sql;
 use cratestack_rusqlite::rusqlite::Connection;
 use cratestack_rusqlite::{ModelDelegate, RusqliteRuntime};
@@ -28,7 +28,7 @@ pub struct NoteView {
     pub id: Uuid,
     pub title: String,
     pub done: bool,
-    pub updated_at: DateTime<Utc>,
+    pub updated_at: DateTime,
     /// Carries a local change the server has not acknowledged yet.
     pub unsynced: bool,
 }
@@ -43,7 +43,7 @@ struct WriteArgs {
     id: Uuid,
     title: Option<String>,
     done: Option<bool>,
-    at: DateTime<Utc>,
+    at: DateTime,
 }
 
 fn delegate(runtime: &RusqliteRuntime) -> ModelDelegate<'_, Note, Uuid> {
@@ -149,7 +149,7 @@ impl NotesApp {
     /// Timestamps go into the args, so replaying a mutation during a rebase
     /// reproduces it exactly instead of re-reading the clock.
     fn mutate(&self, name: &str, mut args: Value) -> Result<(), ClientError> {
-        args["at"] = json!(Utc::now());
+        args["at"] = json!(DateTime::now());
         self.runtime
             .with_connection(|conn| self.engine.mutate(conn, name, args).map_err(to_rusqlite))?;
         Ok(())

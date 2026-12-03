@@ -66,7 +66,7 @@ impl From<cratestack_schema::Note> for NoteView {
 #[cfg(target_arch = "wasm32")]
 mod wasm {
     use super::*;
-    use chrono::*;
+    use cratestack::DateTime;
     use cratestack_rusqlite::ddl::*;
     use cratestack_rusqlite::opfs;
     use cratestack_rusqlite::*;
@@ -137,7 +137,7 @@ mod wasm {
     pub fn add_note(input: JsValue) -> Result<JsValue, JsValue> {
         let parsed: NewNote = serde_wasm_bindgen::from_value(input)
             .map_err(|error| JsValue::from_str(&format!("invalid input: {error}")))?;
-        let now = Utc::now();
+        let now = DateTime::now();
         let id = Uuid::new_v4();
         with_runtime(|runtime| {
             let notes = ModelDelegate::new(runtime, &cratestack_schema::NOTE_MODEL);
@@ -192,7 +192,7 @@ mod wasm {
                 .set(
                     cratestack_schema::UpdateNoteInput::builder()
                         .completed(true)
-                        .updatedAt(Utc::now())
+                        .updatedAt(DateTime::now())
                         .build(),
                 )
                 .run()
@@ -229,12 +229,10 @@ mod wasm {
             .map_err(|error| JsValue::from_str(&format!("invalid input: {error}")))?;
         let uuid = Uuid::parse_str(&remote.id)
             .map_err(|error| JsValue::from_str(&format!("bad uuid: {error}")))?;
-        let remote_updated = chrono::DateTime::parse_from_rfc3339(&remote.updatedAt)
-            .map_err(|error| JsValue::from_str(&format!("bad updatedAt: {error}")))?
-            .with_timezone(&chrono::Utc);
-        let created = chrono::DateTime::parse_from_rfc3339(&remote.createdAt)
-            .map_err(|error| JsValue::from_str(&format!("bad createdAt: {error}")))?
-            .with_timezone(&chrono::Utc);
+        let remote_updated = cratestack::DateTime::parse_rfc3339(&remote.updatedAt)
+            .map_err(|error| JsValue::from_str(&format!("bad updatedAt: {error}")))?;
+        let created = cratestack::DateTime::parse_rfc3339(&remote.createdAt)
+            .map_err(|error| JsValue::from_str(&format!("bad createdAt: {error}")))?;
 
         with_runtime(|runtime| {
             let notes = ModelDelegate::new(runtime, &cratestack_schema::NOTE_MODEL);
@@ -291,9 +289,8 @@ mod wasm {
             None
         } else {
             Some(
-                chrono::DateTime::parse_from_rfc3339(cursor)
-                    .map_err(|error| JsValue::from_str(&format!("bad cursor: {error}")))?
-                    .with_timezone(&chrono::Utc),
+                cratestack::DateTime::parse_rfc3339(cursor)
+                    .map_err(|error| JsValue::from_str(&format!("bad cursor: {error}")))?,
             )
         };
         with_runtime(|runtime| {
@@ -320,7 +317,7 @@ pub use wasm::*;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::*;
+    use cratestack::DateTime;
     use cratestack_rusqlite::ddl::*;
     use cratestack_rusqlite::*;
     use uuid::Uuid;
@@ -335,7 +332,7 @@ mod tests {
             })
             .unwrap();
         let notes = ModelDelegate::new(&runtime, &cratestack_schema::NOTE_MODEL);
-        let now = Utc::now();
+        let now = DateTime::now();
         notes
             .create(cratestack_schema::CreateNoteInput {
                 id: Uuid::new_v4(),
@@ -362,8 +359,8 @@ mod tests {
             })
             .unwrap();
         let notes = ModelDelegate::new(&runtime, &cratestack_schema::NOTE_MODEL);
-        let earlier = chrono::Utc::now() - chrono::Duration::seconds(60);
-        let later = chrono::Utc::now();
+        let earlier = cratestack::DateTime::now() - cratestack::jiff::SignedDuration::from_secs(60);
+        let later = cratestack::DateTime::now();
         let _old = notes
             .create(cratestack_schema::CreateNoteInput {
                 id: Uuid::new_v4(),
@@ -388,7 +385,7 @@ mod tests {
             })
             .run()
             .unwrap();
-        let cutoff = earlier + chrono::Duration::seconds(1);
+        let cutoff = earlier + cratestack::jiff::SignedDuration::from_secs(1);
         let recent = notes
             .find_many()
             .where_(cratestack_schema::note::updatedAt().gt(cutoff))

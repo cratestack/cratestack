@@ -373,7 +373,7 @@ async fn expired_reservation_can_be_replaced_on_reuse() {
     // And the new row replaced the stale one — there's still exactly
     // one entry for this (principal, key), but its response body and
     // expires_at reflect the live execution.
-    let (response_body, expires_at): (Option<Vec<u8>>, chrono::DateTime<chrono::Utc>) =
+    let (response_body, expires_at): (Option<Vec<u8>>, cratestack::DateTime) =
         cratestack::sqlx::query_as(
             "SELECT response_body, expires_at FROM cratestack_idempotency
              WHERE principal_fingerprint = 'fingerprint-static' AND key = 'recycled'",
@@ -388,7 +388,7 @@ async fn expired_reservation_can_be_replaced_on_reuse() {
         "the persisted row must be the new completion, not the stale one: {body_str}",
     );
     assert!(
-        expires_at > chrono::Utc::now(),
+        expires_at > cratestack::DateTime::now(),
         "the new row's TTL must be in the future, not the stale '1 hour ago' value",
     );
 }

@@ -18,7 +18,6 @@ path = "src/lib.rs"
 
 [dependencies]
 anyhow = { workspace = true }
-chrono = { workspace = true }
 clap = { workspace = true }
 # NOTE(0.3.x): the macro currently emits `::cratestack::*` paths for shared
 # helpers (IntoSqlValue, FilterExpr, ...) so embedded consumers transitively

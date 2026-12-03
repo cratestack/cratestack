@@ -62,7 +62,12 @@ fn update_binds_id_last_and_returns_row() {
 fn delete_hard_emits_delete_statement() {
     let dialect = SqliteDialect;
     let descriptor = fixture_descriptor();
-    let (sql, binds) = render_delete(&dialect, &descriptor, SqlValue::Int(9), chrono::Utc::now());
+    let (sql, binds) = render_delete(
+        &dialect,
+        &descriptor,
+        SqlValue::Int(9),
+        cratestack_core::DateTime::now(),
+    );
     assert!(sql.starts_with("DELETE FROM posts WHERE id = ?1 RETURNING"));
     assert_eq!(binds, vec![SqlValue::Int(9)]);
 }
@@ -71,7 +76,7 @@ fn delete_hard_emits_delete_statement() {
 fn delete_soft_emits_update_of_deleted_at() {
     let dialect = SqliteDialect;
     let descriptor = soft_delete_descriptor();
-    let now = chrono::Utc::now();
+    let now = cratestack_core::DateTime::now();
     let (sql, binds) = render_delete(&dialect, &descriptor, SqlValue::Int(9), now);
     assert!(sql.starts_with("UPDATE posts SET deleted_at = ?1 WHERE id = ?2"));
     assert_eq!(binds, vec![SqlValue::DateTime(now), SqlValue::Int(9)]);

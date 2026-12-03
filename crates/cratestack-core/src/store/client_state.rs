@@ -1,6 +1,6 @@
 //! `ClientStateStore` trait and companion types for client-side state persistence.
 
-use chrono::{DateTime, Utc};
+use crate::DateTime;
 use serde::{Deserialize, Serialize};
 
 use crate::CratestackError;
@@ -11,7 +11,7 @@ pub struct RequestJournalEntry {
     pub path: String,
     pub status_code: u16,
     pub content_type: Option<String>,
-    pub recorded_at: DateTime<Utc>,
+    pub recorded_at: DateTime,
 }
 
 fn default_schema_version() -> u32 {
@@ -155,7 +155,7 @@ mod tests {
                 path: "/$procs/test".to_owned(),
                 status_code: 200,
                 content_type: Some("application/cbor".to_owned()),
-                recorded_at: Utc::now(),
+                recorded_at: DateTime::now(),
             }],
         };
         store.save(&state).expect("save should work");

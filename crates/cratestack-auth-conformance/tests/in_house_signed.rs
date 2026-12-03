@@ -5,7 +5,7 @@
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use chrono::{SecondsFormat, Utc};
+use cratestack::DateTime;
 use cratestack_auth::{
     SignRequestParams, SignedRequestAuthProvider, SignedRequestVerifier, TransportCallerMode,
     content_sha256_base64url, sign_request,
@@ -21,7 +21,7 @@ const KEY_ID: &str = "kit-service";
 fn signature(key: &SigningKey, canonical: &Canonical, path: &str) -> HeaderMap {
     static NONCE: AtomicU64 = AtomicU64::new(0);
     let nonce = format!("kit-{}", NONCE.fetch_add(1, Ordering::Relaxed));
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let method = Method::from_bytes(canonical.method.as_bytes()).expect("a valid method");
     let signature = sign_request(SignRequestParams {
         signing_key: key,

@@ -18,7 +18,7 @@ pub enum SqlValue {
     String(String),
     Bytes(Vec<u8>),
     Uuid(uuid::Uuid),
-    DateTime(chrono::DateTime<chrono::Utc>),
+    DateTime(cratestack_core::DateTime),
     Json(Value),
     /// Holds whichever concrete decimal type the originating schema chose
     /// (cratestack#505 Direction 2 — `rust_decimal::Decimal`,

@@ -18,8 +18,8 @@ type UpsertRow = (
     Option<i32>,
     Option<Vec<u8>>,
     Option<Vec<u8>>,
-    chrono::DateTime<chrono::Utc>,
-    chrono::DateTime<chrono::Utc>,
+    cratestack_core::DateTime,
+    cratestack_core::DateTime,
     bool,
 );
 
@@ -31,8 +31,8 @@ type ExistingRow = (
     Option<i32>,
     Option<Vec<u8>>,
     Option<Vec<u8>>,
-    chrono::DateTime<chrono::Utc>,
-    chrono::DateTime<chrono::Utc>,
+    cratestack_core::DateTime,
+    cratestack_core::DateTime,
 );
 
 pub(super) async fn reserve_or_fetch(
@@ -42,7 +42,7 @@ pub(super) async fn reserve_or_fetch(
     request_hash: [u8; 32],
     expires_at: SystemTime,
 ) -> Result<ReservationOutcome, CratestackError> {
-    let expires_at: chrono::DateTime<chrono::Utc> = expires_at.into();
+    let expires_at: cratestack_core::DateTime = expires_at.into();
     // Fresh reservation token: if our INSERT or expired-row UPDATE
     // wins, this token identifies our reservation. A handler that
     // runs past the TTL and gets reclaimed by a retry sees its token

@@ -121,7 +121,7 @@ impl IdTokenVerifier {
         if claims.aud != self.audience {
             return Err(AuthError::IdTokenAudienceMismatch);
         }
-        if claims.exp <= chrono::Utc::now().timestamp() {
+        if claims.exp <= cratestack_core::DateTime::now().unix_seconds() {
             return Err(AuthError::IdTokenExpired);
         }
         if claims.cnf.kid != expected_request_key_id {

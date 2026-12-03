@@ -3,7 +3,7 @@
 //! goes straight to `sqlx` rather than through a generated cratestack
 //! schema.
 
-use chrono::{DateTime, Utc};
+use cratestack_core::DateTime;
 use cratestack_core::{CratestackError, TransactionIsolation};
 use cratestack_sqlx::{cratestack_error_from_sqlx, run_in_isolated_tx_with_retries, sqlx};
 use sqlx::Row;
@@ -42,7 +42,7 @@ impl OutboxClient {
     /// and keeps this path consistent with [`OutboxClient::persist_in_tx`]'s
     /// transactional posture.
     pub async fn persist(&self, event: NewEvent) -> Result<String, CratestackError> {
-        let row = build_insert_row(event, Utc::now());
+        let row = build_insert_row(event, DateTime::now());
         let id = row.id.clone();
         run_in_isolated_tx_with_retries(
             &self.pool,
@@ -70,7 +70,7 @@ impl OutboxClient {
         tx: &mut sqlx::Transaction<'tx, sqlx::Postgres>,
         event: NewEvent,
     ) -> Result<String, CratestackError> {
-        let row = build_insert_row(event, Utc::now());
+        let row = build_insert_row(event, DateTime::now());
         let id = row.id.clone();
         insert_event_row(&mut **tx, &row).await?;
         Ok(id)
@@ -119,7 +119,7 @@ impl OutboxClient {
 
     /// Delete events whose `occurred_at` is older than `cutoff`. Returns
     /// the number of rows removed.
-    pub async fn gc_older_than(&self, cutoff: DateTime<Utc>) -> Result<u64, CratestackError> {
+    pub async fn gc_older_than(&self, cutoff: DateTime) -> Result<u64, CratestackError> {
         let result = sqlx::query("DELETE FROM cratestack_outbox_events WHERE occurred_at < $1")
             .bind(cutoff)
             .execute(&self.pool)
@@ -136,11 +136,11 @@ struct InsertRow {
     aggregate_id: String,
     event_type: String,
     payload: serde_json::Value,
-    occurred_at: DateTime<Utc>,
+    occurred_at: DateTime,
     correlation_id: Option<String>,
 }
 
-fn build_insert_row(event: NewEvent, now: DateTime<Utc>) -> InsertRow {
+fn build_insert_row(event: NewEvent, now: DateTime) -> InsertRow {
     InsertRow {
         id: uuid::Uuid::now_v7().to_string(),
         aggregate_type: event.aggregate_type,

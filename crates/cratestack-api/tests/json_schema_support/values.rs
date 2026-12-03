@@ -3,13 +3,13 @@
 //! seconds, pre-epoch times, and every decimal form the backend emits.
 
 use cratestack::BigInt;
-use cratestack::chrono::{DateTime, Utc};
+use cratestack::DateTime;
 use cratestack::uuid::Uuid;
 
 use crate::cratestack_schema::{Scalars, Shapes, Status, Tree};
 
-fn at(seconds: i64, nanos: u32) -> DateTime<Utc> {
-    DateTime::from_timestamp(seconds, nanos).expect("in chrono's range")
+fn at(seconds: i64, nanos: u32) -> DateTime {
+    DateTime::from_unix(seconds, nanos).expect("in DateTime's range")
 }
 
 /// The values ADR 0019 pins on every transport, plus the neighbours that

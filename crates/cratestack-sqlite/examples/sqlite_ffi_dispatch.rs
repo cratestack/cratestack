@@ -133,7 +133,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "id": id,
             "title": "Buy milk",
             "completed": false,
-            "createdAt": chrono::Utc::now(),
+            "createdAt": cratestack::DateTime::now(),
         },
     }))?;
     let response_bytes = ffi_call(&runtime, &request_bytes);

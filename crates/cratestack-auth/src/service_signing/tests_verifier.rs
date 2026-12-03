@@ -17,7 +17,7 @@ async fn verifier_rejects_token_from_untrusted_issuer() {
     let claims = UploadTicketClaims {
         iss: "vendor-service".into(),
         sub: "user_123".into(),
-        iat: chrono::Utc::now().timestamp(),
+        iat: cratestack_core::DateTime::now().unix_seconds(),
         exp: future_exp(),
         owner_type: "vendor".into(),
         owner_id: "vnd_1".into(),
@@ -50,7 +50,7 @@ async fn verifier_rejects_expired_token() {
     let claims = UploadTicketClaims {
         iss: "vendor-service".into(),
         sub: "user_123".into(),
-        iat: chrono::Utc::now().timestamp() - 600,
+        iat: cratestack_core::DateTime::now().unix_seconds() - 600,
         exp: past_exp(),
         owner_type: "vendor".into(),
         owner_id: "vnd_1".into(),

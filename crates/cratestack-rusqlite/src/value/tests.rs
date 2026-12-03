@@ -102,9 +102,7 @@ fn round_trips_uuid_as_canonical_text() {
 
 #[test]
 fn round_trips_datetime_as_rfc3339_utc() {
-    let dt = chrono::DateTime::parse_from_rfc3339("2026-05-11T12:34:56.789012Z")
-        .unwrap()
-        .with_timezone(&chrono::Utc);
+    let dt = cratestack_core::DateTime::parse_rfc3339("2026-05-11T12:34:56.789012Z").unwrap();
     assert_eq!(round_trip(SqlValue::DateTime(dt)), SqlValue::DateTime(dt));
 }
 

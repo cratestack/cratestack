@@ -68,8 +68,8 @@ impl<'a> ToSql for SqlValueParam<'a> {
     }
 }
 
-fn format_datetime(value: &chrono::DateTime<chrono::Utc>) -> String {
-    value.to_rfc3339_opts(chrono::SecondsFormat::Micros, true)
+fn format_datetime(value: &cratestack_core::DateTime) -> String {
+    value.to_rfc3339_micros()
 }
 
 /// Serializes the **plain, untagged** JSON shape (cratestack#162,

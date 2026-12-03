@@ -44,7 +44,7 @@ pub(crate) fn rust_type_tokens_with_scope(
         "BigInt" => quote! { ::cratestack::BigInt },
         "Float" => quote! { f64 },
         "Boolean" => quote! { bool },
-        "DateTime" => quote! { ::cratestack::chrono::DateTime<::cratestack::chrono::Utc> },
+        "DateTime" => quote! { ::cratestack::DateTime },
         "Decimal" => crate::shared::decimal_backend::current_decimal_type_tokens(),
         "Json" => quote! { ::cratestack::Json<::cratestack::Value> },
         "Bytes" => quote! { Vec<u8> },

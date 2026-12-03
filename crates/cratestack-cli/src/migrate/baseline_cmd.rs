@@ -12,7 +12,6 @@
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use chrono::Utc;
 use cratestack_core::Schema;
 use cratestack_migrate::introspect::postgres::introspect;
 use cratestack_migrate::{
@@ -115,7 +114,10 @@ async fn run_baseline(
     let table_count = report.projections.tables.len();
     let checksum = projections_checksum(&report.projections)
         .context("failed to checksum the introspected shape")?;
-    let timestamp = Utc::now().format("%Y%m%d%H%M%S").to_string();
+    let timestamp = cratestack_core::DateTime::now()
+        .to_jiff()
+        .strftime("%Y%m%d%H%M%S")
+        .to_string();
     let baseline = Migration {
         id: format!("{timestamp}_baseline"),
         description: format!("baseline: adopted {table_count} existing table(s)"),

@@ -6,14 +6,15 @@ mod common;
 
 use std::sync::{Arc, Mutex};
 
-use chrono::{DateTime, Duration, Utc};
 use common::rpc_request;
 use cratestack_auth::{AuthError, NonceStore as AuthStore, nonce_store_from_redis_url};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 use cratestack_core::{CratestackError, NonceStore};
 use cratestack_cose::CoseAlg;
 use cratestack_cose::auth::{AUTH_NONCE_KEY_ID, AuthNonceStore};
 
-type Claim = (String, String, DateTime<Utc>, Duration);
+type Claim = (String, String, DateTime, SignedDuration);
 
 /// Records each claim, then answers with `answer`.
 struct Recording {
@@ -27,8 +28,8 @@ impl AuthStore for Recording {
         &self,
         key_id: &str,
         nonce: &str,
-        timestamp: DateTime<Utc>,
-        replay_window: Duration,
+        timestamp: DateTime,
+        replay_window: SignedDuration,
     ) -> Result<(), AuthError> {
         self.claims.lock().expect("lock").push((
             key_id.to_owned(),
@@ -54,12 +55,12 @@ fn recording(answer: fn() -> Result<(), AuthError>) -> Arc<Recording> {
 async fn claims_the_whole_key_until_one_second_past_expires_at() {
     let auth = recording(|| Ok(()));
     let bridge = AuthNonceStore::new(auth.clone());
-    let expires_at = Utc::now() + Duration::seconds(601);
+    let expires_at = DateTime::now() + SignedDuration::from_secs(601);
     let key = "cose:0011223344556677:3c9a5e71d20b48f6a1c7e4029b6d5f83";
 
-    let before = Utc::now();
+    let before = DateTime::now();
     assert!(bridge.record_if_unseen(key, expires_at).await.expect("ok"));
-    let after = Utc::now();
+    let after = DateTime::now();
 
     let claims = auth.claims.lock().expect("lock");
     let (key_id, nonce, timestamp, window) = &claims[0];
@@ -69,12 +70,15 @@ async fn claims_the_whole_key_until_one_second_past_expires_at() {
         before <= *timestamp && *timestamp <= after,
         "claimed at now"
     );
-    assert_eq!(*timestamp + *window, expires_at + Duration::seconds(1));
+    assert_eq!(
+        *timestamp + *window,
+        expires_at + SignedDuration::from_secs(1)
+    );
 }
 
 #[tokio::test]
 async fn nonce_reused_is_seen_and_every_other_error_is_a_500() {
-    let expires_at = Utc::now() + Duration::seconds(60);
+    let expires_at = DateTime::now() + SignedDuration::from_secs(60);
     let seen = AuthNonceStore::new(recording(|| Err(AuthError::NonceReused)));
     assert!(!seen.record_if_unseen("k", expires_at).await.expect("ok"));
 
@@ -96,7 +100,7 @@ async fn nonce_reused_is_seen_and_every_other_error_is_a_500() {
 #[tokio::test]
 async fn auths_in_memory_store_refuses_a_second_record() {
     let bridge = AuthNonceStore::new(nonce_store_from_redis_url(None).expect("in-memory"));
-    let expires_at = Utc::now() + Duration::seconds(60);
+    let expires_at = DateTime::now() + SignedDuration::from_secs(60);
     assert!(
         bridge
             .record_if_unseen("cose:aa:01", expires_at)
@@ -126,7 +130,7 @@ async fn auths_in_memory_store_refuses_a_second_record() {
 async fn an_unrepresentable_expiry_is_a_500_not_a_panic() {
     let bridge = AuthNonceStore::new(nonce_store_from_redis_url(None).expect("in-memory"));
     let error = bridge
-        .record_if_unseen("cose:aa:01", DateTime::<Utc>::MAX_UTC)
+        .record_if_unseen("cose:aa:01", DateTime::MAX)
         .await
         .expect_err("no deadline, no record");
     assert!(matches!(error, CratestackError::Internal(_)), "{error:?}");
@@ -135,7 +139,7 @@ async fn an_unrepresentable_expiry_is_a_500_not_a_panic() {
     // Nor does the recording store see a claim it could overflow on.
     let auth = recording(|| Ok(()));
     let error = AuthNonceStore::new(auth.clone())
-        .record_if_unseen("k", DateTime::<Utc>::MAX_UTC)
+        .record_if_unseen("k", DateTime::MAX)
         .await
         .expect_err("no deadline, no claim");
     assert!(matches!(error, CratestackError::Internal(_)), "{error:?}");

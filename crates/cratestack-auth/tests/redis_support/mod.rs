@@ -16,8 +16,9 @@
 
 use std::collections::BTreeSet;
 
-use chrono::{Duration, Utc};
 use cratestack_auth::{AuthError, NonceStore};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 use testcontainers::runners::AsyncRunner;
 use testcontainers::{ContainerAsync, ImageExt};
 use testcontainers_modules::redis::Redis;
@@ -168,15 +169,17 @@ pub async fn client_ids_last_running(
 
 pub async fn claim(store: &dyn NonceStore, nonce: &str) -> Result<(), AuthError> {
     store
-        .claim("vk_1070", nonce, Utc::now(), Duration::seconds(300))
+        .claim(
+            "vk_1070",
+            nonce,
+            DateTime::now(),
+            SignedDuration::from_secs(300),
+        )
         .await
 }
 
 /// Distinguishes this run's nonces from an earlier run's keys still alive
 /// (TTL 300 s) on a shared server.
 pub fn run_tag() -> String {
-    Utc::now()
-        .timestamp_nanos_opt()
-        .unwrap_or_default()
-        .to_string()
+    DateTime::now().to_jiff().as_nanosecond().to_string()
 }

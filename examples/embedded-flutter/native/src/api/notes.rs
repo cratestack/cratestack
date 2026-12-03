@@ -5,7 +5,7 @@
 //! `flutter_rust_bridge_codegen generate`. The function signatures are
 //! the wire contract — types like `String`, `Vec<T>`, primitives, and
 //! plain `#[derive(Clone)]` structs travel cleanly; types with
-//! generics or trait bounds (UUID, DateTime<Utc>) need to be flattened
+//! generics or trait bounds (UUID, DateTime) need to be flattened
 //! to strings or ints on this boundary.
 //!
 //! State management: we keep a single `RusqliteRuntime` behind a
@@ -17,7 +17,7 @@
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-use chrono::Utc;
+use cratestack::DateTime;
 use cratestack_rusqlite::ddl::create_table_sql;
 use cratestack_rusqlite::{ModelDelegate, RusqliteError, RusqliteRuntime};
 use serde::{Deserialize, Serialize};
@@ -106,7 +106,7 @@ pub fn init_database(db_path: String) -> Result<(), String> {
 
 pub fn add_note(input: NewNote) -> Result<NoteView, String> {
     let runtime = runtime()?;
-    let now = Utc::now();
+    let now = DateTime::now();
     note_delegate(runtime)
         .create(
             schema::cratestack_schema::CreateNoteInput::builder()
@@ -147,7 +147,7 @@ pub fn mark_done(id: String) -> Result<NoteView, String> {
         .set(
             schema::cratestack_schema::UpdateNoteInput::builder()
                 .completed(true)
-                .updatedAt(Utc::now())
+                .updatedAt(DateTime::now())
                 .build(),
         )
         .run()

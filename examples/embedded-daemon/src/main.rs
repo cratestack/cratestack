@@ -9,8 +9,8 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use anyhow::Context;
-use chrono::Utc;
 use clap::Parser;
+use cratestack::DateTime;
 use cratestack_rusqlite::RusqliteRuntime;
 use embedded_daemon_example::{Debouncer, ReadyEvent, bootstrap, persist_event};
 use notify::event::{EventKind, ModifyKind};
@@ -128,7 +128,7 @@ async fn run(
             biased;
             _ = signal::ctrl_c() => {
                 info!("ctrl-c received, draining {} pending entries", count_pending(&debouncer));
-                let ready = debouncer.drain_all(Utc::now());
+                let ready = debouncer.drain_all(DateTime::now());
                 flush_batch(&runtime, ready).await;
                 break;
             }
@@ -140,14 +140,14 @@ async fn run(
                     }
                     None => {
                         info!("event channel closed, draining and exiting");
-                        let ready = debouncer.drain_all(Utc::now());
+                        let ready = debouncer.drain_all(DateTime::now());
                         flush_batch(&runtime, ready).await;
                         break;
                     }
                 }
             }
             _ = ticker.tick() => {
-                let ready = debouncer.drain_ready(Instant::now(), Utc::now());
+                let ready = debouncer.drain_ready(Instant::now(), DateTime::now());
                 if !ready.is_empty() {
                     flush_batch(&runtime, ready).await;
                 }

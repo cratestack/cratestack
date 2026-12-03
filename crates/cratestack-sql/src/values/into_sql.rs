@@ -51,7 +51,7 @@ impl IntoSqlValue for uuid::Uuid {
     }
 }
 
-impl IntoSqlValue for chrono::DateTime<chrono::Utc> {
+impl IntoSqlValue for cratestack_core::DateTime {
     fn into_sql_value(self) -> SqlValue {
         SqlValue::DateTime(self)
     }

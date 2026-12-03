@@ -6,7 +6,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use chrono::Duration;
+use cratestack_core::jiff::SignedDuration;
 use ed25519_dalek::VerifyingKey;
 
 use crate::AuthError;
@@ -33,8 +33,8 @@ pub struct SignedRequestVerifier {
     /// lets a signing service rotate kids without coordinating an
     /// env-var redeploy of every receiver.
     pub(super) jwks_resolver: Option<MultiIssuerJwksVerifier>,
-    pub(super) max_skew: Duration,
-    pub(super) replay_window: Duration,
+    pub(super) max_skew: SignedDuration,
+    pub(super) replay_window: SignedDuration,
     pub(super) nonce_store: Arc<dyn NonceStore>,
     pub(super) id_token_verifier: Option<Arc<IdTokenVerifier>>,
     /// Last-resort resolver for device keys, consulted when both the
@@ -51,8 +51,8 @@ impl SignedRequestVerifier {
         Self {
             trusted_keys: Arc::new(trusted_keys.into_iter().collect()),
             jwks_resolver: None,
-            max_skew: Duration::seconds(DEFAULT_SIGNATURE_MAX_SKEW_SECONDS),
-            replay_window: Duration::seconds(DEFAULT_SIGNATURE_REPLAY_WINDOW_SECONDS),
+            max_skew: SignedDuration::from_secs(DEFAULT_SIGNATURE_MAX_SKEW_SECONDS),
+            replay_window: SignedDuration::from_secs(DEFAULT_SIGNATURE_REPLAY_WINDOW_SECONDS),
             nonce_store: Arc::new(InMemoryNonceStore::default()),
             id_token_verifier: None,
             device_key_resolver: None,
@@ -66,8 +66,8 @@ impl SignedRequestVerifier {
         Self {
             trusted_keys: Arc::new(BTreeMap::new()),
             jwks_resolver: Some(jwks_resolver),
-            max_skew: Duration::seconds(DEFAULT_SIGNATURE_MAX_SKEW_SECONDS),
-            replay_window: Duration::seconds(DEFAULT_SIGNATURE_REPLAY_WINDOW_SECONDS),
+            max_skew: SignedDuration::from_secs(DEFAULT_SIGNATURE_MAX_SKEW_SECONDS),
+            replay_window: SignedDuration::from_secs(DEFAULT_SIGNATURE_REPLAY_WINDOW_SECONDS),
             nonce_store: Arc::new(InMemoryNonceStore::default()),
             id_token_verifier: None,
             device_key_resolver: None,
@@ -82,11 +82,11 @@ impl SignedRequestVerifier {
             return Err(AuthError::MissingTrustedSigningKeys);
         }
 
-        let max_skew = Duration::seconds(parse_window_seconds(
+        let max_skew = SignedDuration::from_secs(parse_window_seconds(
             SIGNATURE_MAX_SKEW_SECONDS_ENV,
             DEFAULT_SIGNATURE_MAX_SKEW_SECONDS,
         )?);
-        let replay_window = Duration::seconds(parse_window_seconds(
+        let replay_window = SignedDuration::from_secs(parse_window_seconds(
             SIGNATURE_REPLAY_WINDOW_SECONDS_ENV,
             DEFAULT_SIGNATURE_REPLAY_WINDOW_SECONDS,
         )?);
@@ -114,7 +114,7 @@ impl SignedRequestVerifier {
         self
     }
 
-    pub fn with_windows(mut self, max_skew: Duration, replay_window: Duration) -> Self {
+    pub fn with_windows(mut self, max_skew: SignedDuration, replay_window: SignedDuration) -> Self {
         self.max_skew = max_skew;
         self.replay_window = replay_window;
         self

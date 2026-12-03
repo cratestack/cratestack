@@ -871,10 +871,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
 dependencies = [
  "iana-time-zone",
- "js-sys",
  "num-traits",
  "serde",
- "wasm-bindgen",
  "windows-link",
 ]
 
@@ -1143,7 +1141,6 @@ dependencies = [
  "async-stream",
  "async-trait",
  "base64 0.23.1",
- "chrono",
  "cratestack-auth",
  "cratestack-axum",
  "cratestack-catalog",
@@ -1188,7 +1185,6 @@ dependencies = [
  "async-trait",
  "axum",
  "base64 0.23.1",
- "chrono",
  "cratestack-core",
  "cuid2",
  "ed25519-dalek",
@@ -1212,7 +1208,6 @@ name = "cratestack-auth-conformance"
 version = "0.21.1"
 dependencies = [
  "async-trait",
- "chrono",
  "cratestack-api",
  "cratestack-auth",
  "cratestack-codec-json",
@@ -1316,7 +1311,6 @@ name = "cratestack-cli"
 version = "0.21.1"
 dependencies = [
  "anyhow",
- "chrono",
  "clap",
  "cratestack-client-dart",
  "cratestack-client-typescript",
@@ -1344,7 +1338,6 @@ dependencies = [
 name = "cratestack-client"
 version = "0.21.1"
 dependencies = [
- "chrono",
  "cratestack-client-rust",
  "cratestack-core",
  "cratestack-macros",
@@ -1376,7 +1369,6 @@ dependencies = [
  "async-stream",
  "axum",
  "bytes",
- "chrono",
  "cratestack-client-rust",
  "cratestack-codec-cbor",
  "cratestack-codec-json",
@@ -1399,7 +1391,6 @@ dependencies = [
  "async-trait",
  "axum",
  "bytes",
- "chrono",
  "cratestack-codec-cbor",
  "cratestack-codec-json",
  "cratestack-core",
@@ -1427,7 +1418,6 @@ dependencies = [
 name = "cratestack-client-store-redis"
 version = "0.21.1"
 dependencies = [
- "chrono",
  "cratestack-core",
  "redis",
  "serde_json",
@@ -1438,7 +1428,6 @@ name = "cratestack-client-store-sqlite"
 version = "0.21.1"
 dependencies = [
  "axum",
- "chrono",
  "cratestack-client-rust",
  "cratestack-codec-cbor",
  "cratestack-core",
@@ -1495,10 +1484,10 @@ dependencies = [
  "base64 0.23.1",
  "bigdecimal",
  "bytes",
- "chrono",
  "futures-core",
  "futures-util",
  "http",
+ "jiff 1.1.0",
  "minicbor",
  "minicbor-serde",
  "rusqlite",
@@ -1523,7 +1512,6 @@ dependencies = [
  "async-trait",
  "base64 0.23.1",
  "bytes",
- "chrono",
  "coset",
  "cratestack-auth",
  "cratestack-codec-cbor",
@@ -1616,7 +1604,6 @@ dependencies = [
 name = "cratestack-migrate"
 version = "0.21.1"
 dependencies = [
- "chrono",
  "cratestack-core",
  "cratestack-parser",
  "rusqlite",
@@ -1651,7 +1638,6 @@ name = "cratestack-outbox"
 version = "0.21.1"
 dependencies = [
  "axum",
- "chrono",
  "cratestack-codec-cbor",
  "cratestack-core",
  "cratestack-sqlx",
@@ -1684,7 +1670,6 @@ dependencies = [
  "async-stream",
  "async-trait",
  "axum",
- "chrono",
  "cratestack-axum",
  "cratestack-catalog",
  "cratestack-client-rust",
@@ -1758,7 +1743,6 @@ name = "cratestack-rusqlite"
 version = "0.21.1"
 dependencies = [
  "bigdecimal",
- "chrono",
  "cratestack-core",
  "cratestack-sql",
  "rsqlite-vfs 0.1.1",
@@ -1796,7 +1780,6 @@ name = "cratestack-sql"
 version = "0.21.1"
 dependencies = [
  "bigdecimal",
- "chrono",
  "cratestack-core",
  "cratestack-policy",
  "rust_decimal",
@@ -1809,7 +1792,6 @@ dependencies = [
 name = "cratestack-sqlite"
 version = "0.21.1"
 dependencies = [
- "chrono",
  "cratestack-client-rust",
  "cratestack-core",
  "cratestack-macros",
@@ -1833,7 +1815,6 @@ dependencies = [
  "async-trait",
  "base64 0.23.1",
  "bigdecimal",
- "chrono",
  "cratestack-core",
  "cratestack-policy",
  "cratestack-sql",
@@ -1896,7 +1877,6 @@ dependencies = [
  "async-stream",
  "async-trait",
  "axum",
- "chrono",
  "cratestack-core",
  "cratestack-rusqlite",
  "cratestack-sqlx",
@@ -2576,7 +2556,6 @@ checksum = "4ef6b89e5b37196644d8796de5268852ff179b44e96276cf4290264843743bb7"
 name = "embedded-browser-vite-example"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "console_error_panic_hook",
  "cratestack-macros",
  "cratestack-rusqlite",
@@ -2594,7 +2573,6 @@ dependencies = [
 name = "embedded-browser-vite-pwa-example"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "console_error_panic_hook",
  "cratestack-macros",
  "cratestack-rusqlite",
@@ -2612,7 +2590,6 @@ dependencies = [
 name = "embedded-browser-webpack-example"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "console_error_panic_hook",
  "cratestack-macros",
  "cratestack-rusqlite",
@@ -2630,7 +2607,6 @@ dependencies = [
 name = "embedded-cli-example"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "clap",
  "cratestack-macros",
  "cratestack-rusqlite",
@@ -2645,7 +2621,6 @@ name = "embedded-daemon-example"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "chrono",
  "clap",
  "cratestack-macros",
  "cratestack-rusqlite",
@@ -2663,7 +2638,6 @@ dependencies = [
 name = "embedded-expo-native"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "cratestack-macros",
  "cratestack-rusqlite",
  "cratestack-sqlite",
@@ -2679,7 +2653,6 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "axum",
- "chrono",
  "clap",
  "cratestack-macros",
  "cratestack-rusqlite",
@@ -2698,7 +2671,6 @@ dependencies = [
 name = "embedded_flutter_native"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "cratestack-macros",
  "cratestack-rusqlite",
  "cratestack-sqlite",
@@ -4057,10 +4029,12 @@ checksum = "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
 dependencies = [
  "jiff-core 1.1.0",
  "jiff-static 1.1.0",
+ "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -4690,7 +4664,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "907ff7366fb7182e28edd0f08ef8ac5d6b13b8d65a3c0b3a10bf3ac092437d6b"
 dependencies = [
  "bitflags 2.13.1",
- "chrono",
  "ctor",
  "futures",
  "libc",
@@ -5853,7 +5826,6 @@ dependencies = [
 name = "react-nextjs-daisyui-napi"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "cratestack-client-rust",
  "cratestack-codec-cbor",
  "cratestack-macros",
@@ -5873,7 +5845,6 @@ dependencies = [
 name = "react-nextjs-daisyui-wasm"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "console_error_panic_hook",
  "cratestack-macros",
  "cratestack-rusqlite",
@@ -5891,7 +5862,6 @@ dependencies = [
 name = "react-vite-daisyui-example"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "console_error_panic_hook",
  "cratestack-macros",
  "cratestack-rusqlite",
@@ -7149,7 +7119,6 @@ dependencies = [
  "bigdecimal",
  "bytes",
  "cfg-if",
- "chrono",
  "crc",
  "crossbeam-queue",
  "either",
@@ -7225,7 +7194,6 @@ dependencies = [
  "bigdecimal",
  "bitflags 2.13.1",
  "byteorder",
- "chrono",
  "crc",
  "dotenvy",
  "etcetera",
@@ -7297,7 +7265,6 @@ name = "step-up-procedures-example"
 version = "0.1.0"
 dependencies = [
  "async-trait",
- "chrono",
  "cratestack-api",
  "cratestack-auth",
  "cratestack-client-rust",
@@ -7446,7 +7413,6 @@ dependencies = [
 name = "sync-notes-client"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "console_error_panic_hook",
  "cratestack-macros",
  "cratestack-rusqlite",
@@ -7464,7 +7430,6 @@ name = "sync-notes-server"
 version = "0.1.0"
 dependencies = [
  "async-trait",
- "chrono",
  "cratestack-codec-json",
  "cratestack-pg",
  "cratestack-sync",
@@ -7701,7 +7666,6 @@ dependencies = [
 name = "tauri-native-shell-example"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "cratestack-client-rust",
  "cratestack-codec-cbor",
  "cratestack-macros",
@@ -7823,7 +7787,6 @@ dependencies = [
 name = "tauri-web-wasm-example"
 version = "0.1.0"
 dependencies = [
- "chrono",
  "console_error_panic_hook",
  "cratestack-macros",
  "cratestack-rusqlite",

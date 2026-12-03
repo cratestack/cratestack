@@ -8,11 +8,9 @@ pub use store::SqliteStateStore;
 
 #[cfg(test)]
 mod tests {
+    use cratestack_core::{ClientStateStore, RequestJournalEntry};
     use std::path::{Path, PathBuf};
     use std::time::{SystemTime, UNIX_EPOCH};
-
-    use chrono::Utc;
-    use cratestack_core::{ClientStateStore, RequestJournalEntry};
 
     use super::SqliteStateStore;
 
@@ -43,7 +41,7 @@ mod tests {
                 path: "/$procs/getFeed".to_owned(),
                 status_code: 200,
                 content_type: Some("application/cbor".to_owned()),
-                recorded_at: Utc::now(),
+                recorded_at: cratestack_core::DateTime::now(),
             })
             .expect("journal entry should append");
 

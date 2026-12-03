@@ -21,7 +21,7 @@
 //!
 //! Every other field type takes no literal default.
 
-use chrono::{DateTime, Utc};
+use crate::DateTime;
 use uuid::Uuid;
 
 use super::model::{EnumDecl, TypeArity, TypeRef};
@@ -44,7 +44,7 @@ pub enum LiteralValue {
     /// A `String` or `Cuid` value.
     Text(String),
     Uuid(Uuid),
-    DateTime(DateTime<Utc>),
+    DateTime(DateTime),
     /// An enum variant, with its number when the enum is ordinal.
     Enum {
         variant: String,

@@ -5,7 +5,6 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
-use chrono::Utc;
 use cratestack_migrate::{
     EmittedMigration, Snapshot, diff_projections, emit::postgres, emit::sqlite, project,
     read_or_empty, write_snapshot,
@@ -27,7 +26,10 @@ pub(crate) fn handle_diff(
         .map_err(|error| anyhow::anyhow!("{}", crate::cli_support::render_schema_error(&error)))?;
 
     let slug = sanitize_slug(&name);
-    let timestamp = Utc::now().format("%Y%m%d%H%M%S").to_string();
+    let timestamp = cratestack_core::DateTime::now()
+        .to_jiff()
+        .strftime("%Y%m%d%H%M%S")
+        .to_string();
     let directory_name = format!("{timestamp}_{slug}");
 
     let backends = expand(backend);

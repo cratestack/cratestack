@@ -7,7 +7,7 @@
 //! there, not in an agent's hands.
 //!
 //! Where serde accepts more on input than it ever emits (`Uuid`'s simple
-//! and braced forms, chrono's space separator, `BigDecimal` from a JSON
+//! and braced forms, `DateTime`'s space separator, `BigDecimal` from a JSON
 //! number), the schema describes the emitted form. An agent that follows
 //! the schema then sends something serde accepts. Serde being more
 //! lenient than the schema is safe; the reverse is the bug this module
@@ -22,8 +22,8 @@ use serde_json::{Value, json};
 
 use crate::shared::decimal_backend::DecimalBackend;
 
-/// `chrono::DateTime<Utc>` serializes as RFC 3339 with a `Z` offset and
-/// as many fractional digits as it needs (`2023-11-14T22:13:20.123Z`).
+/// `cratestack::DateTime` serializes as RFC 3339 with a `Z` offset and 0,
+/// 3, 6 or 9 fractional digits (`2023-11-14T22:13:20.123Z`).
 /// Its deserializer takes any offset, and lowercase `t`/`z`, which RFC
 /// 3339 allows too. A missing offset is rejected, so the pattern requires
 /// one.

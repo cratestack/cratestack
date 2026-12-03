@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use chrono::{SecondsFormat, Utc};
+use cratestack_core::DateTime;
 use ed25519_dalek::{SigningKey, VerifyingKey};
 use http::Method;
 use tokio::task::JoinHandle;
@@ -89,7 +89,7 @@ async fn verifies_device_signed_request_via_cnf_bound_id_token() {
 
     let body = br#"{"args":{}}"#;
     let path = "/rpc/procedure.myVendorContexts";
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: &device_key,
         method: &Method::POST,
@@ -160,7 +160,7 @@ async fn device_resolver_none_is_authoritative_over_cnf_fallback() {
 
     let body = br#"{"args":{}}"#;
     let path = "/rpc/procedure.myDevices";
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: &device_key,
         method: &Method::POST,

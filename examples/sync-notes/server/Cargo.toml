@@ -11,7 +11,6 @@ workspace = true
 
 [dependencies]
 async-trait.workspace = true
-chrono = { workspace = true }
 cratestack = { package = "cratestack-pg", path = "../../../crates/cratestack-pg" }
 cratestack-codec-json = { path = "../../../crates/cratestack-codec-json" }
 cratestack-sync = { path = "../../../crates/cratestack-sync", features = ["server"] }

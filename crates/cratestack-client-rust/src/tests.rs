@@ -20,7 +20,7 @@ fn json_file_store_round_trips_state_under_project_tmp() {
             path: "/posts".to_owned(),
             status_code: 200,
             content_type: Some("application/cbor".to_owned()),
-            recorded_at: chrono::Utc::now(),
+            recorded_at: cratestack_core::DateTime::now(),
         })
         .expect("journal entry should append");
 

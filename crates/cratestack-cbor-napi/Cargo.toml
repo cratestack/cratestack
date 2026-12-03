@@ -68,7 +68,7 @@ serde_json.workspace = true
 # gating pattern, keeping this crate theoretically dual-targetable later
 # even though it is Node-only in practice today. No async entry points are
 # needed (encode/decode are pure CPU-bound work), so this pulls a narrower
-# feature set than the example (no "async"/"tokio_rt"/"chrono_date").
+# feature set than the example (no "async"/"tokio_rt").
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # The COSE envelope (issue #1010): the one implementation, shared with the
 # wasm build and the Rust client. Host only, like the napi runtime that

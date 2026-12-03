@@ -27,7 +27,7 @@ fn round_trips_cose_enroll_responses() {
         key_id: "vk_123".to_string(),
         challenge: "chl_123".to_string(),
         challenge_format: "cose".to_string(),
-        expires_at: chrono::Utc::now(),
+        expires_at: cratestack_core::DateTime::now(),
     };
 
     let encoded =
@@ -85,7 +85,8 @@ fn golden_enroll_response() -> EnrollResponse {
         challenge_format: "cose".to_string(),
         // 2026-09-21T14:13:20.123456789Z: sub-second digits included so a
         // change in how the timestamp is rendered is caught too.
-        expires_at: chrono::DateTime::from_timestamp(1_790_000_000, 123_456_789).expect("in range"),
+        expires_at: cratestack_core::DateTime::from_unix(1_790_000_000, 123_456_789)
+            .expect("in range"),
     }
 }
 

@@ -48,7 +48,7 @@ pub struct CratestackEventEnvelope {
     pub event_id: uuid::Uuid,
     pub model: String,
     pub operation: ModelEventKind,
-    pub occurred_at: chrono::DateTime<chrono::Utc>,
+    pub occurred_at: crate::DateTime,
     pub data: serde_json::Value,
     /// An `Updated` event's row as it was before the write, set only for an
     /// `@@subscribe` model, so a subscriber can be told the row left its
@@ -64,7 +64,7 @@ pub struct ModelEvent<T> {
     pub event_id: uuid::Uuid,
     pub model: String,
     pub operation: ModelEventKind,
-    pub occurred_at: chrono::DateTime<chrono::Utc>,
+    pub occurred_at: crate::DateTime,
     /// `false` on a model feed's filter-exit event: the update moved the row
     /// out of the subscriber's filter or read policy, and `data` is the row as
     /// the subscriber last saw it, never the new values

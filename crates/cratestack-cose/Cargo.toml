@@ -63,10 +63,6 @@ async-trait.workspace = true
 # 22-character rule relies on.
 base64.workspace = true
 bytes.workspace = true
-# `NonceStore::record_if_unseen` takes a `chrono` expiry, and the default
-# clock is `chrono::Utc::now`, which works on `wasm32-unknown-unknown`
-# (where `std::time::SystemTime::now` panics).
-chrono.workspace = true
 # `S < L` is checked with its `Scalar::from_canonical_bytes` (see
 # `keys/verify.rs`), not left to `ed25519-dalek`, whose
 # `legacy_compatibility` feature weakens that check graph-wide. Not a new
@@ -96,7 +92,8 @@ zeroize.workspace = true
 # the feature alone selects it, no `--cfg` flag). getrandom's README advises
 # libraries against enabling `wasm_js`, except for a crate that already
 # depends unconditionally on `wasm-bindgen` or `js-sys` on "unknown" wasm
-# targets. This one does, through `chrono`'s default `wasmbind` feature
+# targets. This one does, through `jiff`'s `js` feature, which
+# `cratestack-core` turns on there for `DateTime::now`
 # (`cargo tree -p cratestack-cose --target wasm32-unknown-unknown -i
 # js-sys`), so the feature adds no new crate to that graph. `uuid` is not used here
 # directly, but `cratestack-core` depends on it with `v4`, which fails to

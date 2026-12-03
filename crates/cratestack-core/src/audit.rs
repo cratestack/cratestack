@@ -69,7 +69,7 @@ pub struct AuditEvent {
     /// W3C `traceparent`-style request id, if the transport layer
     /// captured one. Useful for stitching audit rows to APM traces.
     pub request_id: Option<String>,
-    pub occurred_at: chrono::DateTime<chrono::Utc>,
+    pub occurred_at: crate::DateTime,
 }
 
 /// Pluggable audit sink. Implementations fan audit events out to

@@ -152,7 +152,7 @@ mod tests {
             event_id: uuid::Uuid::new_v4(),
             model: model.to_owned(),
             operation,
-            occurred_at: chrono::Utc::now(),
+            occurred_at: crate::DateTime::now(),
             data: serde_json::json!({"id": 1}),
             before: None,
         }

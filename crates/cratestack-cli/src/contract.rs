@@ -144,7 +144,12 @@ fn dispatch(action: ContractAction) -> Result<()> {
             note,
             date,
         } => {
-            let date = date.unwrap_or_else(|| chrono::Utc::now().format("%Y-%m-%d").to_string());
+            let date = date.unwrap_or_else(|| {
+                cratestack_core::DateTime::now()
+                    .to_jiff()
+                    .strftime("%Y-%m-%d")
+                    .to_string()
+            });
             finish(lock_cmd::lock(
                 &parse_schema_or_render(&schema)?,
                 &lock,

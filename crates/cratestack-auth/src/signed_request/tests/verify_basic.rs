@@ -1,7 +1,8 @@
 //! Core `verify()` happy path plus timestamp-handling edge cases (stale
 //! skew, non-UTC offsets, explicit `+00:00`) and nonce-replay rejection.
 
-use chrono::{Duration, SecondsFormat, Utc};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 use http::Method;
 
 use super::{example_key_id, example_signing_key};
@@ -15,7 +16,7 @@ use crate::signed_request::{
 async fn verifies_signed_requests_and_rejects_reused_nonces() {
     let signing_key = example_signing_key();
     let verifier = SignedRequestVerifier::new([(example_key_id(), signing_key.verifying_key())]);
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: &signing_key,
         method: &Method::POST,
@@ -62,8 +63,9 @@ async fn verifies_signed_requests_and_rejects_reused_nonces() {
 async fn rejects_stale_timestamps() {
     let signing_key = example_signing_key();
     let verifier = SignedRequestVerifier::new([(example_key_id(), signing_key.verifying_key())]);
-    let timestamp = (Utc::now() - Duration::seconds(DEFAULT_SIGNATURE_MAX_SKEW_SECONDS + 30))
-        .to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = (DateTime::now()
+        - SignedDuration::from_secs(DEFAULT_SIGNATURE_MAX_SKEW_SECONDS + 30))
+    .to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: &signing_key,
         method: &Method::GET,
@@ -131,9 +133,7 @@ async fn rejects_non_utc_timestamp_offsets() {
 async fn accepts_explicit_utc_offset() {
     let signing_key = example_signing_key();
     let verifier = SignedRequestVerifier::new([(example_key_id(), signing_key.verifying_key())]);
-    let timestamp = Utc::now()
-        .to_rfc3339_opts(SecondsFormat::Secs, false)
-        .replace('Z', "+00:00");
+    let timestamp = DateTime::now().to_rfc3339_utc_offset();
     let signature = sign_request(SignRequestParams {
         signing_key: &signing_key,
         method: &Method::GET,

@@ -59,7 +59,7 @@ async fn end_to_end_mint_and_verify_via_jwks_router() {
     let claims = UploadTicketClaims {
         iss: "vendor-service".into(),
         sub: "user_123".into(),
-        iat: chrono::Utc::now().timestamp(),
+        iat: cratestack_core::DateTime::now().unix_seconds(),
         exp: future_exp(),
         owner_type: "vendor".into(),
         owner_id: "vnd_1".into(),
@@ -106,7 +106,7 @@ async fn verifier_rejects_token_with_tampered_payload() {
     let claims = UploadTicketClaims {
         iss: "vendor-service".into(),
         sub: "user_123".into(),
-        iat: chrono::Utc::now().timestamp(),
+        iat: cratestack_core::DateTime::now().unix_seconds(),
         exp: future_exp(),
         owner_type: "vendor".into(),
         owner_id: "vnd_1".into(),

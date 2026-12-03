@@ -14,7 +14,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
-use chrono::{DateTime, Utc};
+use cratestack::DateTime;
 use cratestack_macros::include_embedded_schema;
 use cratestack_rusqlite::ddl::create_table_sql;
 use cratestack_rusqlite::{ModelDelegate, RusqliteError, RusqliteRuntime};
@@ -58,7 +58,7 @@ pub struct WebhookView {
     pub id: Uuid,
     pub source: String,
     pub payload: serde_json::Value,
-    pub received_at: DateTime<Utc>,
+    pub received_at: DateTime,
     pub status: String,
 }
 
@@ -102,7 +102,7 @@ async fn create_webhook(
                     .id(Uuid::new_v4())
                     .source(input.source)
                     .payload(payload)
-                    .receivedAt(Utc::now())
+                    .receivedAt(DateTime::now())
                     .status("pending")
                     .build(),
             )

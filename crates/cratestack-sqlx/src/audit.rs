@@ -137,7 +137,7 @@ pub(crate) fn build_audit_event<M, PK>(
         before,
         after,
         request_id: ctx.request_id().map(|s| s.to_owned()),
-        occurred_at: chrono::Utc::now(),
+        occurred_at: cratestack_core::DateTime::now(),
     }
 }
 

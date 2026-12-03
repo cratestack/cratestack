@@ -331,7 +331,7 @@ mod rpc {
             event_id: cratestack::uuid::Uuid::nil(),
             model: "SoOutWidget".to_owned(),
             operation: cratestack::ModelEventKind::Created,
-            occurred_at: cratestack::chrono::DateTime::UNIX_EPOCH,
+            occurred_at: cratestack::DateTime::UNIX_EPOCH,
             matches: true,
             data: widget(1, LABEL),
         };

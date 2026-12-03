@@ -36,7 +36,7 @@ impl CratestackCodec for CborCodec {
         // behavior: `ProjectedValue` (cratestack#430) exists precisely to
         // defer that branch to this serializer rather than baking in
         // `serde_json`'s always-human-readable answer upstream.
-        // `chrono::DateTime` has no such branch: its `Serialize` always
+        // `cratestack_core::DateTime` has no such branch: its `Serialize` always
         // writes RFC 3339 text, so it is a text string here too: 21 to 32
         // bytes by fractional precision (`docs/design/enum-ordinals.md` §8).
         //

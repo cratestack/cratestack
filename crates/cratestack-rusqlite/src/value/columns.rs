@@ -18,7 +18,7 @@ impl FromSql for UuidColumn {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct DateTimeColumn(pub chrono::DateTime<chrono::Utc>);
+pub struct DateTimeColumn(pub cratestack_core::DateTime);
 
 impl FromSql for DateTimeColumn {
     fn column_result(value: ValueRef<'_>) -> FromSqlResult<Self> {

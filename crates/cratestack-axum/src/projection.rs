@@ -6,7 +6,7 @@
 //! through `serde_json::to_value`. `serde_json::Value` always reports
 //! itself human-readable (`Serializer::is_human_readable` — see
 //! `serde_json::value::Serializer`), so any field whose own `Serialize`
-//! impl branches on that hint (`uuid::Uuid`, `chrono::DateTime`, …) took
+//! impl branches on that hint (`uuid::Uuid`, …) took
 //! its *string* branch right there, permanently — before the real wire
 //! codec ever ran. Re-encoding that already-a-string value through CBOR
 //! (`minicbor-serde`, which correctly reports itself non-human-readable)
@@ -67,8 +67,8 @@ pub enum ProjectedValue {
 impl ProjectedValue {
     /// Wrap a single field's value without collapsing its type-specific
     /// `Serialize` behavior. `T` is kept — not pre-serialized — so
-    /// `is_human_readable()`-sensitive impls (`Uuid`, `chrono::DateTime`,
-    /// `Option<T>`, …) see the *real* target serializer later.
+    /// `is_human_readable()`-sensitive impls (`Uuid`, `Option<T>`,
+    /// …) see the *real* target serializer later.
     pub fn leaf<T>(value: T) -> Self
     where
         T: Serialize + Send + Sync + 'static,

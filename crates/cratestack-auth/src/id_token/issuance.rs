@@ -89,20 +89,20 @@ pub fn issue_sd_id_token(
 }
 
 pub fn default_id_token_claims(params: IdTokenClaimsParams<'_>) -> IdTokenClaims {
-    let iat = chrono::Utc::now();
+    let iat = cratestack_core::DateTime::now();
     // Placeholder `exp` only. The real issuer OVERWRITES `claims.exp` with
     // the policy TTL (short-lived, refreshed) before signing. This long
     // default exists so synthetic tokens minted directly in tests/harnesses
     // (which never go through a real issuer) stay valid for the duration of
     // a test run.
-    let exp = iat + chrono::Duration::days(365);
+    let exp = iat + cratestack_core::jiff::SignedDuration::from_hours(24 * 365);
     IdTokenClaims {
         iss: params.issuer.to_string(),
         sub: params.subject.to_string(),
         aud: DEFAULT_ID_TOKEN_AUDIENCE.to_string(),
         azp: params.client_id.to_string(),
-        iat: iat.timestamp(),
-        exp: exp.timestamp(),
+        iat: iat.unix_seconds(),
+        exp: exp.unix_seconds(),
         // No `jti` by default; a real issuer stamps a fresh one per mint.
         // Synthetic tokens built directly in tests don't need it.
         jti: None,
@@ -111,7 +111,7 @@ pub fn default_id_token_claims(params: IdTokenClaimsParams<'_>) -> IdTokenClaims
             jwk: params.bound_key_jwk,
         },
         // ADR 0022: a token is minted right after the user authenticated.
-        auth_time: Some(iat.timestamp()),
+        auth_time: Some(iat.unix_seconds()),
         amr: Vec::new(),
         main_email: params.main_email,
         main_phone: params.main_phone,

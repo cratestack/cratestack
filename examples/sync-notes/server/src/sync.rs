@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use async_trait::async_trait;
-use chrono::Utc;
+use cratestack::DateTime;
 use cratestack::sqlx::PgTransaction;
 use cratestack::{CratestackContext, CratestackError};
 use cratestack_sync::protocol::RejectCode;
@@ -84,7 +84,7 @@ impl MutationHandler for CreateNote {
                 ownerId: mc.principal.to_owned(),
                 title,
                 done: false,
-                updatedAt: Utc::now(),
+                updatedAt: DateTime::now(),
             })
             .run_in_tx(tx, mc.ctx)
             .await?;
@@ -117,7 +117,7 @@ impl MutationHandler for UpdateNote {
             .set(schema::UpdateNoteInput {
                 title,
                 done: args.done,
-                updatedAt: Some(Utc::now()),
+                updatedAt: Some(DateTime::now()),
                 ..Default::default()
             })
             .run_in_tx(tx, mc.ctx)

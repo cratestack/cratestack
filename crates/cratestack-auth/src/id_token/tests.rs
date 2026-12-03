@@ -30,7 +30,7 @@ pub(super) fn issue_token_pair(claims: super::IdTokenClaims) -> Result<TokenResp
         token_type: "N_A".to_string(),
         issued_token_type: "urn:ietf:params:oauth:token-type:jwt".to_string(),
         id_jwt,
-        expires_in: chrono::Duration::days(365).num_seconds(),
+        expires_in: cratestack_core::jiff::SignedDuration::from_hours(24 * 365).as_secs(),
         refresh_token: format!("refresh_{}", cuid2::create_id()),
         cnf: claims.cnf,
     })

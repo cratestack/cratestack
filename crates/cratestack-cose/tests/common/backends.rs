@@ -44,7 +44,7 @@ impl NonceStore for FailingNonceStore {
     async fn record_if_unseen(
         &self,
         _nonce: &str,
-        _expires_at: chrono::DateTime<chrono::Utc>,
+        _expires_at: cratestack_core::DateTime,
     ) -> Result<bool, CratestackError> {
         Err(CratestackError::Unavailable("redis down".to_owned()))
     }
@@ -55,7 +55,7 @@ impl NonceStore for FailingNonceStore {
 pub struct RecordingNonceStore {
     inner: InMemoryNonceStore,
     pub calls: AtomicUsize,
-    pub keys: Mutex<Vec<(String, chrono::DateTime<chrono::Utc>)>>,
+    pub keys: Mutex<Vec<(String, cratestack_core::DateTime)>>,
 }
 
 impl RecordingNonceStore {
@@ -69,7 +69,7 @@ impl NonceStore for RecordingNonceStore {
     async fn record_if_unseen(
         &self,
         nonce: &str,
-        expires_at: chrono::DateTime<chrono::Utc>,
+        expires_at: cratestack_core::DateTime,
     ) -> Result<bool, CratestackError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         self.keys

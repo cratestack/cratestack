@@ -1,8 +1,8 @@
 //! Minimal UTC RFC-3339 encoder.
 //!
 //! Split out of `audit.rs` so the ring buffer and its on-disk sink stay
-//! the only things in that file. Kept hand-rolled rather than pulling
-//! `chrono` for a single timestamp format.
+//! the only things in that file. Kept hand-rolled rather than pulling a
+//! date-time crate for a single timestamp format.
 
 use std::time::{SystemTime, UNIX_EPOCH};
 

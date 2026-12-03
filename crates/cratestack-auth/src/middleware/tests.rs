@@ -1,5 +1,5 @@
 use axum::{Router, body::Body, extract::Extension, http::Request, middleware, routing::post};
-use chrono::{SecondsFormat, Utc};
+use cratestack_core::DateTime;
 use ed25519_dalek::SigningKey;
 use tower::ServiceExt;
 
@@ -62,7 +62,7 @@ async fn accepts_a_validly_signed_request_and_installs_the_principal() {
     let verifier =
         SignedRequestVerifier::new([(example_key_id().to_string(), signing_key.verifying_key())]);
     let body = b"{}";
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: &signing_key,
         method: &axum::http::Method::POST,
@@ -103,7 +103,7 @@ async fn rejects_a_tampered_signature() {
     let verifier =
         SignedRequestVerifier::new([(example_key_id().to_string(), signing_key.verifying_key())]);
     let body = b"{}";
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: &signing_key,
         method: &axum::http::Method::POST,

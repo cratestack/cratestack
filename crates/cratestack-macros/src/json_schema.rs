@@ -46,7 +46,7 @@
 //!   nothing the pattern refuses, and neither takes a JSON number.
 //! - `DateTime`: the pattern checks the RFC 3339 shape, not the calendar
 //!   or the offset's range. `2024-02-30T00:00:00Z` and `…+24:00` pass the
-//!   pattern and fail chrono. Validators that assert `format: date-time`
+//!   pattern and fail `cratestack::DateTime`'s parser. Validators that assert `format: date-time`
 //!   catch them.
 //! - `Decimal`: the patterns have no digit or exponent limit.
 //!   `rust_decimal` holds at most 28–29 significant digits, and
@@ -54,9 +54,9 @@
 //! - `Float` on output: serde_json writes a non-finite `f64` as `null`,
 //!   which the `number` schema rejects. No JSON Schema is right for both
 //!   directions here, since serde rejects `null` on input.
-//! - `DateTime` on output: chrono writes a year past 9999 as `+10000-…`
-//!   and a year before 0 as `-0001-…`. Neither is RFC 3339, so the schema
-//!   rejects both.
+//! - `DateTime` on output: `cratestack::DateTime` holds years -9999 to
+//!   9999 and writes a year before 0 as `-0001-…`, as `chrono` did. That is
+//!   not RFC 3339, so the schema rejects it.
 
 mod error;
 mod generator;

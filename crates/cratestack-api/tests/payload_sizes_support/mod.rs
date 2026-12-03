@@ -3,7 +3,7 @@
 //! and the 500 list rows come from a seeded generator, so the encoded bytes,
 //! and therefore the baseline, are the same on every machine.
 
-use cratestack::chrono::{DateTime, Utc};
+use cratestack::DateTime;
 use cratestack::uuid::Uuid;
 
 use crate::cratestack_schema::procedures::{create_product, list_events, transfer_funds};
@@ -22,8 +22,8 @@ pub struct Bodies {
 
 /// 2026-11-06T09:14:22.381204Z: microseconds, as a Postgres `TIMESTAMPTZ`
 /// round-trips them.
-fn at(offset_seconds: i64) -> DateTime<Utc> {
-    DateTime::from_timestamp(1_793_956_462 + offset_seconds, 381_204_000).expect("in range")
+fn at(offset_seconds: i64) -> DateTime {
+    DateTime::from_unix(1_793_956_462 + offset_seconds, 381_204_000).expect("in range")
 }
 
 fn decimal<D: std::str::FromStr>(text: &str) -> D

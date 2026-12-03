@@ -1,6 +1,4 @@
 //! Redis-backed implementation of `ClientStateStore`.
-
-use chrono::Utc;
 use cratestack_core::{
     ClientStateStore, CratestackError, PersistedClientState, RequestJournalEntry,
 };
@@ -57,7 +55,11 @@ impl RedisStateStore {
                 .ignore()
                 .hset(&meta_key, "state_version", 0_u64)
                 .ignore()
-                .hset(&meta_key, "updated_at", Utc::now().to_rfc3339())
+                .hset(
+                    &meta_key,
+                    "updated_at",
+                    cratestack_core::DateTime::now().to_rfc3339_utc_offset(),
+                )
                 .ignore()
                 .query(connection)
                 .map_err(redis_error)?;
@@ -111,7 +113,11 @@ impl ClientStateStore for RedisStateStore {
             .ignore()
             .hset(&meta_key, "state_version", state.state_version)
             .ignore()
-            .hset(&meta_key, "updated_at", Utc::now().to_rfc3339());
+            .hset(
+                &meta_key,
+                "updated_at",
+                cratestack_core::DateTime::now().to_rfc3339_utc_offset(),
+            );
         pipe.ignore();
 
         for entry in &state.request_journal {
@@ -134,7 +140,11 @@ impl ClientStateStore for RedisStateStore {
             .ignore()
             .hincr(&meta_key, "state_version", 1_u64)
             .ignore()
-            .hset(&meta_key, "updated_at", Utc::now().to_rfc3339())
+            .hset(
+                &meta_key,
+                "updated_at",
+                cratestack_core::DateTime::now().to_rfc3339_utc_offset(),
+            )
             .ignore()
             .query(&mut connection)
             .map_err(redis_error)?;
@@ -154,7 +164,6 @@ fn redis_error(error: redis::RedisError) -> CratestackError {
 
 #[cfg(test)]
 mod tests {
-    use chrono::Utc;
     use cratestack_core::RequestJournalEntry;
 
     use super::{RedisStateStore, encode_entry};
@@ -180,7 +189,7 @@ mod tests {
             path: "/$procs/getFeed".to_owned(),
             status_code: 200,
             content_type: Some("application/cbor".to_owned()),
-            recorded_at: Utc::now(),
+            recorded_at: cratestack_core::DateTime::now(),
         })
         .expect("entry should encode");
 

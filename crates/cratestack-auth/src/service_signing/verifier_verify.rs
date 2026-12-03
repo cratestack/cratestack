@@ -46,7 +46,7 @@ impl MultiIssuerJwksVerifier {
             .get(&envelope.iss)
             .ok_or_else(|| AuthError::UntrustedIssuer(envelope.iss.clone()))?;
 
-        if envelope.exp <= chrono::Utc::now().timestamp() {
+        if envelope.exp <= cratestack_core::DateTime::now().unix_seconds() {
             return Err(AuthError::IdTokenExpired);
         }
 

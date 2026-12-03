@@ -14,8 +14,6 @@
 //! Step 4 is why acks are a change rather than a field on this response:
 //! a pull can only see the ack once it can also see the writes, so a client
 //! never drops a pending mutation before the server state reflecting it.
-
-use chrono::Utc;
 use cratestack_core::CratestackContext;
 use cratestack_sqlx::sqlx::{self, Acquire};
 use serde_json::json;
@@ -42,7 +40,7 @@ impl SyncServer {
         let last_seq = authorize(&mut tx, &principal, request.client_id, true).await?;
         check_contiguous(&request.mutations, last_seq)?;
 
-        let now = Utc::now();
+        let now = cratestack_core::DateTime::now();
         let mut next_seq = last_seq;
         let mut results = Vec::with_capacity(request.mutations.len());
         for mutation in request.mutations {
@@ -119,7 +117,11 @@ impl SyncServer {
     }
 
     /// Rejections decided before any handler runs.
-    fn screen(&self, mutation: &Mutation, now: chrono::DateTime<Utc>) -> Option<MutationOutcome> {
+    fn screen(
+        &self,
+        mutation: &Mutation,
+        now: cratestack_core::DateTime,
+    ) -> Option<MutationOutcome> {
         let reject = |code, message: String| MutationOutcome::Rejected { code, message };
         if mutation.created_at > now + self.policy.max_clock_skew() {
             // Otherwise a client could post-date a mutation past the TTL.

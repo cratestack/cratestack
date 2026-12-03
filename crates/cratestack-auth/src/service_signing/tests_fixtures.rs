@@ -23,9 +23,9 @@ pub(super) fn fixture_signing_key() -> SigningKey {
 }
 
 pub(super) fn future_exp() -> i64 {
-    chrono::Utc::now().timestamp() + 300
+    cratestack_core::DateTime::now().unix_seconds() + 300
 }
 
 pub(super) fn past_exp() -> i64 {
-    chrono::Utc::now().timestamp() - 300
+    cratestack_core::DateTime::now().unix_seconds() - 300
 }

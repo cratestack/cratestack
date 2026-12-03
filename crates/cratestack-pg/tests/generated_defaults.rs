@@ -91,7 +91,7 @@ async fn cratestack_and_raw_sql_writes_both_get_their_defaults() {
     let cool = cratestack_schema::Cratestack::builder(pool.clone()).build();
     let mut created = Vec::new();
     for title in ["first", "second"] {
-        let before = chrono::Utc::now();
+        let before = cratestack::DateTime::now();
         let ticket = cool
             .ticket()
             .create(cratestack_schema::CreateTicketInput {
@@ -103,7 +103,7 @@ async fn cratestack_and_raw_sql_writes_both_get_their_defaults() {
         assert_eq!(ticket.id.get_version_num(), 4);
         assert!(parse_cuid(&ticket.code).is_ok(), "{}", ticket.code);
         uuid::Uuid::parse_str(&ticket.reference).expect("reference is a uuid");
-        assert!(ticket.createdAt >= before - chrono::Duration::seconds(5));
+        assert!(ticket.createdAt >= before - cratestack::jiff::SignedDuration::from_secs(5));
         assert_eq!(ticket.label, "from-db", "the registered function ran");
         assert_eq!(ticket.status, "it's open", "the string literal default");
         created.push(ticket);
@@ -123,7 +123,7 @@ async fn cratestack_and_raw_sql_writes_both_get_their_defaults() {
     let id: uuid::Uuid = row.get("id");
     assert_eq!(id.get_version_num(), 4);
     uuid::Uuid::parse_str(row.get::<&str, _>("reference")).expect("text uuid");
-    let _: chrono::DateTime<chrono::Utc> = row.get("created_at");
+    let _: cratestack::DateTime = row.get("created_at");
     assert_eq!(row.get::<&str, _>("label"), "from-db");
     assert_eq!(row.get::<&str, _>("status"), "it's open");
 }

@@ -24,6 +24,7 @@ pub mod context;
 pub mod credential;
 pub mod cuid;
 pub mod cursor;
+pub mod datetime;
 pub mod decimal;
 pub mod envelope;
 pub mod error;
@@ -109,6 +110,9 @@ pub use client_contract::{
 };
 pub use credential::Credential;
 pub use cursor::{MAX_CURSOR_LEN, cursor_scalar, decode_cursor, encode_cursor};
+pub use datetime::{DateTime, ParseDateTimeError};
+// `DateTime`'s engine, so a consumer names `jiff::SignedDuration` or
+// `jiff::Timestamp` at the version `DateTime` converts to and from.
 #[cfg(feature = "decimal-bigdecimal")]
 pub use decimal::BigDecimal;
 #[cfg(all(feature = "decimal-rust-decimal", not(feature = "decimal-bigdecimal")))]
@@ -130,6 +134,7 @@ pub use events::{
 };
 pub use find_many::FieldFilterInput;
 pub use idempotency_record::{IdempotencyRecord, ReservationOutcome};
+pub use jiff;
 pub use json::Json;
 pub use lenient_bytes::{
     LenientBytes, deserialize_bytes, deserialize_bytes_list, deserialize_double_option_bytes,

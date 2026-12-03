@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use cratestack_core::DateTime;
 use serde::{Deserialize, Serialize};
 
 /// Outbox row as returned to drain callers. `id` is a UUIDv7 minted by
@@ -13,7 +13,7 @@ pub struct EventEnvelope {
     pub aggregate_id: String,
     pub event_type: String,
     pub payload: serde_json::Value,
-    pub occurred_at: DateTime<Utc>,
+    pub occurred_at: DateTime,
     pub correlation_id: Option<String>,
 }
 

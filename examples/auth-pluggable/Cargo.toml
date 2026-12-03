@@ -46,6 +46,9 @@ jsonwebtoken = { version = "11", features = ["rust_crypto"] }
 cratestack-auth-conformance = { path = "../../crates/cratestack-auth-conformance" }
 authkestra-op = { git = "https://github.com/Authkestra/authkestra", rev = "57285d64a5811e9b98f4c895aca6170e05e01370" }
 base64 = "0.22"
+# Only for `authkestra_op::AuthorizationCode::new`, whose expiry is a
+# `chrono::DateTime<Utc>` (tests/support/op.rs). CrateStack itself no longer
+# uses chrono; this standalone example is not published.
 chrono = "0.4"
 ed25519-dalek-v2 = { package = "ed25519-dalek", version = "2", features = ["pkcs8", "pem"] }
 http-body-util = "0.1"

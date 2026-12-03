@@ -256,7 +256,6 @@ features = ["cose", "catalog"]
 
 [dependencies]
 async-stream.workspace = true
-chrono.workspace = true
 cratestack-axum.workspace = true
 cratestack-catalog = { workspace = true, optional = true, features = ["axum"] }
 cratestack-client-rust.workspace = true

@@ -689,7 +689,6 @@ name = "cratestack-api"
 version = "0.21.1"
 dependencies = [
  "async-stream",
- "chrono",
  "cratestack-axum",
  "cratestack-client-rust",
  "cratestack-core",
@@ -714,7 +713,6 @@ dependencies = [
  "async-trait",
  "axum",
  "base64 0.23.1",
- "chrono",
  "cratestack-core",
  "cuid2",
  "ed25519-dalek 3.0.0",
@@ -776,7 +774,6 @@ version = "0.21.1"
 dependencies = [
  "async-trait",
  "bytes",
- "chrono",
  "cratestack-codec-cbor",
  "cratestack-codec-json",
  "cratestack-core",
@@ -824,10 +821,10 @@ dependencies = [
  "async-trait",
  "base64 0.23.1",
  "bytes",
- "chrono",
  "futures-core",
  "futures-util",
  "http",
+ "jiff",
  "minicbor",
  "rust_decimal",
  "serde",
@@ -847,7 +844,6 @@ dependencies = [
  "async-trait",
  "base64 0.23.1",
  "bytes",
- "chrono",
  "coset",
  "cratestack-auth",
  "cratestack-core",
@@ -931,7 +927,6 @@ dependencies = [
 name = "cratestack-sql"
 version = "0.21.1"
 dependencies = [
- "chrono",
  "cratestack-core",
  "cratestack-policy",
  "rust_decimal",
@@ -2005,10 +2000,12 @@ checksum = "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
 dependencies = [
  "jiff-core",
  "jiff-static",
+ "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "wasm-bindgen",
 ]
 
 [[package]]

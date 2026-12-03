@@ -9,7 +9,7 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use chrono::{SecondsFormat, Utc};
+use cratestack::DateTime;
 use cratestack::axum::http::Method;
 use cratestack_auth::{SignRequestParams, content_sha256_base64url, sign_request};
 use cratestack_client_rust::{AuthorizationRequest, ClientError, RequestAuthorizer};
@@ -63,7 +63,7 @@ impl Device {
 
     fn nonce(&self) -> String {
         let count = self.nonces.fetch_add(1, Ordering::Relaxed);
-        let start = Utc::now().timestamp_nanos_opt().unwrap_or_default();
+        let start = DateTime::now().to_jiff().as_nanosecond();
         format!("{start:x}-{count}")
     }
 
@@ -75,7 +75,7 @@ impl Device {
         query: Option<&str>,
         body: &[u8],
     ) -> String {
-        let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+        let timestamp = DateTime::now().to_rfc3339();
         let nonce = self.nonce();
         // The client only ever sends a valid method; POST is every call here.
         let method = Method::from_bytes(method.as_bytes()).unwrap_or(Method::POST);

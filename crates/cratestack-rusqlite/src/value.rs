@@ -5,7 +5,7 @@
 //! representation makes deliberate choices:
 //!
 //! - `Uuid`         → TEXT (canonical hyphenated lowercase form)
-//! - `DateTime<Utc>`→ TEXT (RFC 3339, microsecond precision, always UTC)
+//! - `DateTime`→ TEXT (RFC 3339, microsecond precision, always UTC)
 //! - `Json`         → TEXT (compact serde_json serialization)
 //! - `Decimal`      → TEXT (canonical string form — preserves precision)
 //! - `Bytes`        → BLOB

@@ -71,7 +71,6 @@
 // comment for the full lifetime-capture rationale — identical here, since
 // `@stream` procedures are shared codegen, not `db`-conditional.
 pub use async_stream;
-pub use chrono;
 pub use cratestack_client_rust as client_rust;
 // The wire codecs, at the facade root so a consumer never adds
 // `cratestack-codec-cbor` / `cratestack-codec-json` just to name one

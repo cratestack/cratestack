@@ -78,7 +78,6 @@ middleware = ["cratestack-client-rust/middleware"]
 rate_limit = ["cratestack-macros/rate_limit"]
 
 [dependencies]
-chrono.workspace = true
 cratestack-core.workspace = true
 cratestack-macros.workspace = true
 cratestack-parser.workspace = true

@@ -57,7 +57,6 @@
 // "codegen references a fixed path, consumers shouldn't have to
 // duplicate the dependency" reason.
 pub use async_stream;
-pub use chrono;
 pub use cratestack_client_rust as client_rust;
 // The wire codecs, at the facade root so a consumer never adds
 // `cratestack-codec-cbor` / `cratestack-codec-json` just to name one
@@ -74,9 +73,9 @@ pub use cratestack_core::*;
 // Item = Result<T, CratestackError>> + Send` (see
 // `cratestack-macros/src/procedure.rs`) — has somewhere to point without
 // every consumer adding its own `futures`/`futures-core`/`futures-util`
-// dependency. Mirrors how `chrono`/`uuid` are re-exported above for the
-// same "codegen references a fixed path, consumers shouldn't have to
-// duplicate the dependency" reason.
+// dependency. Mirrors how `uuid` is re-exported above (and `DateTime` and
+// `jiff` through `cratestack_core::*`) for the same "codegen references a
+// fixed path, consumers shouldn't have to duplicate the dependency" reason.
 pub use cratestack_macros::{
     include_client_schema, include_embedded_schema, include_server_schema,
 };

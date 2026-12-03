@@ -29,14 +29,12 @@ mod tests_rebase;
 #[cfg(test)]
 mod tests_support;
 
-use std::collections::HashMap;
-use std::sync::Arc;
-
-use chrono::Utc;
 use cratestack_rusqlite::RusqliteError;
 use cratestack_rusqlite::rusqlite::{self, Connection, params};
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::HashMap;
+use std::sync::Arc;
 use uuid::Uuid;
 
 pub use flow::{PullOutcome, PushOutcome, Recovery};
@@ -167,7 +165,7 @@ impl SyncEngine {
         rebase::capturing(&tx, || mutator.apply(&tx, &args))?;
         tx.execute(
             "INSERT INTO cratestack_sync_pending (seq, name, args, created_at) VALUES (?1, ?2, ?3, ?4)",
-            params![seq as i64, name, serde_json::to_string(&args)?, Utc::now().to_rfc3339()],
+            params![seq as i64, name, serde_json::to_string(&args)?, cratestack_core::DateTime::now().to_rfc3339_utc_offset()],
         )?;
         store::set(&tx, store::NEXT_SEQ, seq + 1)?;
         tx.commit()?;

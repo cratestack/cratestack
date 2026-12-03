@@ -6,7 +6,8 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Duration, Utc};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 
 use crate::AuthError;
 
@@ -16,14 +17,14 @@ pub trait NonceStore: Send + Sync {
         &self,
         key_id: &str,
         nonce: &str,
-        timestamp: DateTime<Utc>,
-        replay_window: Duration,
+        timestamp: DateTime,
+        replay_window: SignedDuration,
     ) -> Result<(), AuthError>;
 }
 
 #[derive(Default)]
 pub(super) struct InMemoryNonceStore {
-    entries: Mutex<HashMap<String, DateTime<Utc>>>,
+    entries: Mutex<HashMap<String, DateTime>>,
 }
 
 #[async_trait]
@@ -32,10 +33,10 @@ impl NonceStore for InMemoryNonceStore {
         &self,
         key_id: &str,
         nonce: &str,
-        timestamp: DateTime<Utc>,
-        replay_window: Duration,
+        timestamp: DateTime,
+        replay_window: SignedDuration,
     ) -> Result<(), AuthError> {
-        let now = Utc::now();
+        let now = DateTime::now();
         let expires_at = timestamp + replay_window;
         let storage_key = format!("{key_id}:{nonce}");
         let mut entries = self.entries.lock().map_err(|_| {

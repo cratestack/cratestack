@@ -54,7 +54,7 @@ fn known_gaps() -> Vec<(&'static str, Value)> {
         // The pattern checks RFC 3339's shape, not the calendar.
         ("at", json!("2024-02-30T00:00:00Z")),
         ("at", json!("2024-01-01T25:00:00Z")),
-        // Nor the offset's range: chrono caps it below 24 hours.
+        // Nor the offset's range: `DateTime` caps it below 24 hours.
         ("at", json!("2024-01-01T00:00:00+24:00")),
         ("at", json!("2024-01-01T00:00:00+02:60")),
     ];
@@ -150,9 +150,10 @@ fn every_input_the_schema_accepts_deserializes() {
 /// Outputs serde can write that the schema rejects. serde_json writes a
 /// non-finite `f64` as `null`, which no `number` schema allows, and a
 /// `null`-tolerant one would be wrong for input, where serde rejects
-/// `null`. chrono writes a year past 9999 as `+10000-…` and a year before
-/// 0 as `-0001-…`, neither of which is RFC 3339, so neither the pattern
-/// nor `format: date-time` allows them.
+/// `null`. `cratestack::DateTime` writes a year before 0 as `-0001-…`, as
+/// chrono did, which is not RFC 3339, so neither the pattern nor
+/// `format: date-time` allows it. Its range ends in year 9999, so the
+/// `+10000-…` form chrono could also write no longer exists.
 #[test]
 fn outputs_outside_the_schema_are_only_the_listed_ones() {
     let tool = tool("echoScalars");
@@ -165,13 +166,10 @@ fn outputs_outside_the_schema_are_only_the_listed_ones() {
         assert_rejects(output, &written, "non-finite `ratio`");
     }
     let mut sample = values::scalars()[0].clone();
-    sample.at = cratestack::chrono::DateTime::from_timestamp(253_402_300_800, 0).unwrap();
-    let written = serde_json::to_value(&sample).unwrap();
-    assert_eq!(written["at"], "+10000-01-01T00:00:00Z");
-    assert_rejects(output, &written, "`at` in year 10000");
+    assert!(cratestack::DateTime::from_unix(253_402_300_800, 0).is_none());
     // 0001-01-01 minus 731 days (year 0 is a leap year): 1 BC in RFC
-    // 3339's missing notation, which chrono spells with a sign.
-    sample.at = cratestack::chrono::DateTime::from_timestamp(-62_198_755_200, 0).unwrap();
+    // 3339's missing notation, which chrono spelled with a sign.
+    sample.at = cratestack::DateTime::from_unix(-62_198_755_200, 0).unwrap();
     let written = serde_json::to_value(&sample).unwrap();
     assert_eq!(written["at"], "-0001-01-01T00:00:00Z");
     assert_rejects(output, &written, "`at` in year -1");

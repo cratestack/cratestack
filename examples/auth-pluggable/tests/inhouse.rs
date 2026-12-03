@@ -9,7 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use auth_pluggable::no_devices::NoDevices;
 use auth_pluggable::providers::inhouse;
-use chrono::{SecondsFormat, Utc};
+use cratestack::DateTime;
 use cratestack::VerifiedSigner;
 use cratestack_auth::{
     SignRequestParams, SignedRequestVerifier, content_sha256_base64url, sign_request,
@@ -49,7 +49,7 @@ impl InHouse {
     ) -> Credentials {
         static NONCE: AtomicU64 = AtomicU64::new(0);
         let nonce = format!("n-{}", NONCE.fetch_add(1, Ordering::Relaxed));
-        let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+        let timestamp = DateTime::now().to_rfc3339();
         let method = Method::from_bytes(canonical.method.as_bytes()).expect("a method");
         let signature = sign_request(SignRequestParams {
             signing_key: key,

@@ -66,7 +66,7 @@ fn mask_event(event: &mut std::collections::BTreeMap<String, RpcFrameValue>) {
         other => panic!("`event_id` must be a 16-byte CBOR byte string, got {other:?}"),
     }
     match event.get_mut("occurred_at") {
-        Some(RpcFrameValue::String(text)) if chrono::DateTime::parse_from_rfc3339(text).is_ok() => {
+        Some(RpcFrameValue::String(text)) if cratestack::DateTime::parse_rfc3339(text).is_ok() => {
             *text = "<rfc3339>".to_owned();
         }
         other => panic!("`occurred_at` must be an RFC 3339 text string, got {other:?}"),

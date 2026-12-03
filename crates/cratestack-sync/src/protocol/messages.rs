@@ -1,6 +1,6 @@
 //! Request and response bodies for `register`, `push` and `pull`.
 
-use chrono::{DateTime, Utc};
+use cratestack_core::DateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
@@ -44,7 +44,7 @@ pub struct Mutation {
     pub args: Value,
     /// Client clock. Only used for the mutation TTL, which protects the
     /// client's own stale intent — never for ordering or authorization.
-    pub created_at: DateTime<Utc>,
+    pub created_at: DateTime,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

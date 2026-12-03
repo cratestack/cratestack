@@ -4,7 +4,7 @@
 
 use std::str::FromStr;
 
-use chrono::{DateTime, Utc};
+use cratestack::DateTime;
 use cratestack::{RusqliteRuntime, RustDecimal, include_embedded_schema};
 use cratestack_core::BatchItemStatus;
 use cratestack_rusqlite::{ModelDelegate, ddl::create_table_sql};
@@ -50,7 +50,7 @@ fn assert_defaults(item: &Item) {
         item.r#ref,
         Uuid::parse_str("6f1c2d4e-8b3a-4c5d-9e7f-0a1b2c3d4e5f").unwrap()
     );
-    let since: DateTime<Utc> = "2026-01-02T03:04:05Z".parse().unwrap();
+    let since: DateTime = "2026-01-02T03:04:05Z".parse().unwrap();
     assert_eq!(item.since, since);
     assert_eq!(item.note.as_deref(), Some("n/a"));
 }

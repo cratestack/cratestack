@@ -22,7 +22,7 @@ pub mod schema;
 mod tests {
     use super::api::notes;
     use super::schema;
-    use chrono::Utc;
+    use cratestack::DateTime;
     use cratestack_rusqlite::ddl::create_table_sql;
     use cratestack_rusqlite::{ModelDelegate, RusqliteRuntime};
     use uuid::Uuid;
@@ -40,7 +40,7 @@ mod tests {
             &runtime,
             &schema::cratestack_schema::NOTE_MODEL,
         );
-        let now = Utc::now();
+        let now = DateTime::now();
         let created = model
             .create(
                 schema::cratestack_schema::CreateNoteInput::builder()

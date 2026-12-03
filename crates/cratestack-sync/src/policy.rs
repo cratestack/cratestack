@@ -14,7 +14,7 @@
 //! value is still correct, it just sends live clients through a full resync
 //! (`cursor_expired`) more often than necessary.
 
-use chrono::TimeDelta;
+use cratestack_core::jiff::SignedDuration;
 use serde::{Deserialize, Serialize};
 
 /// Server and client limits. Construct with [`SyncPolicy::default`] and
@@ -104,20 +104,20 @@ impl SyncPolicy {
         Ok(())
     }
 
-    pub fn mutation_ttl(&self) -> TimeDelta {
-        TimeDelta::seconds(self.mutation_ttl_secs)
+    pub fn mutation_ttl(&self) -> SignedDuration {
+        SignedDuration::from_secs(self.mutation_ttl_secs)
     }
 
-    pub fn client_ttl(&self) -> TimeDelta {
-        TimeDelta::seconds(self.client_ttl_secs)
+    pub fn client_ttl(&self) -> SignedDuration {
+        SignedDuration::from_secs(self.client_ttl_secs)
     }
 
-    pub fn tombstone_ttl(&self) -> TimeDelta {
-        TimeDelta::seconds(self.tombstone_ttl_secs)
+    pub fn tombstone_ttl(&self) -> SignedDuration {
+        SignedDuration::from_secs(self.tombstone_ttl_secs)
     }
 
-    pub fn max_clock_skew(&self) -> TimeDelta {
-        TimeDelta::seconds(self.max_clock_skew_secs)
+    pub fn max_clock_skew(&self) -> SignedDuration {
+        SignedDuration::from_secs(self.max_clock_skew_secs)
     }
 }
 
