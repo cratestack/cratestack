@@ -1,5 +1,52 @@
 ## Unreleased
 
+## 0.22.0 (2026-12-03)
+
+<!-- TODO: edit this section from the seed below -->
+<!-- seeded from v0.21.1..HEAD at 65b697178dda7202629c082c22a54e16281567cf -->
+
+This is an auto-generated seed. Please rewrite into narrative prose describing
+the changes in this release, grouped by concern. Refer to existing entries in
+this file for the house prose style. Do not commit with this placeholder text.
+
+### Changes
+
+#### Features
+
+- replace chrono with cratestack::DateTime over jiff (#1473)
+
+#### Fixes
+
+- read DateTime fractions past 9 digits as chrono did; split for the 200-line ceiling (#1476)
+
+#### Documentation
+
+- split every page over 2,400 words, add a small arc42, move the long form out (#1472)
+
+#### Chores
+
+- bump github/codeql-action/upload-sarif (#1460)
+- bump jsonschema from 0.60.2 to 0.61.2 (#1403)
+- bump sqlite-wasm-rs from 0.5.5 to 0.6.3 (#1402)
+- bump the cargo-minor-patch group across 1 directory with 20 updates (#1469)
+- bump expo in /examples/embedded-expo/app (#1456)
+- bump expo-file-system in /examples/embedded-expo/app (#1457)
+- bump expo-modules-core in /examples/embedded-expo/app (#1459)
+- bump the npm-minor-patch group across 1 directory with 10 updates (#1461)
+- bump @types/react in /examples/embedded-expo/app (#1455)
+- bump webpack in /examples/embedded-browser-webpack/web (#1432)
+- bump @modelcontextprotocol/inspector (#1434)
+- bump the npm-minor-patch group across 1 directory with 4 updates (#1458)
+- bump the npm-minor-patch group across 7 directories with 15 updates (#1467)
+
+#### CI
+
+- pre-flight asks npm whether it trusts this workflow, per package (#1471)
+
+#### Build
+
+- pin CI's tools (incl. Flutter, Dart, trunk) in mise.toml and check they match CI (#1474) (#1475)
+
 ## 0.21.1 (2026-12-02)
 
 - No functional changes. Version kept in lockstep with the CrateStack

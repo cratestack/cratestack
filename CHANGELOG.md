@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.22.0 (2026-12-03)
+
 ### Breaking: `DateTime` is `cratestack::DateTime`, and `chrono` is gone (RUSTSEC-2026-0543)
 
 **Breaking for Rust code that touches a timestamp; the wire and the database do not change.** RUSTSEC-2026-0543 marks `chrono` unmaintained (all versions, no patch), so `cargo deny` failed in every project that depends on CrateStack. A schema `DateTime` field, argument or `type` field is now `cratestack::DateTime`, a `Copy` newtype over a UTC `jiff::civil::DateTime`, instead of `chrono::DateTime<chrono::Utc>`. No crate the framework publishes depends on `chrono` under any feature, and `deny.toml` now bans it.
