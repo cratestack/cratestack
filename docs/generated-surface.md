@@ -66,3 +66,11 @@ A schema declares **REST routes** (the default) or **`transport rpc`**, which
 collapses the surface to `POST /rpc/{op_id}` and `POST /rpc/batch`, dispatched by
 a generated match on dotted op IDs. The two are mutually exclusive per schema and
 ship together — every request/response feature lands on both.
+
+## Transport: REST vs RPC
+
+A schema declares either REST routes (default) or `transport rpc`. The two are mutually exclusive per
+schema. RPC collapses the surface to two endpoints — `POST /rpc/{op_id}` (unary) and `POST /rpc/batch` —
+dispatched by a generated string `match` on dotted op IDs (`model.<Model>.<verb>`, `procedure.<name>`).
+Spec lives in `docs/design/rpc-transport.md`; generation is under `cratestack-macros/src/transport/` and
+`include/server/rpc_module/`.

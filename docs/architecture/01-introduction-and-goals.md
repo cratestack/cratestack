@@ -18,3 +18,10 @@
 There is no runtime reflection, no code-generation step to wire into your build,
 and no generated Rust files to commit. Change the schema, and the compiler tells
 you what broke.
+
+## What this is
+
+CrateStack is a Rust-native, schema-first framework. You write a `.cstack` schema and a compile-time
+macro generates the typed Rust surface — models, CRUD routes, procedures, policies, clients — for one
+of three deployment roles. The framework is pre-1.0; the public crates are versioned together off the
+workspace `version` in the root `Cargo.toml`.

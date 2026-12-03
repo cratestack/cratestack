@@ -27,3 +27,49 @@ the split is enforced by CI, not just documented:
 The `facade-disjointness` CI job proves the last two with a real `cargo tree` over
 [`examples/client-only-verification`](examples/client-only-verification) and
 [`examples/no-database-verification`](examples/no-database-verification).
+
+## The three-macro / role model (the central idea)
+
+One `.cstack` schema, three mutually-exclusive entry macros — **pick one per consuming crate** based on
+what that crate *is*:
+
+- `include_server_schema!("schema.cstack", db = Postgres)` — sqlx + axum + procedures + events; owns a
+  Postgres DB. (`db = Postgres` is currently the only value; the parser is wired so future backends are
+  non-breaking at existing call sites.)
+- `include_embedded_schema!("schema.cstack")` — rusqlite only, sync, **no policy enforcement**. Compiles
+  to native *and* `wasm32-unknown-unknown` (browser/OPFS via `sqlite-wasm-rs`) from the same source.
+- `include_client_schema!("schema.cstack")` — HTTP client stubs only; treats another service's schema as
+  a contract, owns no DB.
+
+## Four disjoint facades
+
+As of 0.4.2 the umbrella crate is split into facades consumers select via Cargo's `package =` rename —
+a fourth (`cratestack-client`) was added by cratestack#490:
+
+- `cratestack = { package = "cratestack-pg" }` — Postgres + Axum + Rust client runtime; for
+  `include_server_schema!("...", db = Postgres)` schemas. Does **not** pull `libsqlite3-sys`, so it
+  coexists with the official `sqlx` umbrella without `links = "sqlite3"` clashes.
+- `cratestack = { package = "cratestack-api" }` — Axum HTTP bindings + Rust client runtime, with no
+  database backend at all; for `include_server_schema!("...", db = None)` procedures-only services. No
+  `cratestack-sqlx` dependency under any feature gate. Switch to `cratestack-pg` the moment the schema
+  needs even one `model` (forbidden in `db = None` schemas at parse time).
+- `cratestack = { package = "cratestack-sqlite" }` — rusqlite (native + wasm) + shared surface; for
+  `include_embedded_schema!` on both native and `wasm32-unknown-unknown` targets.
+- `cratestack = { package = "cratestack-client" }` — pure HTTP-client SDK facade; re-exports **only**
+  `include_client_schema!` (not the other two entry macros) plus the generated Rust client runtime and
+  the handful of type re-exports client codegen references. `cratestack-axum` — and therefore
+  `axum` — is structurally absent from its dependency graph under its default features (proved by
+  `examples/client-only-verification`'s `cargo tree`, re-run by CI's `facade-disjointness` job).
+  `tower`/`hyper`/`tower-http` *are* in that graph, through `reqwest`, the HTTP client the runtime
+  builds on; the CI job deliberately asserts only `axum` absent.
+
+**Hard rule (enforced by convention, watch for regressions):** the macro split must stay strictly
+disjoint. `include_server_schema!(db = Postgres)` emits sqlx-only code; `include_server_schema!(db = None)`
+emits axum-only code with no DB machinery at all; `include_embedded_schema!` emits rusqlite-only code;
+`include_client_schema!` emits axum-free client code. No cross-backend impls leak between the four paths.
+
+## Schema Macros
+
+- `include_server_schema!("path.cstack", db = Postgres)` — sqlx + axum + generated routes + auth + events
+- `include_embedded_schema!("path.cstack")` — rusqlite (sync, no tokio, no policies), compiles to native + wasm32
+- `include_client_schema!("path.cstack")` — generated client types + reqwest runtime, no DB
