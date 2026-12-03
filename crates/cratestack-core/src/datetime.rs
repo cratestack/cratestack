@@ -18,7 +18,8 @@
 //!
 //! [`Deserialize`](serde::Deserialize) and [`FromStr`] take RFC 3339 with any
 //! offset under 24 hours, `T`, `t` or a space between date and time, and any
-//! number of fraction digits up to 9, and convert to UTC. A text without an
+//! number of fraction digits (past the 9th they are dropped, as `chrono`
+//! did), and convert to UTC. A text without an
 //! offset is refused: it names no instant.
 //!
 //! # Range

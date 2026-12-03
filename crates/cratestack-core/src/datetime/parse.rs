@@ -8,7 +8,8 @@
 //! time, an RFC 9557 time-zone annotation (`[Europe/Paris]`). `chrono` refused
 //! all three, and so does this (an offset must be under 24 hours, as RFC 3339's
 //! `time-hour` is 00 to 23). What both accept: `T`, `t` or a space between date
-//! and time, `Z` or `z`, any fraction up to 9 digits.
+//! and time, `Z` or `z`, any number of fraction digits (past the 9th they are
+//! dropped, as `chrono` dropped them).
 
 use jiff::fmt::temporal::Pieces;
 
@@ -27,11 +28,24 @@ fn widen_signed_year(text: &str) -> Option<String> {
     signed_4_digit.then(|| format!("{}00{}", &text[..1], &text[1..]))
 }
 
+/// `chrono` read any number of fraction digits and kept the first 9
+/// (*verified 2026-12-03*, `chrono-0.4.45/src/format/scan.rs`, `nanosecond`);
+/// `jiff` stops at 9 and refuses the rest. Drop the digits past the 9th, so
+/// `.123456789012` reads as `.123456789`. A date has no `.`, so the first one
+/// starts the fraction. `None` when nothing is dropped.
+fn drop_digits_past_nanoseconds(text: &str) -> Option<String> {
+    let start = text.find('.')? + 1;
+    let digits = text[start..].bytes().take_while(u8::is_ascii_digit).count();
+    (digits > 9).then(|| format!("{}{}", &text[..start + 9], &text[start + digits..]))
+}
+
 /// The UTC wall-clock reading of `text`.
 pub(super) fn parse_rfc3339(text: &str) -> Result<jiff::civil::DateTime, String> {
     let widened = widen_signed_year(text);
+    let text = widened.as_deref().unwrap_or(text);
+    let trimmed = drop_digits_past_nanoseconds(text);
     let pieces =
-        Pieces::parse(widened.as_deref().unwrap_or(text)).map_err(|error| error.to_string())?;
+        Pieces::parse(trimmed.as_deref().unwrap_or(text)).map_err(|error| error.to_string())?;
     if pieces.time_zone_annotation().is_some() {
         return Err("a time-zone annotation is not RFC 3339".to_owned());
     }
