@@ -50,3 +50,8 @@ Flags:
 
 Postgres-only for v1; no `--backend sqlite`/`both`. See
 `docs/design/migrate-baseline.md` for the full design.
+
+## Related
+
+- [`cratestack-cli` README](../crates/cratestack-cli/README.md)
+- [`cratestack-migrate` README](../crates/cratestack-migrate/README.md)

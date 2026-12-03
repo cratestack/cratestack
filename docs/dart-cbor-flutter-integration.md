@@ -142,3 +142,8 @@ Linux arm64 has no entry here because it cannot have one: every platform
 above is proven by building and running a real Flutter app, and there is no
 arm64 Linux host that can run `flutter build linux` — see the platform matrix
 note above for the release-manifest evidence.
+
+## Related
+
+- [`cratestack_cbor` README](../dart-packages/cratestack_cbor/README.md)
+- [How the Dart CBOR package is built and checked](dart-cbor-maintenance.md)

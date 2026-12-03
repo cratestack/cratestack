@@ -50,3 +50,8 @@ cratestack studio run       # binds 127.0.0.1:7878
 
 `cratestack studio eject --out <dir>` gives you a self-contained starter crate to
 customize; add `--with-ui` for the Leptos front-end sources.
+
+## Related
+
+- [How the facades work](facades.md)
+- [Building block view](architecture/05-building-block-view.md)

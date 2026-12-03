@@ -149,3 +149,8 @@ final envelope = await ClientEnvelope.create(
   dies mid-call leaves that seal pending.
 - The callback runs once per seal, on the isolate that called `sealRequest`.
   Seals may overlap; each keeps its own outcome.
+
+## Related
+
+- [How signed transport works on the server](signed-transport.md)
+- [`cratestack_cbor` README](../dart-packages/cratestack_cbor/README.md)

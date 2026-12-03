@@ -79,3 +79,9 @@ The decision itself lives in `cratestack-exec` (L3, ADR 0015); this layer derive
 principal, parses the key, hashes the request, and renders the answer. `POST /rpc/batch` has
 the same known limitation as its rate-limit counterpart — the resolver runs before the batch
 body is decoded, so a batch always reserves regardless of what is inside it.
+
+## Related
+
+- [`cratestack-axum` README](../crates/cratestack-axum/README.md#idempotency)
+- [How rate limiting works](rate-limiting.md)
+- [Building block view](architecture/05-building-block-view.md): `cratestack-exec` (L3)

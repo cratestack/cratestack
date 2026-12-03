@@ -30,3 +30,8 @@ the "neither" treatment. See `cratestack-core/src/decimal.rs`'s module doc and
 `docs/design/decimal-backend-additivity.md` for the full mechanism, including why making `rust_decimal`
 a mandatory dependency isn't the fix (it would leak it into every `decimal-bigdecimal` consumer's graph,
 breaking cratestack#495's acceptance bar — still true, unaffected by this change).
+
+## Related
+
+- [How the facades work](facades.md)
+- [`cratestack-core` README](../crates/cratestack-core/README.md)

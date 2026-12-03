@@ -150,3 +150,9 @@ session stays open. Subscription ops cannot be `@no_rate_limit`. A WebSocket rou
 `.layer(RateLimitLayer)` also pays one token for its upgrade, and a browser upgrade without
 `ConnectInfo` gets 412. `SubscriptionRateLimiter::new(store, config)` builds one without a layer.
 Not breaking: without `.rate_limit(..)`, WebSocket and WebTransport opens are unlimited.
+
+## Related
+
+- [`cratestack-axum` README](../crates/cratestack-axum/README.md#rate-limiting)
+- [How idempotency works](idempotency.md)
+- [How the trusted proxy sets the audit client IP](trusted-proxy.md)

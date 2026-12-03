@@ -11,7 +11,7 @@ The ADR series is **shared across two repositories**, split by audience:
 - **`cratestack-docs/internals/*-adr.md`** — decisions that shape the *user-visible* surface
   (`.cstack` grammar, transport semantics, migration behaviour). Published to
   <https://cratestack.dev/internals/>, and referenced from this repo by URL.
-- **`adr/cratestack/NNNN-slug.md`** in the maintainers' private context repository (in `docs/adr/` here until 2026-12-03) — decisions about the *internal shape* of the workspace:
+- **`adr/cratestack/NNNN-slug.md`**, in the maintainers' private context repository since 2026-12-03 — decisions about the *internal shape* of the workspace:
   crate boundaries, dependency direction, where a concern is allowed to live. These have no
   user-facing surface and would be noise on the docs site.
 

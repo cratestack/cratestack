@@ -94,3 +94,9 @@ let app = axum::Router::new().nest("/api", router);
 - **Idempotency migration.** The idempotency layer's default fingerprint now prefers a
   `VerifiedPrincipal`; `IdempotencyLayer::with_legacy_principal_fingerprint()` keeps the old
   namespace across the deploy.
+
+## Related
+
+- [How signed transport works in Dart](signed-transport-dart.md)
+- [`cratestack-axum` README](../crates/cratestack-axum/README.md#signed-transport)
+- [`cratestack-cose` README](../crates/cratestack-cose/README.md)

@@ -87,3 +87,9 @@ every caller without an `Authorization` header still collapses onto one shared b
 Both defaults check a `VerifiedPrincipal` request extension first (a `princ:` key; the
 idempotency layer since cratestack#1006), which the envelope layer above inserts for every
 verified request, so signed traffic needs neither fallback.
+
+## Related
+
+- [`cratestack-axum` README](../crates/cratestack-axum/README.md#trusted-proxy-and-the-audit-client_ip)
+- [How rate limiting works](rate-limiting.md)
+- [How idempotency works](idempotency.md)

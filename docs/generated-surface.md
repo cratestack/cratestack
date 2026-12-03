@@ -74,3 +74,9 @@ schema. RPC collapses the surface to two endpoints — `POST /rpc/{op_id}` (unar
 dispatched by a generated string `match` on dotted op IDs (`model.<Model>.<verb>`, `procedure.<name>`).
 Spec lives in `docs/design/rpc-transport.md`; generation is under `cratestack-macros/src/transport/` and
 `include/server/rpc_module/`.
+
+## Related
+
+- [How the facades work](facades.md)
+- [The CrateStack packages](ecosystem.md)
+- [Context and scope](architecture/03-context-and-scope.md)

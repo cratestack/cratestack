@@ -43,3 +43,8 @@ change to it: those clients get the unsigned `426` for that op only),
 whole generations; a stored
 contract no generation references any more goes with them. A missing or
 hand-edited lock is an error, never a pass (cratestack#1123).
+
+## Related
+
+- [`cratestack-cli` README](../crates/cratestack-cli/README.md)
+- [Glossary](architecture/12-glossary.md): contract digest

@@ -110,30 +110,8 @@ closed; know the fixes when touching the relevant code:
   returns `UpsertOutcome::Inserted` or `UpsertOutcome::Existing` and never mutates a settled row,
   whatever the descriptor's `upsert_update_columns`.
 
-## Code Conventions
+## Related
 
-- Files: `kebab-case` (Rust: `snake_case` per `rustfmt`)
-- Public types: `PascalCase`
-- `Cargo.toml` edition: `2024`
-- **Transport parity: REST and RPC ship together, never REST first.** Any request/response-surface
-  feature (query params, projections, per-request arguments, client call surfaces) lands on both
-  transports in the same PR — server dispatch, RPC frame slots, and every generated client. RPC
-  dispatch re-enters the REST parse/validate path via query synthesis
-  (`cratestack-axum/src/rpc/synthesize.rs`), so server-side parity is usually one frame field + one
-  `pairs.push`. A genuinely excluded transport is a documented decision, not an omission. MCP is
-  one, decided (ADR 0002 D5): it carries an opt-in subset of procedures for agents, not the
-  application API, so a feature reaches MCP only when someone deliberately extends MCP.
-- **Docs and skills parity: a feature is not done until all three repos agree.** A user-facing
-  change has two companions — `cratestack/cratestack-docs` (VitePress site, for humans) and
-  `cratestack/cratestack-skills` (agent skills, `npx skills add cratestack/cratestack-skills`).
-  They fail differently: docs go stale, while stale skills actively teach coding agents to emit
-  code against a surface that no longer exists. Any PR adding a `### ` entry under
-  `## Unreleased` must fill in section 9 of the PR template with a link per companion, or
-  `n/a — <reason>` (a bare `n/a` is rejected). Gate: `just verify-parity-declaration`. It reads
-  the PR body only — it cannot see the other repositories, so green means "declared", not
-  "in sync". The feature-to-skill map is `COVERAGE.md` in the skills repo.
-
-## Lints
-
-- `unsafe_code = "forbid"` (workspace-level)
-- Clippy runs with `-D warnings` in `just all-checks`
+- [Build and test the workspace](build-and-test.md)
+- [CONTRIBUTING.md](../CONTRIBUTING.md)
+- [Architecture decisions](architecture/09-architecture-decisions.md)

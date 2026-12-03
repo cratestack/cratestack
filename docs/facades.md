@@ -79,3 +79,9 @@ emits axum-only code with no DB machinery at all; `include_embedded_schema!` emi
 - `[lib] name = "cratestack"` in all four facades (`cratestack-pg`, `cratestack-api`, `cratestack-sqlite`, `cratestack-client`) allows integration tests to resolve `::cratestack::*` paths directly
 - `@@materialized` views only on server backend — macro hard-errors on embedded
 - Policies (`@@allow`/`@@deny`) are enforced server-side only; embedded backend doesn't gate access
+
+## Related
+
+- [What a schema generates](generated-surface.md)
+- [Building block view](architecture/05-building-block-view.md)
+- [How the decimal backends work](decimal-backends.md)

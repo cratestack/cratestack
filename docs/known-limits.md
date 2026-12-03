@@ -22,3 +22,8 @@ can break. Known limits worth knowing before you adopt it:
 Ecosystem-wide breaking changes are documented in [`CHANGELOG.md`](../CHANGELOG.md).
 What's shipped, what's being built, and what's been ruled out is in
 [`ROADMAP.md`](../ROADMAP.md).
+
+## Related
+
+- [Introduction and goals](architecture/01-introduction-and-goals.md)
+- [What a schema generates](generated-surface.md)

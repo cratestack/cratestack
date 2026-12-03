@@ -139,3 +139,8 @@ were fine, since Dart requires a `snake_case` package name
 `dart-packages/` is a new top-level directory, parallel to `crates/`
 (Rust), `packages/` (npm), and `examples/` — reserved for Dart/pub packages,
 not swept into any existing tool's workspace glob.
+
+## Related
+
+- [`cratestack_cbor` README](../dart-packages/cratestack_cbor/README.md)
+- [How the Dart CBOR package runs inside a Flutter app](dart-cbor-flutter-integration.md)

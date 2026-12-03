@@ -1,6 +1,6 @@
 # Build and test the workspace
 
-This page lists the commands to build, test and check the CrateStack workspace, and the traps that make a run look green when it is not. The contribution workflow is in [CONTRIBUTING.md](../CONTRIBUTING.md).
+This page lists the commands to build, test and check the CrateStack workspace. It also lists the traps that make a run look green when it is not. The contribution workflow is in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 Building from source:
 
@@ -148,3 +148,8 @@ the `dart-packages/*` pubspecs and podspecs, and refreshes `Cargo.lock` and `pnp
 The preferred path is the "Prepare Release" workflow (`prepare-release.yml`): it opens the bump PR, and
 merging it tags (`cut-release-tag.yml`) and publishes (`release-cli.yml`). `just release VERSION` is the
 local fallback, including topo-sorted crate publish order. See `RELEASE.md` for details.
+
+## Related
+
+- [CONTRIBUTING.md](../CONTRIBUTING.md)
+- [Conventions](conventions.md)
