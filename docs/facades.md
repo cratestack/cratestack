@@ -73,3 +73,9 @@ emits axum-only code with no DB machinery at all; `include_embedded_schema!` emi
 - `include_server_schema!("path.cstack", db = Postgres)` — sqlx + axum + generated routes + auth + events
 - `include_embedded_schema!("path.cstack")` — rusqlite (sync, no tokio, no policies), compiles to native + wasm32
 - `include_client_schema!("path.cstack")` — generated client types + reqwest runtime, no DB
+
+## Key Patterns
+
+- `[lib] name = "cratestack"` in all four facades (`cratestack-pg`, `cratestack-api`, `cratestack-sqlite`, `cratestack-client`) allows integration tests to resolve `::cratestack::*` paths directly
+- `@@materialized` views only on server backend — macro hard-errors on embedded
+- Policies (`@@allow`/`@@deny`) are enforced server-side only; embedded backend doesn't gate access

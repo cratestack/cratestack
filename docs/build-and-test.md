@@ -101,6 +101,18 @@ To tell a skip from a pass after the fact, read `finished in` rather than the su
 for PG binaries; parallel testcontainers hit a rootless port-bind race that mimics a test failure.
 Full write-up in `CONTRIBUTING.md`, "Rootless Docker: `DOCKER_HOST` and the false green".
 
+## Which tests need a database
+
+- PG integration tests (`banking_*` bar `banking_rate_limit`, and `policy_db_*`; the
+  `generated_client_rust*` suites need no database) require either:
+  - `just test-pg` — brings up `compose.yml` Postgres, tears down on exit
+  - `CRATESTACK_TEST_DATABASE_URL=...` + manual `docker compose up -d postgres`
+  - `just test-pg-tc` — ephemeral containers per test binary (CI default)
+- `embedded_flutter_native` is excluded from `--workspace` builds and tests because its
+  `flutter_rust_bridge`-generated glue (`src/frb_generated.rs`) is not checked in, so a bare
+  `--workspace` run fails with `E0583`. (Its underscored crate name is a separate
+  `flutter_rust_bridge` cargokit requirement, not the reason for the exclusion.)
+
 ## Studio UI build
 
 `cratestack-studio-ui` is a Trunk-built `wasm32` app, **excluded** from the workspace (`exclude` in root
