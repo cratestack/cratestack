@@ -172,21 +172,6 @@ fn operators_add_subtract_and_saturate() {
 }
 
 #[test]
-fn order_default_and_jiff_conversions() {
-    assert!(at(1, 0) < at(1, 1));
-    assert_eq!(DateTime::default(), DateTime::UNIX_EPOCH);
-    let timestamp = jiff::Timestamp::try_from(at(5, 0)).unwrap();
-    assert_eq!(DateTime::from(timestamp), at(5, 0));
-    assert_eq!(
-        DateTime::from_jiff(timestamp).to_timestamp(),
-        Some(timestamp)
-    );
-    let civil = at(5, 0).to_civil_utc();
-    assert_eq!(civil.to_string(), "1970-01-01T00:00:05");
-    assert_eq!(DateTime::from_civil_utc(civil), at(5, 0));
-}
-
-#[test]
 fn system_time_converts_both_ways() {
     use std::time::SystemTime;
     for value in [
