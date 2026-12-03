@@ -92,5 +92,5 @@ runs outside L3 (`cratestack_axum::rpc::readable_events`), not here. No in-proce
 and RPC (through `cratestack-axum`'s layers) and from MCP's `tools/call` (`cratestack-mcp`, which
 admits before it invokes).
 
-[rpc]: https://github.com/cratestack/cratestack/blob/main/docs/design/rpc-transport.md
-[lay]: https://github.com/cratestack/cratestack/blob/main/docs/design/layering.md
+[rpc]: https://github.com/cratestack/cratestack/blob/main/docs/design/README.md
+[lay]: https://github.com/cratestack/cratestack/blob/main/docs/design/README.md

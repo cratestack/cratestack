@@ -25,7 +25,7 @@ and continues to work — this crate doesn't replace that path, it just names
 the "I never touch Postgres" case directly instead of asking a consumer to
 depend on a crate named for the database backend they're explicitly opting
 out of. See
-[`docs/design/no-database-mode.md`](../../docs/design/no-database-mode.md)
+[`docs/design/no-database-mode.md`](../../docs/design/README.md)
 for the full design and both entry points.
 
 ## Wire codecs

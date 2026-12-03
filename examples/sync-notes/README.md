@@ -2,7 +2,7 @@
 
 Offline-first sync between devices and a server, built on the **prototype**
 `cratestack-sync` crate ([ADR 0020](https://cratestack.dev/internals/sync-engine-adr),
-*Proposed*; design in [`docs/design/sync-engine.md`](../../docs/design/sync-engine.md)).
+*Proposed*; design in [`docs/design/sync-engine.md`](../../docs/design/README.md)).
 
 The page shows three devices: Alice's laptop, Alice's phone and Bob's laptop. Each one is a Dedicated
 Worker running the same `schema.cstack` through `include_embedded_schema!`, compiled to wasm, with its

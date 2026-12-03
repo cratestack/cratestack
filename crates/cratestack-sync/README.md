@@ -2,7 +2,7 @@
 
 **Prototype. `publish = false`.** It implements
 [ADR 0020](https://cratestack.dev/internals/sync-engine-adr) (*Proposed*); the design is in
-[`docs/design/sync-engine.md`](../../docs/design/sync-engine.md). The registries are hand-written
+[`docs/design/sync-engine.md`](../../docs/design/README.md). The registries are hand-written
 until the proposed `@@sync` schema attribute exists. Expect breaking changes.
 
 Offline sync between `include_embedded_schema!` devices and an `include_server_schema!(db = Postgres)`

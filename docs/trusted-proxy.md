@@ -73,7 +73,7 @@ above is missing, or was applied to a different router than the one handling thi
 `tracing::warn!` fires once per process — that combination always means `client_ip` is
 silently `None` on every request.
 
-See [`docs/design/trusted-proxy-client-ip.md`](../../docs/design/trusted-proxy-client-ip.md)
+See [`docs/design/trusted-proxy-client-ip.md`](design/README.md)
 for the full design and decision record.
 
 ### Idempotency/rate-limit fingerprint fallback (#416)

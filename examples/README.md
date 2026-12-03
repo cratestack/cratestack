@@ -93,10 +93,10 @@ cargo run -p microservice-pair-example
 | Let an AI agent call your procedures and read your models over MCP, under the same policies | [`mcp-operator`](mcp-operator) |
 | Require a fresh, strong sign-in for one operation (step-up), and handle it in Rust, Dart and TypeScript clients | [`step-up-procedures`](step-up-procedures) |
 
-## Examples
+## A sample, with the command to run each
 
-Thirty-odd runnable, end-to-end projects live in [`examples/`](examples) — full
-index in [`examples/README.md`](examples/README.md). A sample:
+Thirty-odd runnable, end-to-end projects live in this folder. A sample, with the command that
+runs each:
 
 | | Run |
 | --- | --- |

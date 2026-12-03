@@ -5,7 +5,7 @@
 ## Regenerating the vendored artifacts
 
 > **Working on this package rather than using it?** Read
-> [docs/tooling/cratestack-cbor-development.md](https://github.com/cratestack/cratestack/blob/main/docs/tooling/cratestack-cbor-development.md)
+> [docs/tooling/cratestack-cbor-development.md](https://github.com/cratestack/cratestack/blob/main/docs/tooling/README.md)
 > first. It covers the toolchain pins, the first-run steps, and four
 > failure modes that each *look like success* — a missing `.pubignore`
 > silently publishing a package without its binaries, a web test that

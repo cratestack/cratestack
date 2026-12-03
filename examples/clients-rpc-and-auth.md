@@ -49,7 +49,7 @@ build_runner → run path.
 
 `transport rpc` is CrateStack's own JSON/CBOR RPC binding — two endpoints (`POST /rpc/{op_id}`,
 `POST /rpc/batch`) dispatched by a generated string match. See
-[`docs/design/rpc-transport.md`](../docs/design/rpc-transport.md).
+[`docs/design/rpc-transport.md`](../docs/design/README.md).
 
 | Example | Macro(s) | Shape |
 |---|---|---|

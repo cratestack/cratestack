@@ -48,7 +48,7 @@ assert_eq!(serde_json::to_string(&amount).unwrap(), "\"9007199254740993\"");
 - **Arithmetic.** `checked_add`, `checked_sub` and `checked_mul` only, each returning `Option<BigInt>`. No operator impls and no `Deref`, so a call site that still expects `i64` is a compile error.
 - **Optional driver impls.** The `sqlx-postgres` feature adds sqlx `Type`, `Encode`, `Decode` and `PgHasArrayType` (as `INT8`), and the `rusqlite` feature adds `ToSql` and `FromSql`. Both are off by default and are enabled by the backend runtime that needs them (`cratestack-sqlx`, `cratestack-rusqlite`), so `cratestack-api` and `cratestack-client` stay free of sqlx and `cratestack-pg` stays free of `libsqlite3-sys`. A `BigInt @id` or foreign key needs them: the orphan rule lets only this crate or the driver implement them.
 
-See [ADR 0019](../../docs/adr/0019-int-and-bigint-built-in-types.md) for the decision.
+See [ADR 0019](../../docs/architecture/09-architecture-decisions.md) for the decision.
 
 ## Error Handling
 

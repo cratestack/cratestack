@@ -25,8 +25,8 @@ the split is enforced by CI, not just documented:
   there, through `reqwest`, the HTTP client the runtime builds on.)
 
 The `facade-disjointness` CI job proves the last two with a real `cargo tree` over
-[`examples/client-only-verification`](examples/client-only-verification) and
-[`examples/no-database-verification`](examples/no-database-verification).
+[`examples/client-only-verification`](../examples/client-only-verification) and
+[`examples/no-database-verification`](../examples/no-database-verification).
 
 ## The three-macro / role model (the central idea)
 

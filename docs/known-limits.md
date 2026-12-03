@@ -19,6 +19,6 @@ can break. Known limits worth knowing before you adopt it:
 - Runtime custom-field resolution beyond the generated trait metadata isn't
   supported.
 
-Ecosystem-wide breaking changes are documented in [`CHANGELOG.md`](CHANGELOG.md).
+Ecosystem-wide breaking changes are documented in [`CHANGELOG.md`](../CHANGELOG.md).
 What's shipped, what's being built, and what's been ruled out is in
-[`ROADMAP.md`](ROADMAP.md).
+[`ROADMAP.md`](../ROADMAP.md).
