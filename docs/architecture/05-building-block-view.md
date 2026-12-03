@@ -1,5 +1,28 @@
 # 5. Building block view
 
+CrateStack is a Cargo workspace of crates, plus npm and Dart packages and a VS Code extension.
+The crates fall into layers: the parser reads a schema, the macros generate code, and the
+runtimes and clients run it. The four facades a consumer depends on are in
+[how the facades work](../facades.md).
+
+```mermaid
+flowchart LR
+  parser["cratestack-parser<br/>[Crate]<br/>Parses and checks .cstack"]
+  shared["cratestack-core, -policy, -sql<br/>[Crates]<br/>Shared metadata, policies, SQL primitives"]
+  macros["cratestack-macros<br/>[Crate]<br/>All compile-time generation"]
+  runtimes["Backend runtimes<br/>[Crates: -sqlx, -rusqlite, -axum, -redis]<br/>Run the generated code"]
+  clients["Clients<br/>[Crates: -client-rust, -dart, -typescript, -flutter]<br/>Call a service"]
+  facades["Facades<br/>[Crates: -pg, -api, -sqlite, -client]<br/>What a consumer depends on"]
+  parser --> shared --> macros
+  macros --> runtimes
+  macros --> clients
+  facades -->|re-export| macros
+```
+
+The layers and their direction are a decision (ADRs 0011 and 0014, in
+[section 9](09-architecture-decisions.md)); `.ci/layer-direction-check.sh` checks the direction
+against `docs/adr/layers.toml`.
+
 ## Crate layering
 
 The dependency flow is roughly: **parser → core/policy/sql → macros → backend runtimes / clients**.
