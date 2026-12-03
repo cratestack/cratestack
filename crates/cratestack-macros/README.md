@@ -60,7 +60,7 @@ use cratestack::include_server_schema;
 include_server_schema!("schema.cstack", db = None);
 ```
 
-For a schema whose `datasource` block declares `provider = "none"`. Such a schema can **never** declare a `model` — it's cross-checked against the macro's own `db` argument, so a mismatch (`db = Postgres` against a `none` datasource, or vice versa) is a `compile_error!` rather than a silent no-op. The macro emits a genuinely `PgPool`-free `Cratestack`/router — not an `Option<PgPool>` that happens to always be `None` — with `ModelRouterState` and the event module (`events::Subscriptions`) omitted entirely rather than compiled in as dead code. Still emits `axum::procedure_router(...)` and procedure dispatch glue, since procedures are the whole point of this mode. See [`docs/design/no-database-mode.md`](https://github.com/cratestack/cratestack/blob/main/docs/design/no-database-mode.md).
+For a schema whose `datasource` block declares `provider = "none"`. Such a schema can **never** declare a `model` — it's cross-checked against the macro's own `db` argument, so a mismatch (`db = Postgres` against a `none` datasource, or vice versa) is a `compile_error!` rather than a silent no-op. The macro emits a genuinely `PgPool`-free `Cratestack`/router — not an `Option<PgPool>` that happens to always be `None` — with `ModelRouterState` and the event module (`events::Subscriptions`) omitted entirely rather than compiled in as dead code. Still emits `axum::procedure_router(...)` and procedure dispatch glue, since procedures are the whole point of this mode. See [`docs/design/no-database-mode.md`](https://github.com/cratestack/cratestack/blob/main/docs/design/README.md).
 
 ## `include_embedded_schema!`
 
@@ -121,7 +121,7 @@ A schema that declares a `Decimal` field requires a `decimal = RustDecimal | Big
 include_server_schema!("schema.cstack", db = Postgres, decimal = RustDecimal);
 ```
 
-See [`docs/design/decimal-backend-additivity.md`](https://github.com/cratestack/cratestack/blob/main/docs/design/decimal-backend-additivity.md) for the full design.
+See [`docs/design/decimal-backend-additivity.md`](https://github.com/cratestack/cratestack/blob/main/docs/design/README.md) for the full design.
 
 ## See Also
 

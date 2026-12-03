@@ -1,7 +1,7 @@
 # realtime-chat
 
 A chat that is live over every subscription binding (slice S6,
-[`docs/design/subscriptions-websocket.md`](../../docs/design/subscriptions-websocket.md)):
+[`docs/design/subscriptions-websocket.md`](../../docs/design/README.md)):
 
 - **Messages** are a model feed. `model.Message.subscribe` delivers each created
   message that passes `Message`'s read policy.

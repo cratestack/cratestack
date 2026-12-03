@@ -145,4 +145,4 @@ The Rust dispatcher itself is `cargo test`-verified — `cargo test -p embedded-
 
 - [`embedded-flutter`](../embedded-flutter) — same `include_embedded_schema!` shape, bridged into Flutter via flutter_rust_bridge.
 - [`embedded-cli`](../embedded-cli) — desktop CLI counterpart, no FFI at all.
-- The reference dispatcher in [`crates/cratestack/examples/sqlite_ffi_dispatch.rs`](../../crates/cratestack/examples/sqlite_ffi_dispatch.rs) — same JSON envelope, single-file demo.
+- The reference dispatcher in [`crates/cratestack/examples/sqlite_ffi_dispatch.rs`](../../crates/cratestack-sqlite/examples/sqlite_ffi_dispatch.rs) — same JSON envelope, single-file demo.

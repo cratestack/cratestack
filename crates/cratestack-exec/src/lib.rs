@@ -7,8 +7,8 @@
 //! 1 and 2 are here: **idempotency and rate-limit admission** — see
 //! "Scope" below.
 //!
-//! [rpc]: https://github.com/cratestack/cratestack/blob/main/docs/design/rpc-transport.md
-//! [lay]: https://github.com/cratestack/cratestack/blob/main/docs/design/layering.md
+//! [rpc]: https://github.com/cratestack/cratestack/blob/main/docs/design/README.md
+//! [lay]: https://github.com/cratestack/cratestack/blob/main/docs/design/README.md
 //!
 //! # Why the dependency list is one workspace crate long
 //!

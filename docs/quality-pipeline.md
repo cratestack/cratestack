@@ -400,10 +400,10 @@ Add to `.ci/baselines/` files and re-run quality checks.
 
 ## See Also
 
-- [Quality Pipeline Operations](.ci/quality/README.md)
-- [Toolchain Manifest](.ci/quality/TOOLCHAIN.md)
-- [Baseline & Suppression](.ci/baselines/README.md)
-- [Semgrep Rules](.ci/rules/semgrep/README.md)
-- [GitHub Actions Workflow](.github/workflows/quality.yml)
+- [Quality Pipeline Operations](../.ci/quality/README.md)
+- [Toolchain Manifest](../.ci/quality/TOOLCHAIN.md)
+- [Baseline & Suppression](../.ci/baselines/README.md)
+- [Semgrep Rules](../.ci/rules/semgrep/README.md)
+- [GitHub Actions Workflow](../.github/workflows/quality.yml)
 - [OWASP Top 10](https://owasp.org/Top10/)
 - [CWE/SANS Top 25](https://cwe.mitre.org/top25/)

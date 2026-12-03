@@ -9,7 +9,7 @@ This is a genuinely no-database schema: `datasource { provider = "none" }` +
 schema with an unopened connection pool. The `cratestack` dependency in
 `Cargo.toml` also sets `default-features = false`, so `sqlx`/`cratestack-sqlx`
 are not compiled into this binary at all (cratestack#329) — see
-[`docs/design/no-database-mode.md`](../../docs/design/no-database-mode.md)
+[`docs/design/no-database-mode.md`](../../docs/design/README.md)
 and the `examples/no-database-verification` crate for the `cargo tree` proof.
 
 ## What you'll see

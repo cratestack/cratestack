@@ -1,7 +1,7 @@
 # signed-compact
 
 A COSE-sealed RPC service ([ADR 0006](https://cratestack.dev/internals/cose-envelope-adr)) that also speaks **compact wire keys**
-([`docs/design/compact-wire-keys.md`](../../docs/design/compact-wire-keys.md)) inside the seal,
+([`docs/design/compact-wire-keys.md`](../../docs/design/README.md)) inside the seal,
 with its generated Rust client. Procedures-only (`transport rpc`, `db = None`); no database.
 
 Two crates, because one crate cannot rename two facades to `cratestack`:

@@ -1,6 +1,6 @@
 # embedded-webhook
 
-Single-binary HTTP webhook receiver on top of `include_embedded_schema!` + `cratestack-rusqlite`. The interesting bit is the **inversion**: the only "server with state" example shipped before this was [`server_basic`](../../crates/cratestack/examples/server_basic.rs) — `include_server_schema!` + a Postgres pool. That's the right shape when you have a tier of API servers in front of a managed Postgres. It is overkill when you have one small process at the edge that just needs to remember a few thousand rows on local disk.
+Single-binary HTTP webhook receiver on top of `include_embedded_schema!` + `cratestack-rusqlite`. The interesting bit is the **inversion**: the only "server with state" example shipped before this was [`server_basic`](../../crates/cratestack-pg/examples/server_basic.rs) — `include_server_schema!` + a Postgres pool. That's the right shape when you have a tier of API servers in front of a managed Postgres. It is overkill when you have one small process at the edge that just needs to remember a few thousand rows on local disk.
 
 This example fills that gap: **axum + tokio on the outside, SQLite + `ModelDelegate` on the inside**, no Postgres anywhere. Same demonstration of the async/sync seam as [`embedded-daemon`](../embedded-daemon), in the server-shaped half of the design space.
 
@@ -118,5 +118,5 @@ When **not** to reach for it:
 ## See also
 
 - [`embedded-daemon`](../embedded-daemon) — the other "async-around-sync" example. Same `spawn_blocking` pattern, daemon-shaped instead of server-shaped.
-- [`server_basic`](../../crates/cratestack/examples/server_basic.rs) — the Postgres + `include_server_schema!` counterpart.
+- [`server_basic`](../../crates/cratestack-pg/examples/server_basic.rs) — the Postgres + `include_server_schema!` counterpart.
 - [`embedded-cli`](../embedded-cli) — same `include_embedded_schema!` shape with no async at all.

@@ -119,12 +119,12 @@ Quality checks run in parallel. Some tools (Semgrep, Trivy) may take 1-2 minutes
 
 ## Reference
 
-- [Quality Pipeline Architecture](../docs/quality-pipeline.md)
+- [Quality Pipeline Architecture](../../docs/quality-pipeline.md)
 - [Operations Manual](README.md)
 - [Tool Provisioning](TOOLCHAIN.md)
 - [Validation Script](validate.sh)
-- [Semgrep Rules](.ci/rules/semgrep/)
-- [Baselines](.ci/baselines/)
+- [Semgrep Rules](../rules/semgrep/)
+- [Baselines](../baselines/)
 
 ## Questions?
 

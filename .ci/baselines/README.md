@@ -124,6 +124,6 @@ grep "false_positive.rs" .ci/quality/reports/quality.sarif
 
 ## See Also
 
-- [Quality Pipeline README](.../quality/README.md)
+- [Quality Pipeline README](../quality/README.md)
 - [OWASP Top 10](https://owasp.org/Top10/)
 - [CWE List](https://cwe.mitre.org/)

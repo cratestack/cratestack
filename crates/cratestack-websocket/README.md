@@ -34,4 +34,4 @@ token in the HTTP layer's store (bucket `princ:<hash>`, else `ip:<peer>`). A thr
 the socket stays open. Serve with `into_make_service_with_connect_info::<SocketAddr>()`, or an
 anonymous socket (no principal, no peer) is refused `failed_precondition`.
 
-[design]: https://github.com/cratestack/cratestack/blob/main/docs/design/subscriptions-websocket.md
+[design]: https://github.com/cratestack/cratestack/blob/main/docs/design/README.md

@@ -1932,6 +1932,12 @@ verify-multi-file-rebuild:
 verify-file-length:
 	./.ci/file-length-check.sh
 
+# Run by `.github/workflows/docs.yml`; the agent guides go through
+# `.ci/context-budget.mjs --strict`.
+# Docs size check: pages within 2,400 words, AGENTS.md and CLAUDE.md within 400.
+verify-docs:
+	./.ci/docs-check.sh
+
 # napi target drift check (cratestack#850) — asserts that
 # `@cratestack/cbor-node`'s `napi.targets` and the `build-cbor-node` matrix in
 # `.github/workflows/release-cli.yml` list exactly the same target triples,

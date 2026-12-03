@@ -25,232 +25,13 @@ Every example listed under the root `Cargo.toml`'s `[workspace] members` builds 
 | [`microservice-pair/`](microservice-pair) | `include_server_schema!` + `include_client_schema!` | Service that owns its own database AND calls an upstream — the canonical microservice shape |
 | [`shared-types-import/`](shared-types-import) | Two `include_embedded_schema!` calls | Two services, each with its own schema and SQLite database, `import` one shared `.cstack` of `type`/`enum`/`mixin` (multi-file schemas, 0.19.0): the same `Currency` and a wire-compatible `Money` in both, an `OrderRecord` mixin expanded into each model, a transitive import, and a shared file reached twice but loaded once |
 
-## Phase B — Browser / wasm32 + desktop shell
+## Browser, desktop and mobile examples
 
-| Example | Macro(s) | Shape |
-|---|---|---|
-| [`embedded-browser-vite/`](embedded-browser-vite) | `include_embedded_schema!` | `wasm32-unknown-unknown` + Vite + TypeScript, OPFS persistence inside a Dedicated Worker |
-| [`embedded-browser-webpack/`](embedded-browser-webpack) | `include_embedded_schema!` | Same Rust crate as Vite, Webpack 5 + ts-loader config delta |
-| [`embedded-browser-vite-pwa/`](embedded-browser-vite-pwa) | `include_embedded_schema!` | Same Rust crate, Vite + `vite-plugin-pwa` — installable PWA with Workbox-generated service worker precaching the wasm bundle |
-| [`react-vite-daisyui/`](react-vite-daisyui) | `include_embedded_schema!` | React 19 + Vite 8 + Tailwind 4 + DaisyUI 5 — same wasm/OPFS shape with a real component library on top |
-| [`react-nextjs-daisyui/`](react-nextjs-daisyui) | `include_embedded_schema!` (×2) **and** `include_client_schema!` | Next.js 16 App Router with three CrateStack surfaces: wasm/OPFS in the browser, napi-rs `.node` addon on the Node side, typed HTTP client to upstream services. Serwist PWA + offline-first sync engine reconciling OPFS ↔ napi over a delta protocol. |
-| [`sync-notes/`](sync-notes) | `include_server_schema!` **and** `include_embedded_schema!` (one schema) | Prototype offline sync (`cratestack-sync`, ADR 0020 *Proposed*): three wasm/OPFS devices and a Postgres server; offline writes, server-side writes via REST, policy-checked replay, scope isolation, rejected-write rollback |
-| [`tauri-web/`](tauri-web) | `include_embedded_schema!` **and** `include_client_schema!` | Tauri 2 desktop shell. Webview hosts the embedded wasm (OPFS); native shell hosts the typed HTTP client called via Tauri commands. |
+The browser (wasm32), desktop shell and mobile examples, with their build prerequisites: see [browser, desktop and mobile examples](browser-desktop-and-mobile.md).
 
-Build prerequisites for the wasm examples above:
+## Client, RPC, MCP and authentication examples
 
-```bash
-rustup target add wasm32-unknown-unknown
-cargo install wasm-pack
-brew install llvm                    # macOS — sqlite-wasm-rs needs wasm-capable clang
-# (Linux: distro clang 14+ works directly)
-```
-
-`tauri-web` additionally needs the Tauri 2 platform deps — see [tauri.app/start/prerequisites](https://tauri.app/start/prerequisites/) (macOS: Xcode CLI; Linux: GTK + WebKit; Windows: MSVC + WebView2).
-
-Run any browser example:
-
-```bash
-cd examples/embedded-browser-vite/web      # or -webpack/web, -vite-pwa/web, or react-vite-daisyui/web
-pnpm install
-pnpm run dev                                # auto-runs wasm-pack first
-```
-
-Run the Tauri example:
-
-```bash
-cd examples/tauri-web                       # project root — tauri-cli walks down for the conf
-pnpm install
-pnpm tauri dev                              # spawns Vite + the Tauri shell
-```
-
-Run the Next.js example (pnpm workspace with napi-rs addon):
-
-```bash
-cd examples/react-nextjs-daisyui
-pnpm install                                # installs both web/ and napi/
-pnpm --filter react-nextjs-daisyui-example run dev
-                                            # builds wasm + napi, then next dev
-```
-
-The bundled `examples/scripts/wasm-build.mjs` helper detects Homebrew LLVM at `/opt/homebrew/opt/llvm/bin/clang` (or the Intel-Mac equivalent) and points `cc-rs` at it so `pnpm run dev` works out of the box on macOS.
-
-## Phase C — Mobile + native desktop
-
-| Example | Macro(s) | Shape |
-|---|---|---|
-| [`tauri-native/`](tauri-native) | `include_embedded_schema!` **and** `include_client_schema!` | Tauri 2 desktop shell with **everything CrateStack-shaped in native Rust**. Renderer is a pure view layer — every data op (local SQLite + remote HTTP) goes through Tauri commands. Compare with `tauri-web` to see the wasm-in-webview vs. native-Rust split. |
-| [`embedded-flutter/`](embedded-flutter) | `include_embedded_schema!` | Flutter app bridged via [`flutter_rust_bridge`](https://cjycode.com/flutter_rust_bridge/) 2.x. Material 3 UI over a Dart-generated API surface; same `ModelDelegate` shape as the CLI and browser examples. |
-| [`embedded-expo/`](embedded-expo) | `include_embedded_schema!` (via FFI dispatch) | React Native (Expo SDK 58) calling into a Rust cdylib through a local Expo native module. Uses `cratestack_rusqlite::ffi::{OperationRequest, OperationResponse}` as the JSON envelope across the JS↔native boundary. |
-
-The Rust side of all three is *checked* in CI, not tested — CI's `check`/`msrv` jobs run
-`just check`, which `cargo check --workspace`s everything except `embedded_flutter_native`
-(that crate needs `flutter_rust_bridge_codegen`-generated glue that isn't checked in; see
-`embedded-flutter/README.md`), so `tauri-native-shell-example` and `embedded-expo-native`
-get a compile check but `embedded_flutter_native` doesn't even do that.
-
-Their `cargo test` coverage differs per crate, as of #597:
-
-- **`embedded-expo-native` runs in CI.** Its three tests (dispatcher round-trip and two error
-  paths) execute in `test-ci-host` — they need no platform SDK, only the host toolchain.
-- **`tauri-native-shell-example` does not.** Still excluded: its 2 tests need the GTK/WebKit
-  dev packages no test job installs.
-- **`embedded_flutter_native` does not**, and can't — it is excluded from `--workspace`
-  entirely, since its `mod frb_generated;` source is generated and gitignored.
-
-To run their Rust tests locally:
-
-```bash
-cargo test -p tauri-native-shell-example
-just frb-generate examples/embedded-flutter && cargo test -p embedded_flutter_native
-cargo test -p embedded-expo-native
-```
-
-The mobile front-ends (Flutter / Expo) require platform SDKs (Flutter SDK, Xcode, Android NDK + `cargo-ndk`) that are scoped per-example — see each README for the bootstrap. The native-side scaffolding is a mix: Flutter's platform directories (`ios/`, `android/`, …) and Expo's `app/ios/`, `app/android/` prebuild output are generated by the host tooling on first checkout and gitignored, but the Expo *native module* source (`CratestackNotesModule.kt`/`.swift`, its podspec, `build.gradle`) is checked in and hand-completed — see `embedded-expo/README.md` before running its bootstrap step.
-
-## Phase D — Generated TypeScript client presets
-
-| Example | Macro(s) | Shape |
-|---|---|---|
-| [`react-vite-swr/`](react-vite-swr) | `include_server_schema!` (`transport rest`) | Postgres + axum REST server, plus a `cratestack generate-typescript --swr` client (checked in under `client/`) consumed by a real React + Vite app with **zero hand-written data-fetching code** — every `useSWR`/`useSWRMutation` call, cache key, and fetcher is generated. Also calls a plain generated function from a Node script, outside React, proving the swr layout's two-layer (plain functions + hooks) design is real. The schema is split across files with `part` (cratestack#924). |
-| [`react-vite-refine/`](react-vite-refine) | No server macro — schema only (`transport rest`) | No database, no hand-written server: a `cratestack generate-typescript --refine` client + `cratestack generate-wiremock` stubs drive a real [refine.dev](https://refine.dev) admin app (`@cratestack/refine`'s `createCratestackDataProvider`) against a live, stateful WireMock container built from `crates/cratestack-mock-wiremock`. Three models exercise plain CRUD, `@@paged` + `@version` optimistic locking, and a non-`id` primary key. |
-
-```bash
-docker compose up -d postgres
-DATABASE_URL=postgres://cratestack:cratestack@localhost:55432/cratestack_test cargo run -p react-vite-swr-example
-cd examples/react-vite-swr && pnpm install && pnpm --filter react-vite-swr-web run dev
-```
-
-See [`react-vite-swr/README.md`](react-vite-swr/README.md) for the full schema → generate → run path.
-
-```bash
-just react-vite-refine-fixture
-docker build -t cratestack-wiremock-stateful -f crates/cratestack-mock-wiremock/docker/Dockerfile crates/cratestack-mock-wiremock/docker
-docker run -d --name cratestack-refine-mock -p 8080:8080 -v "$(pwd)/examples/react-vite-refine/wiremock/mappings:/home/wiremock/mappings:ro" cratestack-wiremock-stateful
-cd examples/react-vite-refine/web && pnpm install && pnpm run dev
-```
-
-See [`react-vite-refine/README.md`](react-vite-refine/README.md) for the full run path, the
-deliberate "no sort/filter/pagination controls" decision, and what this mock backend can and
-can't prove (`If-Match` is enforced since #605, mirroring the real server; `create` still never
-honors a client-submitted primary key).
-
-## Phase E — Generated Dart/Flutter client presets
-
-| Example | Macro(s) | Shape |
-|---|---|---|
-| [`flutter-riverpod/`](flutter-riverpod) | `include_server_schema!` (`transport rest`, reused from `react-vite-swr`) | A `cratestack generate-dart --preset riverpod` client (checked in under `client/`) consumed by a real Flutter app with **zero hand-written providers** — every `ref.watch(boardListProvider)` / controller call is generated. Also the end-to-end proof for `generate-dart --run-build-runner` (issue #303): the CLI flag that runs `dart run build_runner build --delete-conflicting-outputs` for you after generation. |
-
-```bash
-docker compose up -d postgres
-DATABASE_URL=postgres://cratestack:cratestack@localhost:55432/cratestack_test cargo run -p react-vite-swr-example
-cd examples/flutter-riverpod/app && flutter create . --org dev.cratestack.examples --platforms=macos,ios,android
-flutter run -d macos
-```
-
-See [`flutter-riverpod/README.md`](flutter-riverpod/README.md) for the full schema → generate →
-build_runner → run path.
-
-## Phase F — RPC transport (framework-native)
-
-`transport rpc` is CrateStack's own JSON/CBOR RPC binding — two endpoints (`POST /rpc/{op_id}`,
-`POST /rpc/batch`) dispatched by a generated string match. See
-[`docs/design/rpc-transport.md`](../docs/design/rpc-transport.md).
-
-| Example | Macro(s) | Shape |
-|---|---|---|
-| [`rpc-procedures/`](rpc-procedures) | `include_server_schema!` (`transport rpc`, `db = None`) | Smallest possible RPC server — one query procedure and one mutation procedure, no database, no models. Proves the RPC binding's unary route shape in isolation |
-| [`rpc-batch/`](rpc-batch) | `include_server_schema!` (`transport rpc`, `db = None`) | RPC server demonstrating `POST /rpc/batch` — multiple op calls in one round-trip, per-frame error isolation, request order preserved on the response |
-| [`rpc-batch-debounce/`](rpc-batch-debounce) | `include_server_schema!` (`transport rpc`, `db = None`) | Client-side `BatchDebouncer` that coalesces independent RPC calls into a single `POST /rpc/batch`, wrapping the in-process `rpc-batch` router |
-| [`rpc-streaming/`](rpc-streaming) | `include_server_schema!` (`transport rpc`, `db = None`) | RPC server streaming a list-return procedure via `Accept: application/cbor-seq` — the same route serves a single CBOR `Vec` or a stream of CBOR chunks depending on content negotiation |
-| [`rpc-streaming-client-rust/`](rpc-streaming-client-rust) | `include_client_schema!` | Rust client consuming the `rpc-streaming` server's cbor-seq stream through a typed, generated streaming method (`RpcStream<Tick>`) — companion to `rpc-streaming` |
-| [`realtime-chat/`](realtime-chat) | `include_server_schema!` (`transport rpc`, Postgres, `extension websocket`/`webtransport`) | A chat that is live over every binding: messages as a model feed, typing indicators on a topic behind a subscription procedure, a dev certificate for local WebTransport, and the generated clients' `"auto"` falling back WebTransport → WebSocket → SSE, proven in Chromium with UDP blocked |
-| [`rpc-client/`](rpc-client) | `include_client_schema!` (`cratestack-client` facade) | Pure RPC HTTP client consuming a `transport rpc` server — unary `BatchableCall` `.await` **and** a batched `POST /rpc/batch` round-trip via `BatchBuilder`/`queue`/`take`. Companion to `rpc-procedures`. First client example to use the pure `cratestack-client` facade |
-| [`signed-compact/`](signed-compact) | `include_server_schema!` (`transport rpc`, `db = None`) **and** `include_client_schema!` (two crates) | COSE-sealed RPC (ADR 0006) with compact wire keys under the seal: the server's `EnvelopeLayer` opts the compact payload types in, the generated client uses `with_envelope` + `with_compact_keys`; first call named -> compact answer, second call compact both ways, outer `application/cose` throughout |
-
-```bash
-cargo run -p rpc-procedures-example
-cargo run -p rpc-batch-example
-cargo run -p rpc-batch-debounce-example
-cargo run -p rpc-streaming-example
-
-# rpc-streaming-client-rust needs rpc-streaming running in another terminal:
-REMOTE_URL=http://localhost:3001 cargo run -p rpc-streaming-client-rust-example
-
-# rpc-client needs rpc-procedures running in another terminal:
-REMOTE_URL=http://localhost:3000 cargo run -p rpc-client-example
-
-# signed-compact: server in one terminal, client in another (port 3000)
-cargo run -p signed-compact-server
-cargo run -p signed-compact-client
-```
-
-## Phase G — MCP operator (standalone workspace)
-
-The MCP operator (ADR 0002) serves a schema's `@mcp(tool)` procedures and `@@mcp(resource: ...)`
-models to agents over the Model Context Protocol. It runs through the same generated policy checks as
-REST and RPC. The example is its own `[workspace]` root, listed in the root `Cargo.toml`'s `exclude`:
-it turns on `cratestack-pg`'s `mcp` feature, which a root member would switch on for every
-`--workspace` build. Run its commands from its directory.
-
-| Example | Macro(s) | Shape |
-|---|---|---|
-| [`mcp-operator/`](mcp-operator) | `include_server_schema!` (`db = Postgres`, `mcp` feature) | A query tool, a mutation tool with an editors-only `@allow`, and a read-only `@@mcp(resource: "posts")` model, served over stdio (the identity is a token from the environment) and over Streamable HTTP (behind an example audience-checking `AuthProvider`, with RFC 9728 metadata). `just mcp-conformance` drives both transports with the official MCP Inspector CLI at protocol `2026-07-28`. |
-
-```bash
-just pg-up
-cd examples/mcp-operator
-export MCP_EXAMPLE_SIGNING_KEY="$(openssl rand -hex 32)"
-MCP_EXAMPLE_TOKEN="$(cargo run -q -- mint-token --audience cratestack://blog --id u-1 --role editor)" cargo run -q -- stdio
-cargo run -q -- http                           # http://127.0.0.1:8787/mcp; tokens for that URL
-
-just mcp-conformance                           # from the repository root: needs node, npm, docker
-```
-
-See [`mcp-operator/README.md`](mcp-operator/README.md) for pointing an MCP client at each transport.
-
-## Phase H — Authentication
-
-### One schema, three providers (standalone workspace)
-
-One schema and one test suite, run against three `AuthProvider`s: CrateStack's own (signed requests
-chained with COSE signers), Authkestra device signatures, and Authkestra OIDC with DPoP-bound tokens
-(cratestack#1245, ADR 0021). Each provider is one file built only on the public seam. The example is
-its own `[workspace]` root, listed in the root `Cargo.toml`'s `exclude`, because it is the only crate
-in the repository that depends on Authkestra: the root `Cargo.lock` never sees it, and
-`.ci/auth-pluggable-check.sh` proves no CrateStack crate in its graph reaches an `authkestra*`
-package. Run its commands from its directory.
-
-| Example | Macro(s) | Shape |
-|---|---|---|
-| [`auth-pluggable/`](auth-pluggable) | `include_server_schema!` (`db = None`) | `whoAmI` (any caller) and `adminReport` (`hasRole("admin")`), served by three binaries that differ only in their provider. One suite runs each provider through the conformance kit (REST, RPC unary and batch, MCP) and the example's own policies; the OIDC tests start `authkestra-op` in-process and send real DPoP proofs. |
-
-```bash
-cd examples/auth-pluggable
-cargo test --locked                            # the three providers through one suite
-../../.ci/auth-pluggable-check.sh              # no CrateStack crate reaches Authkestra
-```
-
-See [`auth-pluggable/README.md`](auth-pluggable/README.md) for the three provider files side by side.
-
-### Step-up (`@authn`)
-
-Step-up authentication end to end (cratestack#1245, on #1244's `@authn` and ADR 0022): a procedure
-states how fresh and how strong the caller's authentication must be, the server refuses with RFC
-9470's step-up signal, and each generated client reads it as `StepUpRequired`, re-proves and retries
-once.
-
-| Example | Macro(s) | Shape |
-|---|---|---|
-| [`step-up-procedures/`](step-up-procedures) | `include_server_schema!` (`db = None`) **and** `include_client_schema!`, each over REST and `transport rpc` | `payInvoice` under `@authn(maxAge: 300, amr: ["hwk"])`, `balance` with no requirement, behind CrateStack's in-house `SignedRequestAuthProvider`, which fills `auth_time` and `amr` from the id token. The generated Rust clients sign with a device key, meet `StepUpRequired`, re-prove and pay through `retry_after_step_up`, on REST, an RPC unary call and an RPC batch (only the payment's frame is refused). No database. |
-| [`flutter-riverpod/`](flutter-riverpod) and [`react-vite-swr/`](react-vite-swr) | as above (Phase D, Phase E) | `clearDoneTasks` under the same `@authn`: a step-up screen driven by the generated Dart and TypeScript `StepUpRequired`, `retryAfterStepUp`, and a banner keyed on the refusal code. The session's facts travel as stand-in headers; the README of each says why a real provider must not do that. |
-
-```bash
-cargo run -p step-up-procedures-example        # the three flows against a loopback server
-cargo test -p step-up-procedures-example
-cd examples/flutter-riverpod/app && flutter test test/step_up_test.dart
-cd examples/react-vite-swr && pnpm --filter react-vite-swr-web test
-```
+Generated TypeScript and Dart clients, the RPC transport, the MCP operator and authentication: see [client, RPC, MCP and authentication examples](clients-rpc-and-auth.md).
 
 ## Standalone verification crates (not workspace members)
 
@@ -271,42 +52,6 @@ inside their own directory rather than via `-p` like the rest of this directory.
 cd examples/no-database-verification && cargo tree | grep -i sqlx   # -> no output
 cd examples/no-database-verification-api && cargo tree | grep -i sqlx   # -> no output
 ```
-
-## Verification matrix
-
-Snapshot of what's been actually exercised end-to-end against a real runtime, vs. what's only been built and unit-tested. Point-in-time as of the linked commit; rerun whenever the matrix drifts.
-
-| Example | `cargo test` | End-to-end | Verified surface |
-|---|---|---|---|
-| `embedded-cli` | ✅ | ✅ | `cargo run`: add / list / count / mark-done / delete persist to a file-backed SQLite |
-| `embedded-daemon` | ✅ | ✅ | Watched `/tmp/cratestack-daemon-test` while bursting writes; rows persisted with `bursts > 1` confirming the debouncer collapsed them |
-| `embedded-webhook` | ✅ | ✅ | `curl` POST / GET / list / mark-processed round-trips against a real `127.0.0.1` bind, rows persisted to the file-backed SQLite |
-| `client-stub-rust` | ✅ | ✅ | `cargo run` prints the typed client surface (live HTTP call requires a remote service) |
-| `client-multi-service` | ✅ | ✅ | `cargo run` prints both upstream surfaces |
-| `microservice-pair` | ✅ | ✅ | `cargo run` prints server + client surfaces |
-| `embedded-browser-vite` | ✅ | ✅ | `pnpm dev` → headless browser: add / mark-done via wasm worker (in-memory fallback on this preview browser; OPFS path covered by webpack variant) |
-| `embedded-browser-webpack` | ✅ | ✅ | `pnpm dev` → headless browser: add / list with **OPFS persistence** |
-| `embedded-browser-vite-pwa` | ✅ | ✅ | `pnpm dev` → headless browser: add / list with OPFS + service worker registered |
-| `react-vite-daisyui` | ✅ | ✅ | `pnpm dev` → React + DaisyUI render + wasm/OPFS CRUD |
-| `react-nextjs-daisyui` | ✅ | ✅ | `pnpm dev` → all 3 tabs: local OPFS write, sync push to napi-rs SQLite, server tab reads back, remote tab errors cleanly |
-| `tauri-web` | ✅ | ⚠ build-only | `cargo test` + `pnpm exec tauri info` + `vite build` clean. `pnpm tauri dev` (opens a desktop window) deferred to the developer |
-| `tauri-native` | ✅ | ⚠ build-only | Same as above |
-| `embedded-flutter` | ✅ | ✅ macOS desktop + ✅ Android APK | `flutter run -d macos`: 6 CRUD rows via the Material 3 UI, persisted to the sandboxed app-data SQLite. `flutter build apk` for arm64-v8a / armeabi-v7a / x86_64 lands `libembedded_flutter_native.so` in the APK. **iOS: not tested — out of scope for now.** |
-| `embedded-expo` | ✅ | ✅ Android emulator | `npx expo run:android` on Pixel_10_Pro: 6 CRUD rows via React Native UI, persisted to `/data/data/.../files/cratestack-notes.db` (SQLite + WAL). **iOS: not tested — out of scope for now.** Build path is set up (podspec vendors `libembedded_expo_native.a`, Swift uses `@_silgen_name` against the same C ABI), but full `expo run:ios` needs an installed iOS Simulator runtime (Xcode → Settings → Components) that wasn't on the verification host. |
-| `react-vite-swr` | ✅ | ✅ | Real server booted against Postgres; `pnpm --filter react-vite-swr-web run dev` in a real browser (Claude Preview) — created a board via `useCreateBoard` and watched the list refresh with no manual refetch, opened its detail screen, toggled/deleted tasks via `useUpdateTask`/`useDeleteTask` (both invalidated the list live), watched the `estimateFocusMinutes` procedure hook's estimate recompute automatically each time. `pnpm run seed` (`tsx`, plain generated functions, no React) separately created data and called the procedure outside any component. |
-| `flutter-riverpod` | n/a (no Rust crate — reuses `react-vite-swr`'s server; `client/`'s own `flutter test` is the analog) | ✅ macOS desktop | Real `react-vite-swr` server booted against Postgres; `flutter run -d macos` — created a board via the generated `BoardCreateController` and watched the list refresh (`ref.invalidate(boardListProvider)`, no manual refetch), opened its detail screen, toggled/deleted tasks via the generated `TaskUpdateController`/`TaskDeleteController` (both invalidated the list live), watched the `estimateFocusMinutes` procedure provider's estimate recompute automatically each time. Two real bugs found and fixed live during this run (a missing `Accept` header in `CratestackDioAdapter`, and a controller auto-dispose race) — see `flutter-riverpod/README.md`. |
-| `react-vite-refine` | ✅ (6 offline tests, no Docker) | ✅ | Real stateful WireMock container (built from `crates/cratestack-mock-wiremock/docker/Dockerfile`) — `pnpm run verify` (`web/scripts/verify.ts`, outside React) drove create → list → update → delete → 404 live for all three models, confirmed the falsy `published: false` round trip, and confirmed (asserted, not assumed) that a stale `If-Match` got `200` not `412` against the mock of that time — since #605 the mock enforces `If-Match` and `verify.ts` asserts the `412`. Also driven by hand in a real browser (Claude Preview): added/edited/deleted rows on all three tabs, confirmed against the container's own state via `fetch`. See `react-vite-refine/README.md`'s "What this demo can't prove" for the two confirmed gaps this surfaced in `cratestack-mock-wiremock`. |
-| `mcp-operator` | ✅ (`tests/token.rs` and `tests/cli.rs` offline; `tests/serve.rs` against a Postgres testcontainer) | ✅ | `just mcp-conformance`: the MCP Inspector CLI 2.8.0 (`@modelcontextprotocol/client` 2.0.0) negotiates `2026-07-28` over stdio and over Streamable HTTP. It lists tools and resources, calls a tool, sees a policy-denied call return `isError`/`FORBIDDEN` without running, reads a record and a collection, and gets "resource not found" for a hidden row, the same as for a missing one. It is refused with no token, with a token for another audience, and as a legacy `initialize` client (cratestack#1041). |
-| `step-up-procedures` | ✅ (11 tests: the real server on a loopback port, the real generated REST and RPC clients) | ✅ | `cargo run -p step-up-procedures-example`: a 20-minute-old password session is refused `payInvoice` with `StepUpRequired` (`unmet: [max_age, amr]`), re-proves, and pays once on REST, an RPC unary call and an RPC batch; the ledger lists each invoice once. |
-
-What "end-to-end" means here:
-
-- For native binaries: launched the process and observed correct CRUD against the persisted SQLite file.
-- For browser examples: started the dev server, loaded the page in a headless browser via Claude Preview, filled the form, clicked Save, snapshotted the DOM to confirm rows landed.
-- For full-stack examples (Next.js): exercised all routes / tabs and confirmed the data flow across all surfaces.
-- For mobile: launched the app on a real emulator, added rows through the on-device UI, and read the underlying SQLite file out via `adb` / Finder.
-
-What "build-only" means: `cargo test`, `cargo check --workspace`, `vite build`, `tauri info` (config discovery) are clean — meaningful compile-time / config-time signals — but no human-or-bot interaction with the running app was performed.
 
 ## How to run every example at once
 
@@ -347,3 +92,23 @@ cargo run -p microservice-pair-example
 | Consume a generated Dart/Flutter client with zero hand-written Riverpod providers | [`flutter-riverpod`](flutter-riverpod) |
 | Let an AI agent call your procedures and read your models over MCP, under the same policies | [`mcp-operator`](mcp-operator) |
 | Require a fresh, strong sign-in for one operation (step-up), and handle it in Rust, Dart and TypeScript clients | [`step-up-procedures`](step-up-procedures) |
+
+## A sample, with the command to run each
+
+Thirty-odd runnable, end-to-end projects live in this folder. A sample, with the command that
+runs each:
+
+| | Run |
+| --- | --- |
+| Smallest embedded program (in-memory DB) | `cargo run --example sqlite_quickstart -p cratestack-sqlite` |
+| Postgres server + Axum + procedures | `cargo run --example server_basic -p cratestack-pg` |
+| Note-taking CLI on file-backed SQLite | `cargo run -p embedded-cli-example -- --db /tmp/notes.db add "First"` |
+| Microservice: owns a DB *and* calls upstream | `cargo run -p microservice-pair-example` |
+| BFF / orchestrator fanning out to two services | `cargo run -p client-multi-service-example` |
+| Two services sharing types through `import` | `cargo run -p shared-types-import-example` |
+| Browser: wasm + OPFS + Vite | `examples/embedded-browser-vite` |
+| React 19 + Vite + Tailwind + DaisyUI | `examples/react-vite-daisyui` |
+| Next.js 16: wasm in the browser, napi on the server, typed HTTP client upstream | `examples/react-nextjs-daisyui` |
+| React Native: Expo + embedded SQLite | `examples/embedded-expo` |
+| Flutter + Riverpod, generated Dart client | `examples/flutter-riverpod` |
+| Tauri 2 desktop shell | `examples/tauri-web` |

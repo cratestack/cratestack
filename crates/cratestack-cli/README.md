@@ -304,52 +304,7 @@ See `cratestack-migrate`'s README for the full IR/emitter design.
 
 ### `migrate baseline` — adopt an existing database
 
-```bash
-cratestack migrate baseline \
-  --schema schema.cstack \
-  --database-url postgres://user:pass@host:5432/db \
-  --out-dir migrations \
-  [--backend postgres] \
-  [--strict]
-```
-
-Points `migrate diff` at a database that already has tables — hand-created,
-from a prior tool, or from a previous internal migration system — instead
-of the empty schema `migrate diff` otherwise assumes when no snapshot
-exists yet. Introspects `--database-url`, diffs the live shape against
-`--schema` for a drift report (grouped by table, each change tagged
-`safe`/`lossy`/`blocking`), writes the snapshot **from the introspected
-shape** (not from `--schema` — see below), and records a synthetic row in
-`cratestack_migrations` so the runtime applier (`cratestack-sqlx`) and the
-authoring side agree about what's already there.
-
-Drift is reported, not resolved, and does **not** fail the command by
-default — matching the adoption use case, where the live database rarely
-matches the schema byte-for-byte on day one. Pass `--strict` to flip that:
-exit non-zero on any drift, with no snapshot written and no row recorded,
-for teams that want baselining to double as a "prove the schema already
-matches" CI gate instead of an adoption tool.
-
-Because the snapshot is written from what was actually introspected, a
-database with drift bakes that drift into the snapshot as "already true" —
-a later `migrate diff` will then propose the DDL to reconcile it, rather
-than silently treating undeclared drift as permanent. Refuses to run
-(non-zero exit, no writes, no DB round-trip) if a snapshot already exists
-at `<out-dir>/postgres/schema.snapshot.json` — baselining an
-already-managed backend is almost certainly a mistake.
-
-Flags:
-
-- `--schema <PATH>` (required)
-- `--database-url <URL>` (required) — the live Postgres database to
-  introspect and to record the baseline row into
-- `--out-dir <DIR>` (default `migrations`)
-- `--backend <postgres>` (default, and currently the only accepted value —
-  baseline is Postgres-only for now)
-- `--strict` — fail instead of reporting drift
-
-Postgres-only for v1; no `--backend sqlite`/`both`. See
-`docs/design/migrate-baseline.md` for the full design.
+See [how `migrate baseline` adopts an existing database](https://github.com/cratestack/cratestack/blob/main/docs/migrate-baseline.md).
 
 ### `diff` — schema-change detector
 
@@ -380,45 +335,7 @@ the same schema in one file.
 
 ### `contract` — per-op contract digests and the compatible-contract lock
 
-```bash
-cratestack contract digest --schema schemas/catalog.cstack [--json]
-cratestack contract print --schema schemas/catalog.cstack --op procedure.ping
-cratestack contract lock  --schema schemas/catalog.cstack --lock schemas/catalog.contracts.lock --note "store 1.4.7"
-cratestack contract check --schema schemas/catalog.cstack --lock schemas/catalog.contracts.lock [--json]
-cratestack contract prune --lock schemas/catalog.contracts.lock (--op KEY | --before YYYY-MM-DD | --keep N | --generation HEX)
-```
-
-`digest` prints one SHA-256 per op (keyed by the RPC `op_id`, or
-`"<METHOD> <route>"` on REST) plus the client contract digest. An op's digest
-moves only when that op's wire shape moves: policies, indexes, SQL bodies,
-validators, the `auth` block, `@server_only` fields, other ops and new
-declarations leave it alone. `print` shows the canonical JSON the digest is
-taken over, for "why did this op's digest move". `--op` takes the same key
-`digest` prints; a miss lists the known keys. Both are read-only.
-
-A server can keep accepting the contract an installed client was built
-against, while it stays wire-compatible with the current one: pass
-`contracts = "catalog.contracts.lock"` to `include_server_schema!`, and the
-generated `ACCEPTED_CONTRACTS` lists, per op, the current digest then the
-locked ones (newest first). `lock` records the current contracts as a
-generation (creating the file; idempotent; run it before shipping a client
-build; it refuses while the current contract breaks a locked one, and `--date`
-is a real `YYYY-MM-DD` date, today in UTC when omitted). `check` is the CI
-gate: exit 1 if the current contract is not a locked generation, or breaks a
-locked one (the op and the reason are printed; `--json` gives `{ok,
-client_contract, locked, incompatible: [{op, digest, reasons}]}`). Exit codes
-for the whole group: 0 ok, 1 a failed verdict, 2 a tool error (an unreadable
-schema or lock, a bad date or flag value); with `--json`, `check` prints one
-JSON document on every path, a tool error being `{ok: false, error,
-client_contract, locked: false, incompatible: []}` (`client_contract` is `null`
-when the schema did not parse). An incompatible locked entry is also
-a compile error in the server crate. `prune` drops history: `--op` stops
-accepting older clients of one op (the deliberate way to ship a breaking
-change to it: those clients get the unsigned `426` for that op only),
-`--before` (a real date, compared as a date) / `--keep` / `--generation` drop
-whole generations; a stored
-contract no generation references any more goes with them. A missing or
-hand-edited lock is an error, never a pass (cratestack#1123).
+`cratestack contract digest | print | lock | check | prune`. See [how the contract digests and the compatible-contract lock work](https://github.com/cratestack/cratestack/blob/main/docs/contract-lock.md).
 
 ## Build Integration
 
