@@ -29,7 +29,7 @@ impl DateTime {
 
     /// The same instant as a [`jiff::Timestamp`], or `None` within about
     /// 26 hours of [`DateTime::MIN`] or [`DateTime::MAX`], where `Timestamp`'s
-    /// range stops (see the [module documentation](self)).
+    /// range stops (see [`DateTime`]'s range).
     #[must_use]
     pub fn to_timestamp(self) -> Option<jiff::Timestamp> {
         jiff::tz::Offset::UTC.to_timestamp(self.0).ok()
