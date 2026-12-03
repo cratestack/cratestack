@@ -92,6 +92,8 @@ fn parsing_accepts_what_chrono_accepted() {
         "2026-01-02T03:04:05.120+00:00",
         "2026-01-02T05:04:05.120+02:00",
         "2026-01-01T22:04:05.120-05:00",
+        "2026-01-02T03:04:05.120000000999Z",
+        "2026-01-02T03:04:05.12-00:00",
     ] {
         assert_eq!(DateTime::parse_rfc3339(text).unwrap(), expected, "{text}");
     }
@@ -167,21 +169,6 @@ fn operators_add_subtract_and_saturate() {
     moving += Duration::from_secs(1);
     moving -= SignedDuration::from_secs(2);
     assert_eq!(moving, at(99, 0));
-}
-
-#[test]
-fn order_default_and_jiff_conversions() {
-    assert!(at(1, 0) < at(1, 1));
-    assert_eq!(DateTime::default(), DateTime::UNIX_EPOCH);
-    let timestamp = jiff::Timestamp::try_from(at(5, 0)).unwrap();
-    assert_eq!(DateTime::from(timestamp), at(5, 0));
-    assert_eq!(
-        DateTime::from_jiff(timestamp).to_timestamp(),
-        Some(timestamp)
-    );
-    let civil = at(5, 0).to_civil_utc();
-    assert_eq!(civil.to_string(), "1970-01-01T00:00:05");
-    assert_eq!(DateTime::from_civil_utc(civil), at(5, 0));
 }
 
 #[test]

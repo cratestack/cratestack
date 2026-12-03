@@ -118,6 +118,27 @@ fn a_jiff_timestamp_stops_short_of_both_ends() {
 }
 
 #[test]
+fn order_default_and_jiff_conversions() {
+    assert!(DateTime::from_unix(1, 0).unwrap() < DateTime::from_unix(1, 1).unwrap());
+    assert_eq!(DateTime::default(), DateTime::UNIX_EPOCH);
+    let timestamp = jiff::Timestamp::try_from(DateTime::from_unix(5, 0).unwrap()).unwrap();
+    assert_eq!(
+        DateTime::from(timestamp),
+        DateTime::from_unix(5, 0).unwrap()
+    );
+    assert_eq!(
+        DateTime::from_jiff(timestamp).to_timestamp(),
+        Some(timestamp)
+    );
+    let civil = DateTime::from_unix(5, 0).unwrap().to_civil_utc();
+    assert_eq!(civil.to_string(), "1970-01-01T00:00:05");
+    assert_eq!(
+        DateTime::from_civil_utc(civil),
+        DateTime::from_unix(5, 0).unwrap()
+    );
+}
+
+#[test]
 fn system_time_reaches_the_end_of_time() {
     use std::time::{Duration, SystemTime};
     let end = DateTime::parse_rfc3339(END_OF_TIME).unwrap();
