@@ -1,0 +1,34 @@
+name: Docs
+
+# The docs size check (.ci/docs-check.sh, `just verify-docs`): no Markdown page over
+# 2,400 words, and the agent guides within their word budget. ci.yml skips docs-only
+# changes, so this check has its own workflow.
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "**.md"
+      - ".ci/docs-check.sh"
+      - ".ci/context-budget.mjs"
+      - ".github/workflows/docs.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "**.md"
+      - ".ci/docs-check.sh"
+      - ".ci/context-budget.mjs"
+      - ".github/workflows/docs.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  docs-size:
+    timeout-minutes: 10
+    name: docs size (pages and agent guides)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pages within 2,400 words, agent guides within budget
+        run: ./.ci/docs-check.sh
