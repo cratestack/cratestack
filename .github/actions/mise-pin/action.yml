@@ -1,0 +1,34 @@
+name: Read a mise.toml pin
+description: >-
+  Outputs the version `mise.toml` pins for one tool, so a setup action installs
+  the same version contributors get from `mise install`. Needs a checkout.
+
+inputs:
+  tool:
+    description: The key under `[tools]` in mise.toml, e.g. `flutter` or `dart`.
+    required: true
+outputs:
+  version:
+    description: The pinned version.
+    value: ${{ steps.read.outputs.version }}
+
+runs:
+  using: composite
+  steps:
+    - id: read
+      shell: bash
+      env:
+        TOOL: ${{ inputs.tool }}
+      run: |
+        set -euo pipefail
+        # A plain `key = "version"` line; quoted keys (`"github:…"`) too.
+        version=$(awk -v tool="$TOOL" -F'=' '
+          { key = $1; gsub(/[[:space:]"]/, "", key) }
+          key == tool { v = $2; gsub(/[[:space:]"]/, "", v); sub(/#.*/, "", v); print v; exit }
+        ' mise.toml)
+        if [ -z "${version:-}" ]; then
+          echo "::error::mise.toml pins no version for ${TOOL}." >&2
+          exit 1
+        fi
+        echo "version=${version}" >> "$GITHUB_OUTPUT"
+        echo "${TOOL} ${version} (from mise.toml)"

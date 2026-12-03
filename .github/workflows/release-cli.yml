@@ -1470,7 +1470,13 @@ jobs:
       # OIDC token, and v0.8.2 failed because 9 minutes of other work ran in
       # between and pub.dev rejected the expired credential. Nothing slow
       # belongs between these two steps.
+      - id: dart-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: dart
       - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ steps.dart-pin.outputs.version }}
       # THE IRREVERSIBLE ONE. pub.dev versions are permanent — they cannot
       # be replaced or removed. Guarded on `push` so a rehearsal
       # (cratestack#652) can never reach it. Everything ABOVE this step —
@@ -1542,7 +1548,13 @@ jobs:
             exit 1
           fi
           echo "✓ OIDC token endpoint present"
+      - id: dart-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: dart
       - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ steps.dart-pin.outputs.version }}
       # THE IRREVERSIBLE ONE. pub.dev versions are permanent — they cannot
       # be replaced or removed. Guarded on `push` so a rehearsal
       # (cratestack#652) can never reach it. Everything ABOVE this step —
@@ -1684,8 +1696,13 @@ jobs:
       # REQUIRED — see ci.yml's `cbor-glue` job for the failure this
       # prevents: frb codegen is a Rust binary but shells out to `dart`,
       # and dies with "Dart/Flutter toolchain not available" without it.
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
           cache: true
       - name: Install flutter_rust_bridge_codegen (pinned =2.13.0)
@@ -2006,8 +2023,13 @@ jobs:
       # thing — setup-dart first, then a Flutter install, then publish — so
       # this ordering is the upstream-blessed combination rather than a
       # local guess.
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
       - name: Install flutter_rust_bridge_codegen (pinned =2.13.0)
         run: cargo install --locked flutter_rust_bridge_codegen --version 2.13.0
@@ -2386,7 +2408,13 @@ jobs:
       # before `dart pub publish` for this reason; there is nothing slow
       # between them. Keep it adjacent — moving it back up with the other
       # `uses:` steps reintroduces the expiry window.
+      - id: dart-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: dart
       - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ steps.dart-pin.outputs.version }}
       # THE IRREVERSIBLE ONE. pub.dev versions are permanent — they cannot
       # be replaced or removed. Guarded on `push` so a rehearsal
       # (cratestack#652) can never reach it. Everything ABOVE this step —

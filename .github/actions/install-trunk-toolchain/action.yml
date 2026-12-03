@@ -1,7 +1,8 @@
 name: Install trunk toolchain
 description: >-
-  Installs `just`, `trunk`, and a wasm-bindgen-cli pinned to the exact version
-  cratestack-studio-ui's lockfile requires, so Trunk never downloads it mid-build.
+  Installs `just`, `trunk` at the version `mise.toml` pins, and a wasm-bindgen-cli
+  pinned to the exact version cratestack-studio-ui's lockfile requires, so Trunk
+  never downloads it mid-build.
 
 # WHY THIS EXISTS
 #
@@ -39,6 +40,20 @@ description: >-
 runs:
   using: composite
   steps:
+    - name: Read trunk's version from mise.toml
+      id: trunk
+      shell: bash
+      run: |
+        set -euo pipefail
+        # The pin contributors install with `mise install`; CI uses the same one.
+        version=$(sed -n 's|^"github:trunk-rs/trunk"[[:space:]]*=[[:space:]]*"\([^"]*\)".*|\1|p' mise.toml)
+        if [ -z "${version:-}" ]; then
+          echo "::error::could not read the github:trunk-rs/trunk pin from mise.toml." >&2
+          exit 1
+        fi
+        echo "version=${version}" >> "$GITHUB_OUTPUT"
+        echo "pinning trunk@${version} (from mise.toml)"
+
     - name: Resolve wasm-bindgen version from cratestack-studio-ui's lockfile
       id: wb
       shell: bash
@@ -60,7 +75,7 @@ runs:
 
     - uses: taiki-e/install-action@v2
       with:
-        tool: just,trunk,wasm-bindgen-cli@${{ steps.wb.outputs.version }}
+        tool: just,trunk@${{ steps.trunk.outputs.version }},wasm-bindgen-cli@${{ steps.wb.outputs.version }}
 
     - name: Assert Trunk will use the pinned binary
       shell: bash

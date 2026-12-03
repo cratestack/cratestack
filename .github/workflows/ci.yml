@@ -713,8 +713,13 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/pw/node_modules
         run: just test-ts-webtransport-browser
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
       - name: The generated Dart client over WebTransport in Chromium
         # Slice S6: the generated Dart WebTransport binding, compiled to
@@ -1210,6 +1215,18 @@ jobs:
       - name: Every packageManager pin matches the root's
         run: just verify-pnpm-pins
 
+  mise-pins:
+    timeout-minutes: 10
+    name: mise.toml pins agree with CI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - name: Every mise.toml pin matches the version CI installs
+        run: just verify-mise-pins
+
   # Changelog verification (issue #479). Detects unedited changelog seeds
   # that would silently degrade the changelog from prose to a commit list
   # (worse than an honest gap, because it looks maintained but isn't), AND
@@ -1409,8 +1426,13 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: just
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
           cache: true
       - name: Generate + flutter analyze/test (default + riverpod + fespalier presets, REST + RPC, native cbor, device auth)
@@ -1437,9 +1459,13 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: just
+      - id: dart-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: dart
       - uses: dart-lang/setup-dart@v1
         with:
-          sdk: stable
+          sdk: ${{ steps.dart-pin.outputs.version }}
       - name: dart analyze --fatal-infos + dart test
         run: just verify-dart-packages
 
@@ -1484,7 +1510,13 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: just
+      - id: dart-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: dart
       - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: ${{ steps.dart-pin.outputs.version }}
       - name: Install flutter_rust_bridge_codegen (pinned =2.13.0)
         run: cargo install --locked flutter_rust_bridge_codegen --version 2.13.0
       - name: Regenerate glue, compile, and round-trip from Dart
@@ -1541,8 +1573,13 @@ jobs:
       # genuinely standalone Dart SDK — which is exactly what setup-dart
       # installs — reproduces it. Matches the `cratestack-cbor-example` job
       # below, which already uses flutter-action for the same reason.
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
       - name: Install flutter_rust_bridge_codegen (pinned =2.13.0)
         run: cargo install --locked flutter_rust_bridge_codegen --version 2.13.0
@@ -1612,8 +1649,13 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: just,wasm-pack
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
           cache: true
       - name: Install flutter_rust_bridge_codegen (pinned =2.13.0)
@@ -1705,8 +1747,13 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: just,wasm-pack
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
           cache: true
       - name: Install flutter_rust_bridge_codegen (pinned =2.13.0)
@@ -1865,8 +1912,13 @@ jobs:
       # "Error: Dart/Flutter toolchain not available … dart: not found".
       # Every other cbor job happens to have Flutter for its own reasons;
       # this one needs it solely for codegen.
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
           cache: true
       - name: Install flutter_rust_bridge_codegen (pinned =2.13.0)
@@ -1988,8 +2040,13 @@ jobs:
       # cratestack-cbor-package's comment): cratestack_cbor's
       # `flutter.plugin.platforms` pubspec key requires the real Flutter
       # SDK to resolve at all, not a standalone Dart SDK.
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
           cache: true
       # NO `cargo install flutter_rust_bridge_codegen` here, and no
@@ -2140,8 +2197,13 @@ jobs:
       # cratestack-cbor-package's comment): cratestack_cbor's
       # `flutter.plugin.platforms` pubspec key requires the real Flutter
       # SDK to resolve at all, not a standalone Dart SDK.
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
           cache: true
       # frb codegen DOES work on macOS (unlike Windows), but this job takes
@@ -2269,8 +2331,13 @@ jobs:
       # cratestack-cbor-package's comment): cratestack_cbor's
       # `flutter.plugin.platforms` pubspec key requires the real Flutter
       # SDK to resolve at all, not a standalone Dart SDK.
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
           cache: true
       # frb codegen DOES work on macOS (unlike Windows), but this job takes
@@ -2396,8 +2463,13 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: just
+      - id: flutter-pin
+        uses: ./.github/actions/mise-pin
+        with:
+          tool: flutter
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: ${{ steps.flutter-pin.outputs.version }}
           channel: stable
           cache: true
       - name: Assert the committed example clients match the real generator
