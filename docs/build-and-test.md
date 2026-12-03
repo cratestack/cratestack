@@ -21,8 +21,8 @@ FIPS provider ([#334](https://github.com/cratestack/cratestack/issues/334)).
 
 ## Tools
 
-`mise.toml` pins the tools CI uses: the Rust toolchain, Node, Python, Trunk, wasm-bindgen and
-cargo-zigbuild. Run `mise install` once, then `mise exec -- <command>` (or activate mise in your
+`mise.toml` pins the tools CI uses: the Rust toolchain, Node, Python, Flutter, Dart, Trunk,
+wasm-bindgen and cargo-zigbuild. Run `mise install` once, then `mise exec -- <command>` (or activate mise in your
 shell). For example, the studio UI that `cratestack-studio`'s `api_smoke` tests serve:
 
 ```bash
@@ -30,7 +30,7 @@ cd crates/cratestack-studio-ui && mise exec -- trunk build --locked
 ```
 
 The `mise-pins` CI job (`just verify-mise-pins`) fails when a pin differs from what CI installs.
-The Trunk install in CI reads its version from `mise.toml`.
+CI's Trunk, Flutter and Dart installs read their versions from `mise.toml`.
 
 ## Commands
 

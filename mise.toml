@@ -4,7 +4,8 @@
 # in CI reads `trunk` from this file, so the two cannot drift.
 #
 # Tools CI installs at "latest" (just, wasm-pack, cargo-deny) are not pinned
-# here: a pin would drift from CI the day a new release ships.
+# here: a pin would drift from CI the day a new release ships. Flutter and Dart
+# are pinned here and CI reads them (`.github/actions/mise-pin`).
 
 [tools]
 # The channel in rust-toolchain.toml; rustup reads that file, mise matches it.
@@ -19,5 +20,11 @@ python = "3.12"
 # Trunk matches wasm-bindgen by exact version: the `wasm-bindgen` entry of
 # crates/cratestack-studio-ui/Cargo.lock.
 "github:wasm-bindgen/wasm-bindgen" = "0.2.125"
+# The Flutter SDK (cratestack_cbor, the generated Flutter clients and their
+# examples). Every `subosito/flutter-action` step installs this version.
+flutter = "3.50.1"
+# The standalone Dart SDK (dart-packages, pub.dev publishing). Every
+# `dart-lang/setup-dart` step installs this version.
+dart = "3.14.2"
 # Cross-builds the CLI's npm binaries (release-cli.yml).
 "github:rust-cross/cargo-zigbuild" = "0.23.4"

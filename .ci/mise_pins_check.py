@@ -10,7 +10,10 @@ must equal what CI installs, read from where CI reads it:
   `crates/cratestack-studio-ui/Cargo.lock` (Trunk matches it exactly);
 - `github:rust-cross/cargo-zigbuild`: every `cargo-zigbuild@X` in the workflows;
 - `github:trunk-rs/trunk`: the install-trunk-toolchain action must read it from
-  `mise.toml`, so CI installs this pin by construction.
+  `mise.toml`, so CI installs this pin by construction;
+- `flutter` and `dart`: every `subosito/flutter-action` step must take
+  `flutter-version` and every `dart-lang/setup-dart` step `sdk` from the
+  `mise-pin` step before it, so CI installs these pins by construction.
 
 Every tool above must be pinned, and every pin must be one of them: a new pin
 needs a rule here, or it could drift unseen. A source that yields no version
@@ -25,6 +28,36 @@ import tomllib
 
 TRUNK = "github:trunk-rs/trunk"
 TRUNK_ACTION = ".github/actions/install-trunk-toolchain/action.yml"
+
+# A setup action, the input that must carry the pin, and the pin's tool.
+READ_FROM_MISE = (
+    ("subosito/flutter-action", "flutter-version", "flutter"),
+    ("dart-lang/setup-dart", "sdk", "dart"),
+)
+
+
+def setup_steps_off_the_pin():
+    """Every use of a READ_FROM_MISE action whose `with:` block does not take
+    its version from the `mise-pin` step, as `path:line action`."""
+    bad = []
+    for path in sorted(glob.glob(".github/workflows/*.yml")):
+        with open(path, encoding="utf-8") as f:
+            lines = f.read().split("\n")
+        for number, line in enumerate(lines):
+            for action, key, tool in READ_FROM_MISE:
+                if not re.match(rf"\s*(- )?uses: {re.escape(action)}@", line):
+                    continue
+                # The step's own lines: deeper than the `uses:` key itself.
+                indent = len(line) - len(line.lstrip(" -"))
+                block = []
+                for following in lines[number + 1 :]:
+                    if following.strip() and len(following) - len(following.lstrip()) < indent:
+                        break
+                    block.append(following.strip())
+                want = f"{key}: ${{{{ steps.{tool}-pin.outputs.version }}}}"
+                if want not in block:
+                    bad.append(f"{path}:{number + 1} {action}")
+    return bad
 
 
 def workflow_values(pattern):
@@ -78,8 +111,15 @@ def main():
         if "mise.toml" not in f.read():
             errors.append(f"{TRUNK_ACTION} no longer reads trunk's version from mise.toml")
 
+    for _, _, tool in READ_FROM_MISE:
+        if tool not in pins:
+            errors.append(f"{tool}: mise.toml has no pin; CI's setup steps read it")
+    for where in setup_steps_off_the_pin():
+        errors.append(f"{where}: does not install the mise.toml pin (use the mise-pin step)")
+
+    read_from_mise = {TRUNK} | {tool for _, _, tool in READ_FROM_MISE}
     for tool in pins:
-        if tool not in expected and tool != TRUNK:
+        if tool not in expected and tool not in read_from_mise:
             errors.append(f"{tool}: pinned in mise.toml but no rule compares it with CI")
 
     for error in errors:
