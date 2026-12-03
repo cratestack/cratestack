@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.22.0 (2026-12-03)
+
+- No functional changes. Version kept in lockstep with the CrateStack
+  workspace, which every published CrateStack artifact shares.
+
 ## 0.21.1 (2026-12-02)
 
 - No functional changes. Version kept in lockstep with the CrateStack
