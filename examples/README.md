@@ -92,3 +92,23 @@ cargo run -p microservice-pair-example
 | Consume a generated Dart/Flutter client with zero hand-written Riverpod providers | [`flutter-riverpod`](flutter-riverpod) |
 | Let an AI agent call your procedures and read your models over MCP, under the same policies | [`mcp-operator`](mcp-operator) |
 | Require a fresh, strong sign-in for one operation (step-up), and handle it in Rust, Dart and TypeScript clients | [`step-up-procedures`](step-up-procedures) |
+
+## Examples
+
+Thirty-odd runnable, end-to-end projects live in [`examples/`](examples) — full
+index in [`examples/README.md`](examples/README.md). A sample:
+
+| | Run |
+| --- | --- |
+| Smallest embedded program (in-memory DB) | `cargo run --example sqlite_quickstart -p cratestack-sqlite` |
+| Postgres server + Axum + procedures | `cargo run --example server_basic -p cratestack-pg` |
+| Note-taking CLI on file-backed SQLite | `cargo run -p embedded-cli-example -- --db /tmp/notes.db add "First"` |
+| Microservice: owns a DB *and* calls upstream | `cargo run -p microservice-pair-example` |
+| BFF / orchestrator fanning out to two services | `cargo run -p client-multi-service-example` |
+| Two services sharing types through `import` | `cargo run -p shared-types-import-example` |
+| Browser: wasm + OPFS + Vite | `examples/embedded-browser-vite` |
+| React 19 + Vite + Tailwind + DaisyUI | `examples/react-vite-daisyui` |
+| Next.js 16: wasm in the browser, napi on the server, typed HTTP client upstream | `examples/react-nextjs-daisyui` |
+| React Native: Expo + embedded SQLite | `examples/embedded-expo` |
+| Flutter + Riverpod, generated Dart client | `examples/flutter-riverpod` |
+| Tauri 2 desktop shell | `examples/tauri-web` |
