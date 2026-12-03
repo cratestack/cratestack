@@ -181,5 +181,5 @@ pub async fn claim(store: &dyn NonceStore, nonce: &str) -> Result<(), AuthError>
 /// Distinguishes this run's nonces from an earlier run's keys still alive
 /// (TTL 300 s) on a shared server.
 pub fn run_tag() -> String {
-    DateTime::now().to_jiff().as_nanosecond().to_string()
+    DateTime::now().unix_nanos().to_string()
 }

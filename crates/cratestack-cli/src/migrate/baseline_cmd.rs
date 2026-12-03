@@ -115,7 +115,7 @@ async fn run_baseline(
     let checksum = projections_checksum(&report.projections)
         .context("failed to checksum the introspected shape")?;
     let timestamp = cratestack_core::DateTime::now()
-        .to_jiff()
+        .to_civil_utc()
         .strftime("%Y%m%d%H%M%S")
         .to_string();
     let baseline = Migration {

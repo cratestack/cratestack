@@ -1,7 +1,8 @@
 //! `DateTime`, the schema's `DateTime` scalar: one instant on the UTC time line.
 //!
-//! It is a `Copy` newtype over [`jiff::Timestamp`]. It replaced
-//! `chrono::DateTime<chrono::Utc>`, which RUSTSEC-2026-0543 marks unmaintained.
+//! It is a `Copy` newtype over a [`jiff::civil::DateTime`] read in UTC. It
+//! replaced `chrono::DateTime<chrono::Utc>`, which RUSTSEC-2026-0543 marks
+//! unmaintained.
 //! Generated code names it `::cratestack::DateTime`, so a model field, a
 //! procedure argument and a `type` field all have this one type.
 //!
@@ -22,8 +23,19 @@
 //!
 //! # Range
 //!
-//! `jiff`'s range, years -9999 to 9999. Postgres `timestamptz` goes further;
-//! a stored value outside the range is a decode error, not a clamp.
+//! `-9999-01-01T00:00:00Z` to `9999-12-31T23:59:59.999999999Z`, both
+//! included: every UTC value with a 4-digit year, the only year form
+//! `chrono`'s RFC 3339 parser read. So `9999-12-31T23:59:59Z`, the usual
+//! "no end" stand-in, round-trips. The engine is a civil date-time, not a
+//! [`jiff::Timestamp`]: a `Timestamp` stops at `9999-12-30T22:00:00.999999999Z`
+//! so that any offset still lands in year 9999, which would refuse the last
+//! 26 hours of the range (and the first ones of year -9999).
+//!
+//! A text `chrono` read but this refuses: one whose UTC instant leaves the
+//! range, as `9999-12-31T23:30:00-01:00` (`+10000-01-01T00:30:00Z`). `chrono`
+//! held it but wrote it as `+10000-…`, which its own parser refused, so it
+//! never round-tripped. Postgres `timestamptz` goes further than the range; a
+//! stored value outside it is a decode error, not a clamp.
 //!
 //! # Arithmetic
 //!
@@ -31,7 +43,8 @@
 //! saturate at [`DateTime::MIN`] and [`DateTime::MAX`]; the `checked_*`
 //! methods return `None` instead. `a - b` is the [`jiff::SignedDuration`]
 //! between them. There is no `Deref`: reach `jiff`'s API through
-//! [`DateTime::to_jiff`] or `From`.
+//! [`DateTime::to_civil_utc`] (always) or [`DateTime::to_timestamp`] (all but
+//! the edge hours above).
 //!
 //! # Database support
 //!
@@ -56,6 +69,8 @@ mod sqlx_impl;
 mod tests;
 #[cfg(test)]
 mod tests_codecs;
+#[cfg(test)]
+mod tests_edges;
 #[cfg(all(test, feature = "rusqlite"))]
 mod tests_rusqlite;
 #[cfg(all(test, feature = "sqlx-postgres"))]
@@ -66,8 +81,11 @@ use core::str::FromStr;
 
 /// An instant in UTC, with nanosecond precision. See the
 /// [module documentation](self) for the wire form and the range.
-#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct DateTime(jiff::Timestamp);
+///
+/// The field is the UTC wall-clock reading; in UTC that order is time order,
+/// so the derived `Ord` and `Hash` are the instant's.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct DateTime(jiff::civil::DateTime);
 
 /// A text that is not an RFC 3339 date-time with an offset, or is out of range.
 #[derive(Debug, Clone)]
@@ -83,29 +101,44 @@ impl std::error::Error for ParseDateTimeError {}
 
 impl DateTime {
     /// 1970-01-01T00:00:00Z, also the [`Default`].
-    pub const UNIX_EPOCH: DateTime = DateTime(jiff::Timestamp::UNIX_EPOCH);
-    /// The earliest instant, in year -9999.
-    pub const MIN: DateTime = DateTime(jiff::Timestamp::MIN);
-    /// The latest instant, in year 9999.
-    pub const MAX: DateTime = DateTime(jiff::Timestamp::MAX);
+    pub const UNIX_EPOCH: DateTime = DateTime(jiff::civil::datetime(1970, 1, 1, 0, 0, 0, 0));
+    /// The earliest instant, `-9999-01-01T00:00:00Z`.
+    pub const MIN: DateTime = DateTime(jiff::civil::DateTime::MIN);
+    /// The latest instant, `9999-12-31T23:59:59.999999999Z`.
+    pub const MAX: DateTime = DateTime(jiff::civil::DateTime::MAX);
 
     /// The current time from the system clock (the browser clock on
     /// `wasm32-unknown-unknown`).
     #[must_use]
     pub fn now() -> Self {
-        Self(jiff::Timestamp::now())
+        Self::from_jiff(jiff::Timestamp::now())
     }
 
-    /// Wrap a [`jiff::Timestamp`].
+    /// The instant of a [`jiff::Timestamp`]; every one is in range.
     #[must_use]
-    pub const fn from_jiff(timestamp: jiff::Timestamp) -> Self {
-        Self(timestamp)
+    pub fn from_jiff(timestamp: jiff::Timestamp) -> Self {
+        Self(jiff::tz::Offset::UTC.to_datetime(timestamp))
     }
 
-    /// The underlying [`jiff::Timestamp`].
+    /// The instant whose UTC wall-clock reading is `civil`.
     #[must_use]
-    pub const fn to_jiff(self) -> jiff::Timestamp {
+    pub const fn from_civil_utc(civil: jiff::civil::DateTime) -> Self {
+        Self(civil)
+    }
+
+    /// The UTC wall-clock reading, for `jiff`'s calendar API (`strftime`,
+    /// `date()`, rounding). Exact for every value.
+    #[must_use]
+    pub const fn to_civil_utc(self) -> jiff::civil::DateTime {
         self.0
+    }
+
+    /// The same instant as a [`jiff::Timestamp`], or `None` within about
+    /// 26 hours of [`DateTime::MIN`] or [`DateTime::MAX`], where `Timestamp`'s
+    /// range stops (see the [module documentation](self)).
+    #[must_use]
+    pub fn to_timestamp(self) -> Option<jiff::Timestamp> {
+        jiff::tz::Offset::UTC.to_timestamp(self.0).ok()
     }
 
     /// Parse RFC 3339 with an offset; the same rule as [`FromStr`].
@@ -165,14 +198,37 @@ impl FromStr for DateTime {
     }
 }
 
-impl From<jiff::Timestamp> for DateTime {
-    fn from(timestamp: jiff::Timestamp) -> Self {
-        Self(timestamp)
+/// 1970-01-01T00:00:00Z, as `chrono`'s `Default` was.
+impl Default for DateTime {
+    fn default() -> Self {
+        Self::UNIX_EPOCH
     }
 }
 
-impl From<DateTime> for jiff::Timestamp {
-    fn from(value: DateTime) -> Self {
-        value.0
+impl From<jiff::Timestamp> for DateTime {
+    fn from(timestamp: jiff::Timestamp) -> Self {
+        Self::from_jiff(timestamp)
     }
 }
+
+/// A value within about 26 hours of [`DateTime::MIN`] or [`DateTime::MAX`] has
+/// no `jiff::Timestamp`; see [`DateTime::to_timestamp`].
+impl TryFrom<DateTime> for jiff::Timestamp {
+    type Error = OutOfTimestampRange;
+
+    fn try_from(value: DateTime) -> Result<Self, Self::Error> {
+        value.to_timestamp().ok_or(OutOfTimestampRange(value))
+    }
+}
+
+/// A [`DateTime`] that a [`jiff::Timestamp`] cannot hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OutOfTimestampRange(pub DateTime);
+
+impl fmt::Display for OutOfTimestampRange {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{} is outside jiff::Timestamp's range", self.0)
+    }
+}
+
+impl std::error::Error for OutOfTimestampRange {}

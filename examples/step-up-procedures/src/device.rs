@@ -63,7 +63,7 @@ impl Device {
 
     fn nonce(&self) -> String {
         let count = self.nonces.fetch_add(1, Ordering::Relaxed);
-        let start = DateTime::now().to_jiff().as_nanosecond();
+        let start = DateTime::now().unix_nanos();
         format!("{start:x}-{count}")
     }
 

@@ -22,10 +22,9 @@ pub(super) enum Fraction {
 
 pub(super) fn write_rfc3339<W: Write>(
     out: &mut W,
-    timestamp: jiff::Timestamp,
+    civil: jiff::civil::DateTime,
     fraction: Fraction,
 ) -> fmt::Result {
-    let civil = jiff::tz::Offset::UTC.to_datetime(timestamp);
     let year = civil.year();
     if (0..=9999).contains(&year) {
         write!(out, "{year:04}")?;

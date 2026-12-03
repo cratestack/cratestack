@@ -110,9 +110,10 @@ pub use client_contract::{
 };
 pub use credential::Credential;
 pub use cursor::{MAX_CURSOR_LEN, cursor_scalar, decode_cursor, encode_cursor};
-pub use datetime::{DateTime, ParseDateTimeError};
+pub use datetime::{DateTime, OutOfTimestampRange, ParseDateTimeError};
 // `DateTime`'s engine, so a consumer names `jiff::SignedDuration` or
-// `jiff::Timestamp` at the version `DateTime` converts to and from.
+// `jiff::Timestamp` or `jiff::civil::DateTime` at the version `DateTime`
+// converts to and from.
 #[cfg(feature = "decimal-bigdecimal")]
 pub use decimal::BigDecimal;
 #[cfg(all(feature = "decimal-rust-decimal", not(feature = "decimal-bigdecimal")))]

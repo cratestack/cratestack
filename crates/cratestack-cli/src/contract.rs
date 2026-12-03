@@ -146,7 +146,7 @@ fn dispatch(action: ContractAction) -> Result<()> {
         } => {
             let date = date.unwrap_or_else(|| {
                 cratestack_core::DateTime::now()
-                    .to_jiff()
+                    .to_civil_utc()
                     .strftime("%Y-%m-%d")
                     .to_string()
             });

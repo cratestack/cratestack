@@ -6,6 +6,8 @@
 
 use std::time::{Duration, SystemTime};
 
+use jiff::SignedDuration;
+
 use super::DateTime;
 
 const NANOS_PER_SECOND: i128 = 1_000_000_000;
@@ -18,26 +20,27 @@ impl DateTime {
         if i128::from(nanos) >= NANOS_PER_SECOND {
             return None;
         }
-        let total = i128::from(seconds) * NANOS_PER_SECOND + i128::from(nanos);
-        jiff::Timestamp::from_nanosecond(total).ok().map(Self)
+        // `nanos` is under 10^9, so it fits an i32 and never carries.
+        let nanos = i32::try_from(nanos).ok()?;
+        Self::after_epoch(SignedDuration::new(seconds, nanos))
     }
 
     /// Whole seconds since the Unix epoch; `None` out of range.
     #[must_use]
     pub fn from_unix_seconds(seconds: i64) -> Option<Self> {
-        jiff::Timestamp::from_second(seconds).ok().map(Self)
+        Self::after_epoch(SignedDuration::from_secs(seconds))
     }
 
     /// Milliseconds since the Unix epoch; `None` out of range.
     #[must_use]
     pub fn from_unix_millis(millis: i64) -> Option<Self> {
-        jiff::Timestamp::from_millisecond(millis).ok().map(Self)
+        Self::after_epoch(SignedDuration::from_millis(millis))
     }
 
     /// Microseconds since the Unix epoch; `None` out of range.
     #[must_use]
     pub fn from_unix_micros(micros: i64) -> Option<Self> {
-        jiff::Timestamp::from_microsecond(micros).ok().map(Self)
+        Self::after_epoch(SignedDuration::from_micros(micros))
     }
 
     /// Seconds since the Unix epoch, rounded toward the past (before 1970 too),
@@ -64,13 +67,24 @@ impl DateTime {
     /// The nanoseconds past [`DateTime::unix_seconds`], always `0..1_000_000_000`.
     #[must_use]
     pub fn subsec_nanos(self) -> u32 {
-        let nanos = self.0.as_nanosecond().rem_euclid(NANOS_PER_SECOND);
+        let nanos = self.unix_nanos().rem_euclid(NANOS_PER_SECOND);
         u32::try_from(nanos).unwrap_or_default()
     }
 
+    /// Nanoseconds since the Unix epoch, negative before 1970. Exact for every
+    /// value: the range is about ±3.2e20 ns.
+    #[must_use]
+    pub fn unix_nanos(self) -> i128 {
+        self.0.duration_since(Self::UNIX_EPOCH.0).as_nanos()
+    }
+
+    fn after_epoch(duration: SignedDuration) -> Option<Self> {
+        Self::UNIX_EPOCH.0.checked_add(duration).ok().map(Self)
+    }
+
     fn floor_div(self, divisor: i128) -> i64 {
-        // jiff's range is about ±3.2e20 ns, so every quotient fits an i64.
-        i64::try_from(self.0.as_nanosecond().div_euclid(divisor)).unwrap_or_default()
+        // The range is about ±3.2e20 ns, so every quotient fits an i64.
+        i64::try_from(self.unix_nanos().div_euclid(divisor)).unwrap_or_default()
     }
 }
 
@@ -79,13 +93,11 @@ impl DateTime {
 impl From<SystemTime> for DateTime {
     fn from(time: SystemTime) -> Self {
         let converted = match time.duration_since(SystemTime::UNIX_EPOCH) {
-            Ok(after) => DateTime::UNIX_EPOCH.to_jiff().checked_add(after),
-            Err(before) => DateTime::UNIX_EPOCH
-                .to_jiff()
-                .checked_sub(before.duration()),
+            Ok(after) => DateTime::UNIX_EPOCH.0.checked_add(after),
+            Err(before) => DateTime::UNIX_EPOCH.0.checked_sub(before.duration()),
         };
         match (converted, time >= SystemTime::UNIX_EPOCH) {
-            (Ok(timestamp), _) => DateTime(timestamp),
+            (Ok(civil), _) => DateTime(civil),
             (Err(_), true) => DateTime::MAX,
             (Err(_), false) => DateTime::MIN,
         }
@@ -97,7 +109,7 @@ impl From<SystemTime> for DateTime {
 /// hold becomes the Unix epoch rather than a panic.
 impl From<DateTime> for SystemTime {
     fn from(value: DateTime) -> Self {
-        let nanos = value.0.as_nanosecond();
+        let nanos = value.unix_nanos();
         let whole = NANOS_PER_SECOND.unsigned_abs();
         let magnitude = Duration::new(
             u64::try_from(nanos.unsigned_abs() / whole).unwrap_or(u64::MAX),

@@ -27,7 +27,7 @@ pub(crate) fn handle_diff(
 
     let slug = sanitize_slug(&name);
     let timestamp = cratestack_core::DateTime::now()
-        .to_jiff()
+        .to_civil_utc()
         .strftime("%Y%m%d%H%M%S")
         .to_string();
     let directory_name = format!("{timestamp}_{slug}");
