@@ -5,6 +5,12 @@ The instructions for every agent are in [AGENTS.md](AGENTS.md), imported here:
 
 @AGENTS.md
 
+Code comments cite sections this file held until 2026-12-03. "Commands", "Critical test gotcha" and
+the Linux prerequisite are in [docs/build-and-test.md](docs/build-and-test.md). "Architecture" is in
+[docs/facades.md](docs/facades.md), [docs/decimal-backends.md](docs/decimal-backends.md) and
+[arc42 section 5](docs/architecture/05-building-block-view.md). "Conventions", including the
+200-LoC ceiling, is in [docs/conventions.md](docs/conventions.md).
+
 <!-- BEGIN: AI Governance stanza (managed by ADORSYS-GIS/ai-governance) -->
 ## AI Governance
 
