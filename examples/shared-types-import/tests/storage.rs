@@ -56,7 +56,7 @@ fn billing_stores_the_imported_enum_and_mixin_in_its_own_table() {
     // Both mixin fields came from `shared/common.cstack`; `createdAt` was
     // filled by its `@default(now())`.
     assert_eq!(found.orderId, 42);
-    assert!(found.createdAt <= cratestack::chrono::Utc::now());
+    assert!(found.createdAt <= cratestack::DateTime::now());
 
     // Stored by name, in billing's own table.
     let sql = format!(

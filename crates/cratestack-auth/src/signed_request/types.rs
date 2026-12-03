@@ -1,6 +1,6 @@
 //! Plain data types carried across the sign/verify boundary.
 
-use chrono::{DateTime, Utc};
+use cratestack_core::DateTime;
 use ed25519_dalek::SigningKey;
 use http::Method;
 
@@ -18,7 +18,7 @@ pub struct SignRequestParams<'a> {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SignedRequestPrincipal {
     pub key_id: String,
-    pub timestamp: DateTime<Utc>,
+    pub timestamp: DateTime,
     pub nonce: String,
     pub id_jwt: Option<String>,
     pub alg: Option<String>,

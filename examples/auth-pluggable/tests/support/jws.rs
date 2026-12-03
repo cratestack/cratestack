@@ -31,5 +31,5 @@ pub fn compact(header: &Value, claims: &Value, sign: impl Fn(&[u8]) -> String) -
 
 /// Seconds since the epoch.
 pub fn now() -> i64 {
-    chrono::Utc::now().timestamp()
+    cratestack::DateTime::now().unix_seconds()
 }

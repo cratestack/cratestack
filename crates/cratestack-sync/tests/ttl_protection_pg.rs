@@ -8,7 +8,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use async_trait::async_trait;
 use axum::body::{Body, to_bytes};
 use axum::http::{Request, StatusCode};
-use chrono::{TimeDelta, Utc};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 use cratestack_core::{
     CratestackContext, CratestackError, RateLimitConfig, RateLimitDecision, RateLimitStore,
 };
@@ -37,12 +38,12 @@ macro_rules! db_or_skip {
     }};
 }
 
-fn create(seq: u64, id: &str, age: TimeDelta) -> Mutation {
+fn create(seq: u64, id: &str, age: SignedDuration) -> Mutation {
     Mutation {
         seq,
         name: "todo.create".into(),
         args: json!({ "id": id, "title": "t" }),
-        created_at: Utc::now() - age,
+        created_at: DateTime::now() - age,
     }
 }
 
@@ -74,9 +75,9 @@ async fn mutation_ttl_rejects_stale_intent_and_post_dated_mutations() {
     let server = server(&pool, SyncPolicy::default()).await;
     let client_id = register(&server, "alice").await.unwrap();
     let mutations = vec![
-        create(1, "stale", TimeDelta::days(8)),
-        create(2, "future", TimeDelta::hours(-1)),
-        create(3, "fresh", TimeDelta::zero()),
+        create(1, "stale", SignedDuration::from_hours(8 * 24)),
+        create(2, "future", SignedDuration::from_hours(-1)),
+        create(3, "fresh", SignedDuration::ZERO),
     ];
     let response = server
         .push(
@@ -151,7 +152,7 @@ async fn client_ttl_evicts_idle_clients_and_their_acks() {
             &ctx("alice"),
             PushRequest {
                 client_id,
-                mutations: vec![create(1, "a", TimeDelta::zero())],
+                mutations: vec![create(1, "a", SignedDuration::ZERO)],
             },
         )
         .await
@@ -186,7 +187,7 @@ async fn a_client_id_is_useless_to_another_principal() {
             &ctx("bob"),
             PushRequest {
                 client_id: alices,
-                mutations: vec![create(1, "x", TimeDelta::zero())],
+                mutations: vec![create(1, "x", SignedDuration::ZERO)],
             },
         )
         .await
@@ -218,7 +219,7 @@ async fn registrations_and_pushes_are_bounded() {
         .expect("the cap is per principal");
 
     let many = (1..=3)
-        .map(|seq| create(seq, "x", TimeDelta::zero()))
+        .map(|seq| create(seq, "x", SignedDuration::ZERO))
         .collect();
     let error = server
         .push(
@@ -231,7 +232,7 @@ async fn registrations_and_pushes_are_bounded() {
         .await
         .unwrap_err();
     assert_eq!(error.code, SyncErrorCode::TooManyMutations);
-    let mut big = create(1, "x", TimeDelta::zero());
+    let mut big = create(1, "x", SignedDuration::ZERO);
     big.args = json!({ "id": "x", "title": "y".repeat(100) });
     let error = server
         .push(

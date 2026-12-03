@@ -1,15 +1,16 @@
 //! Per-field validation applied to an incoming signed-request header,
 //! independent of key resolution or signature verification itself.
 
-use chrono::{DateTime, Duration, Utc};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 
 use crate::{AuthError, SignatureHeader};
 
 pub(super) fn validate_timestamp(
-    timestamp: DateTime<Utc>,
-    max_skew: Duration,
+    timestamp: DateTime,
+    max_skew: SignedDuration,
 ) -> Result<(), AuthError> {
-    let skew = Utc::now().signed_duration_since(timestamp).abs();
+    let skew = (DateTime::now() - timestamp).abs();
     if skew > max_skew {
         return Err(AuthError::SignatureTimestampOutOfWindow);
     }

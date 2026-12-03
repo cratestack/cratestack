@@ -30,7 +30,6 @@ name = "embedded_flutter_native"
 crate-type = ["cdylib", "rlib", "staticlib"]
 
 [dependencies]
-chrono = { workspace = true }
 # The `cratestack` facade is needed because `include_embedded_schema!`
 # expands to `::cratestack::*` paths. On non-wasm hosts the facade
 # transitively pulls in `cratestack-sqlx` → `sqlx-postgres` → `whoami`,

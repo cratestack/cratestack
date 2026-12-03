@@ -75,7 +75,7 @@ pub(crate) fn push_bind_value(query: &mut sqlx::QueryBuilder<sqlx::Postgres>, va
             query.push_bind(Option::<uuid::Uuid>::None);
         }
         SqlValue::NullDateTime => {
-            query.push_bind(Option::<chrono::DateTime<chrono::Utc>>::None);
+            query.push_bind(Option::<cratestack_core::DateTime>::None);
         }
         SqlValue::NullJson => {
             query.push_bind(Option::<Json<Value>>::None);

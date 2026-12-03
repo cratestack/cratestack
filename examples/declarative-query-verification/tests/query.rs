@@ -101,7 +101,7 @@ fn operator(subject: &str) -> cratestack::CratestackContext {
     )])
 }
 
-fn cutoff() -> cratestack::chrono::DateTime<cratestack::chrono::Utc> {
+fn cutoff() -> cratestack::DateTime {
     "2026-03-01T00:00:00Z"
         .parse()
         .expect("cutoff should parse")

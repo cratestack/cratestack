@@ -64,7 +64,6 @@ sqlx-core = { workspace = true, optional = true }
 sqlx-postgres = { workspace = true, optional = true }
 
 [dev-dependencies]
-chrono.workspace = true
 cratestack-parser.workspace = true
 rusqlite.workspace = true
 tempfile = "3"

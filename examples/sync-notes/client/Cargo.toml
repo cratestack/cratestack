@@ -13,7 +13,6 @@ workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-chrono = { workspace = true }
 cratestack = { package = "cratestack-sqlite", path = "../../../crates/cratestack-sqlite" }
 cratestack-macros = { path = "../../../crates/cratestack-macros" }
 cratestack-rusqlite = { path = "../../../crates/cratestack-rusqlite" }

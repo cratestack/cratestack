@@ -9,7 +9,7 @@ pub fn render_delete<M, PK>(
     dialect: &dyn Dialect,
     descriptor: &ModelDescriptor<M, PK>,
     id: SqlValue,
-    now: chrono::DateTime<chrono::Utc>,
+    now: cratestack_core::DateTime,
 ) -> (String, Vec<SqlValue>) {
     if let Some(deleted_at) = descriptor.soft_delete_column {
         let mut sql = format!("UPDATE {} SET {deleted_at} = ", descriptor.table_name);

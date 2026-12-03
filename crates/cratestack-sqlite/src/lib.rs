@@ -25,7 +25,6 @@
 //! cratestack = { package = "cratestack-sqlite", version = "0.4" }
 //! ```
 
-pub use chrono;
 // Generated HTTP client runtime — so that hybrid consumers (e.g. a NAPI /
 // Tauri shell, or a browser app, that ships an embedded SQLite DB *and*
 // calls a remote backend over HTTP) can use `include_client_schema!`

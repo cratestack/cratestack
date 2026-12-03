@@ -5,7 +5,8 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use chrono::{Duration, SecondsFormat, Utc};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 use http::Method;
 
 use super::{example_key_id, example_signing_key};
@@ -23,7 +24,10 @@ fn builds_nonce_storage_keys() {
 
 #[test]
 fn replay_ttl_uses_remaining_window() {
-    let ttl = replay_ttl_seconds(Utc::now() - Duration::seconds(60), Duration::seconds(300));
+    let ttl = replay_ttl_seconds(
+        DateTime::now() - SignedDuration::from_secs(60),
+        SignedDuration::from_secs(300),
+    );
     assert!((239..=240).contains(&ttl));
 }
 
@@ -32,7 +36,7 @@ async fn supports_custom_nonce_store() {
     let signing_key = example_signing_key();
     let verifier = SignedRequestVerifier::new([(example_key_id(), signing_key.verifying_key())])
         .with_nonce_store(Arc::new(RejectingNonceStore));
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: &signing_key,
         method: &Method::GET,
@@ -77,7 +81,7 @@ async fn fails_closed_when_redis_nonce_store_is_unavailable() {
     let verifier = SignedRequestVerifier::new([(example_key_id(), signing_key.verifying_key())])
         .with_redis_nonce_store("redis://127.0.0.1:1/")
         .expect("redis url should parse");
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: &signing_key,
         method: &Method::GET,
@@ -109,8 +113,8 @@ impl NonceStore for RejectingNonceStore {
         &self,
         _key_id: &str,
         _nonce: &str,
-        _timestamp: chrono::DateTime<Utc>,
-        _replay_window: chrono::Duration,
+        _timestamp: DateTime,
+        _replay_window: SignedDuration,
     ) -> Result<(), AuthError> {
         Err(AuthError::NonceReused)
     }

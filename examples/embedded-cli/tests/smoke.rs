@@ -1,7 +1,7 @@
 //! Library-style smoke test that exercises the same schema + delegate calls
 //! the CLI uses, without spawning a subprocess. Drives `cargo test` from CI.
 
-use chrono::Utc;
+use cratestack::DateTime;
 use cratestack_macros::include_embedded_schema;
 use cratestack_rusqlite::ddl::create_table_sql;
 use cratestack_rusqlite::{ModelDelegate, RusqliteRuntime};
@@ -24,7 +24,7 @@ fn open() -> RusqliteRuntime {
 fn create_then_find() {
     let runtime = open();
     let notes = ModelDelegate::new(&runtime, &cratestack_schema::NOTE_MODEL);
-    let now = Utc::now();
+    let now = DateTime::now();
     let id = Uuid::new_v4();
     let created = notes
         .create(
@@ -55,7 +55,7 @@ fn create_then_find() {
 fn filter_pinned_and_open() {
     let runtime = open();
     let notes = ModelDelegate::new(&runtime, &cratestack_schema::NOTE_MODEL);
-    let now = Utc::now();
+    let now = DateTime::now();
 
     notes
         .create(cratestack_schema::CreateNoteInput {

@@ -33,7 +33,7 @@
 //!    `scalar_matrix_bridge_output_decodes_into_the_native_typed_struct`
 //!    instead proves the thing that actually matters: bytes this bridge
 //!    produces from a Dart-shaped JSON payload decode, field-for-field,
-//!    into the native Rust struct types (`DateTime<Utc>`, `Decimal`) a
+//!    into the native Rust struct types (`DateTime`, `Decimal`) a
 //!    generated Rust client/server would use for the same scalars.
 //!
 //! `Uuid` gets its own dedicated, narrower test:
@@ -64,7 +64,7 @@
 
 use std::str::FromStr;
 
-use chrono::{DateTime, Utc};
+use cratestack_core::DateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use uuid::Uuid;
@@ -96,7 +96,7 @@ struct ScalarMatrix {
     optional_absent: Option<String>,
     list: Vec<i64>,
     nested: NestedObject,
-    created_at: DateTime<Utc>,
+    created_at: DateTime,
     amount: Decimal,
 }
 
@@ -116,9 +116,7 @@ fn fixture() -> ScalarMatrix {
             key: "nested".to_owned(),
             value: 7,
         },
-        created_at: DateTime::parse_from_rfc3339("2026-08-13T00:00:00Z")
-            .unwrap()
-            .with_timezone(&Utc),
+        created_at: DateTime::parse_rfc3339("2026-08-13T00:00:00Z").unwrap(),
         amount: Decimal::from_str("1234.5600").unwrap(),
     }
 }
@@ -135,7 +133,7 @@ fn scalar_matrix_bridge_output_decodes_into_the_native_typed_struct() {
     let bytes = cbor::encode_json(json_text).expect("bridge encode");
 
     // The proof that matters: a native, schema-typed Rust struct
-    // (`DateTime<Utc>`, `Decimal` — not `serde_json::Value`) decodes
+    // (`DateTime`, `Decimal` — not `serde_json::Value`) decodes
     // these bytes correctly, field-for-field, independent of the map key
     // order the bridge happened to emit.
     let decoded: ScalarMatrix = CborCodec.decode(&bytes).expect("direct-codec decode");

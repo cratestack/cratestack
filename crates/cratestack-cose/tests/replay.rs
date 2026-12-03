@@ -89,7 +89,7 @@ async fn the_nonce_is_recorded_only_after_verification() {
     assert_eq!(key, format!("cose:{kid}:{CTI_16}"));
     // Kept for twice the skew (replica clock disagreement), plus a second.
     let iat = i64::try_from(now).expect("fits");
-    assert_eq!(expires_at.timestamp(), iat + 2 * 300 + 1);
+    assert_eq!(expires_at.unix_seconds(), iat + 2 * 300 + 1);
 }
 
 #[tokio::test]

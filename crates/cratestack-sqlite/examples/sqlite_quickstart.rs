@@ -46,7 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             title: "First note".to_string(),
             body: "Hello from a Rust-only frontend.".to_string(),
             pinned: true,
-            createdAt: chrono::Utc::now(),
+            createdAt: cratestack::DateTime::now(),
         })
         .run()?;
     println!("inserted note {} (pinned={})", created.id, created.pinned);

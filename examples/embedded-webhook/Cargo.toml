@@ -19,7 +19,6 @@ path = "src/lib.rs"
 [dependencies]
 anyhow = { workspace = true }
 axum = { workspace = true }
-chrono = { workspace = true }
 clap = { workspace = true }
 # NOTE(0.3.x): macro emits `::cratestack::*` paths, so embedded consumers
 # transitively pull in the facade.

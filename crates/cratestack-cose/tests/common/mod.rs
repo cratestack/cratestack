@@ -245,7 +245,7 @@ pub fn render(error: &CratestackError) -> String {
 /// `InMemoryNonceStore` expires entries against the wall clock, so a nonce
 /// recorded for a days-old `iat` is forgotten at once.
 pub fn now() -> u64 {
-    u64::try_from(chrono::Utc::now().timestamp()).expect("after 1970")
+    u64::try_from(cratestack_core::DateTime::now().unix_seconds()).expect("after 1970")
 }
 
 /// Seal the payment fixture as a request with `iat` and the fixed `cti`.

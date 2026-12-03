@@ -6,7 +6,6 @@
 
 use std::time::{Duration, Instant};
 
-use chrono::Utc;
 use cratestack_auth::{AuthError, nonce_store_from_redis_url};
 
 #[tokio::test]
@@ -25,8 +24,8 @@ async fn concurrent_claims_on_a_silent_endpoint_fail_in_about_one_connect_timeou
                 .claim(
                     "vk_1070",
                     &format!("silent-{i}"),
-                    Utc::now(),
-                    chrono::Duration::seconds(300),
+                    cratestack_core::DateTime::now(),
+                    cratestack_core::jiff::SignedDuration::from_secs(300),
                 )
                 .await;
             (result, began.elapsed())

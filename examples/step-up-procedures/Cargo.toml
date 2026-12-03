@@ -24,7 +24,6 @@ cratestack-auth = { workspace = true, features = ["axum"] }
 cratestack-client-rust = { path = "../../crates/cratestack-client-rust" }
 cratestack-codec-cbor = { path = "../../crates/cratestack-codec-cbor" }
 async-trait = { workspace = true }
-chrono = { workspace = true }
 ed25519-dalek = { workspace = true }
 serde = { workspace = true }
 tokio = { workspace = true, features = ["net"] }

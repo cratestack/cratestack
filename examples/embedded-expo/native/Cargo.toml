@@ -22,7 +22,6 @@ crate-type = ["cdylib", "rlib", "staticlib"]
 unsafe_code = "allow"
 
 [dependencies]
-chrono = { workspace = true }
 cratestack = { package = "cratestack-sqlite", path = "../../../crates/cratestack-sqlite" }
 cratestack-macros = { path = "../../../crates/cratestack-macros" }
 cratestack-rusqlite = { path = "../../../crates/cratestack-rusqlite" }

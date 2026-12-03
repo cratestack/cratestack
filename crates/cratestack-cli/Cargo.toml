@@ -75,7 +75,6 @@ decimal-bigdecimal = [
 
 [dependencies]
 anyhow.workspace = true
-chrono.workspace = true
 clap.workspace = true
 # `default-features = false` + explicit forward above (cratestack#495/#496):
 # see the `decimal-rust-decimal`/`decimal-bigdecimal` feature doc comment.

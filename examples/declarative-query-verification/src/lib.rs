@@ -43,7 +43,7 @@ pub async fn monthly_loyalty_fees(
     db: &schema::Cratestack,
     ctx: &CratestackContext,
     user_id: String,
-    cutoff: cratestack::chrono::DateTime<cratestack::chrono::Utc>,
+    cutoff: cratestack::DateTime,
 ) -> Result<schema::LoyaltyFeeSummary, CratestackError> {
     db.queries()
         .loyalty_fee_summary(

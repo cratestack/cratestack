@@ -389,10 +389,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
 dependencies = [
  "iana-time-zone",
- "js-sys",
  "num-traits",
  "serde",
- "wasm-bindgen",
  "windows-link",
 ]
 
@@ -499,7 +497,6 @@ version = "0.21.1"
 dependencies = [
  "async-trait",
  "bytes",
- "chrono",
  "cratestack-codec-cbor",
  "cratestack-codec-json",
  "cratestack-core",
@@ -547,10 +544,10 @@ dependencies = [
  "async-trait",
  "base64 0.23.1",
  "bytes",
- "chrono",
  "futures-core",
  "futures-util",
  "http",
+ "jiff 1.1.0",
  "minicbor",
  "rust_decimal",
  "serde",
@@ -624,7 +621,6 @@ name = "cratestack-pg"
 version = "0.21.1"
 dependencies = [
  "async-stream",
- "chrono",
  "cratestack-axum",
  "cratestack-client-rust",
  "cratestack-core",
@@ -656,7 +652,6 @@ dependencies = [
 name = "cratestack-sql"
 version = "0.21.1"
 dependencies = [
- "chrono",
  "cratestack-core",
  "cratestack-policy",
  "rust_decimal",
@@ -671,7 +666,6 @@ version = "0.21.1"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
- "chrono",
  "cratestack-core",
  "cratestack-policy",
  "cratestack-sql",
@@ -1655,10 +1649,12 @@ checksum = "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
 dependencies = [
  "jiff-core 1.1.0",
  "jiff-static 1.1.0",
+ "js-sys",
  "log",
  "portable-atomic",
  "portable-atomic-util",
  "serde_core",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -3007,7 +3003,6 @@ dependencies = [
  "base64 0.22.1",
  "bytes",
  "cfg-if",
- "chrono",
  "crc",
  "crossbeam-queue",
  "either",
@@ -3047,7 +3042,6 @@ dependencies = [
  "base64 0.22.1",
  "bitflags 2.13.1",
  "byteorder",
- "chrono",
  "crc",
  "dotenvy",
  "etcetera",

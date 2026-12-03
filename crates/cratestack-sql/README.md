@@ -28,7 +28,7 @@ pub enum SqlValue {
     String(String),
     Bytes(Vec<u8>),
     Uuid(uuid::Uuid),
-    DateTime(chrono::DateTime<chrono::Utc>),
+    DateTime(cratestack_core::DateTime),
     Json(cratestack_core::Value),
     Decimal(cratestack_core::Decimal),
     NullBool, NullInt, NullBigInt, NullFloat, NullString,

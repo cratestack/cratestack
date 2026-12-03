@@ -9,7 +9,6 @@ use axum::{
     http::StatusCode,
     response::Response,
 };
-use chrono::Utc;
 use serde::{Deserialize, Serialize};
 
 use crate::client::OutboxClient;
@@ -79,7 +78,7 @@ impl Default for GcRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GcResponse {
     pub deleted: u64,
-    pub cutoff: chrono::DateTime<Utc>,
+    pub cutoff: cratestack_core::DateTime,
 }
 
 /// Handler for the events-GC endpoint. Deletes events where `occurred_at <
@@ -106,7 +105,8 @@ pub async fn gc_handler(State(client): State<OutboxClient>, request: Request) ->
         }
     };
     let older_than = req.older_than_seconds.max(MIN_GC_RETENTION_SECONDS);
-    let cutoff = Utc::now() - chrono::Duration::seconds(older_than);
+    let cutoff = cratestack_core::DateTime::now()
+        - cratestack_core::jiff::SignedDuration::from_secs(older_than);
     match client.gc_older_than(cutoff).await {
         Ok(deleted) => respond(&headers, StatusCode::OK, &GcResponse { deleted, cutoff }),
         Err(err) => respond_error(

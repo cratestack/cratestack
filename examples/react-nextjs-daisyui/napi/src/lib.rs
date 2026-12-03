@@ -24,7 +24,7 @@ mod addon {
     use std::path::PathBuf;
     use std::sync::OnceLock;
 
-    use chrono::Utc;
+    use cratestack::DateTime;
     use cratestack_client_rust::{ClientConfig, CratestackClient};
     use cratestack_codec_cbor::CborCodec;
     use cratestack_rusqlite::ddl::create_table_sql;
@@ -151,12 +151,10 @@ mod addon {
         let model = ModelDelegate::new(runtime, &notes_schema::cratestack_schema::NOTE_MODEL);
         let uuid = Uuid::parse_str(&note.id)
             .map_err(|error| napi::Error::from_reason(format!("bad uuid: {error}")))?;
-        let incoming_updated = chrono::DateTime::parse_from_rfc3339(&note.updatedAt)
-            .map_err(|error| napi::Error::from_reason(format!("bad updatedAt: {error}")))?
-            .with_timezone(&Utc);
-        let created = chrono::DateTime::parse_from_rfc3339(&note.createdAt)
-            .map_err(|error| napi::Error::from_reason(format!("bad createdAt: {error}")))?
-            .with_timezone(&Utc);
+        let incoming_updated = DateTime::parse_rfc3339(&note.updatedAt)
+            .map_err(|error| napi::Error::from_reason(format!("bad updatedAt: {error}")))?;
+        let created = DateTime::parse_rfc3339(&note.createdAt)
+            .map_err(|error| napi::Error::from_reason(format!("bad createdAt: {error}")))?;
 
         let existing = model
             .find_many()
@@ -208,9 +206,8 @@ mod addon {
             None
         } else {
             Some(
-                chrono::DateTime::parse_from_rfc3339(&cursor)
-                    .map_err(|error| napi::Error::from_reason(format!("bad cursor: {error}")))?
-                    .with_timezone(&Utc),
+                DateTime::parse_rfc3339(&cursor)
+                    .map_err(|error| napi::Error::from_reason(format!("bad cursor: {error}")))?,
             )
         };
         let mut query = model

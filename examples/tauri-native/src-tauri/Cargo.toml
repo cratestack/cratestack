@@ -21,7 +21,6 @@ path = "src/main.rs"
 tauri-build = { version = "2.6", features = [] }
 
 [dependencies]
-chrono = { workspace = true }
 cratestack = { package = "cratestack-sqlite", path = "../../../crates/cratestack-sqlite" }
 cratestack-client-rust = { path = "../../../crates/cratestack-client-rust" }
 cratestack-codec-cbor = { path = "../../../crates/cratestack-codec-cbor" }

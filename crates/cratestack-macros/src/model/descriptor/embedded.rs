@@ -93,10 +93,10 @@ fn literal_value(
             quote! { ::cratestack::SqlValue::Uuid(::cratestack::uuid::Uuid::from_u128(#bits)) }
         }
         LiteralValue::DateTime(at) => {
-            let (seconds, nanos) = (at.timestamp(), at.timestamp_subsec_nanos());
+            let (seconds, nanos) = (at.unix_seconds(), at.subsec_nanos());
             quote! {
                 ::cratestack::SqlValue::DateTime(
-                    ::cratestack::chrono::DateTime::from_timestamp(#seconds, #nanos)
+                    ::cratestack::DateTime::from_unix(#seconds, #nanos)
                         .expect("a timestamp default `cratestack check` accepted"),
                 )
             }

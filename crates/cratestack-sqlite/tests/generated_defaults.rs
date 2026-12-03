@@ -2,8 +2,6 @@
 //! `@default(cuid())` and `@default(now())` on create. `create_table_sql`
 //! wrote no `DEFAULT` clauses before cratestack#1234, and a table it
 //! created then still has none, so the database cannot.
-
-use chrono::Utc;
 use cratestack::RusqliteRuntime;
 use cratestack::include_embedded_schema;
 use cratestack_core::BatchItemStatus;
@@ -45,10 +43,10 @@ fn create_fills_every_generated_column() {
     let runtime = setup();
     let tickets = ModelDelegate::<Ticket, Uuid>::new(&runtime, &TICKET_MODEL);
 
-    let before = Utc::now();
+    let before = cratestack::DateTime::now();
     let first = tickets.create(input("first")).run().expect("create");
     let second = tickets.create(input("second")).run().expect("create");
-    let after = Utc::now();
+    let after = cratestack::DateTime::now();
 
     for ticket in [&first, &second] {
         assert_generated(ticket);

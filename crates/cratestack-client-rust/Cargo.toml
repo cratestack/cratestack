@@ -97,7 +97,6 @@ decimal-bigdecimal = [
 [dependencies]
 async-trait.workspace = true
 bytes.workspace = true
-chrono.workspace = true
 # `default-features = false`: pairs with the plain (mandatory) forward in
 # `decimal-rust-decimal`/`decimal-bigdecimal` above.
 cratestack-codec-cbor = { workspace = true, default-features = false }

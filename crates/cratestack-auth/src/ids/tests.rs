@@ -10,6 +10,6 @@ fn issues_cuid_values() {
             .chars()
             .all(|value| value.is_ascii_lowercase() || value.is_ascii_digit())
     );
-    assert!(challenge_expiry() > chrono::Utc::now());
+    assert!(challenge_expiry() > cratestack_core::DateTime::now());
     assert!(ID_TOKEN_GRANT.contains("id-sd-jwt"));
 }

@@ -10,7 +10,7 @@
 //! fresh proof, such as a signature by the device's user-present key or a
 //! passkey assertion.
 
-use chrono::Utc;
+use cratestack::DateTime;
 use cratestack_auth::{
     AuthError, IdTokenClaimsParams, JwksDocument, default_id_token_claims, issue_id_token,
     issuer_jwk, jwks, verifying_key_jwk,
@@ -90,7 +90,7 @@ impl Issuer {
             main_address: None,
             disclosures: Vec::new(),
         });
-        claims.auth_time = Some(Utc::now().timestamp() - how.age_seconds);
+        claims.auth_time = Some(DateTime::now().unix_seconds() - how.age_seconds);
         claims.amr = how
             .methods
             .iter()

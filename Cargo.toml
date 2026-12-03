@@ -185,9 +185,10 @@ coset = "0.4.2"
 # libraries against enabling `wasm_js` (it breaks non-Web wasm and adds
 # `wasm-bindgen` to the lock), with one stated exception: a crate that
 # already depends unconditionally on `wasm-bindgen` or `js-sys` on "unknown"
-# wasm targets may. `cratestack-cose` does, through `chrono`'s default
-# `wasmbind` feature (`cargo tree -p cratestack-cose --target
-# wasm32-unknown-unknown -i js-sys` shows `js-sys` under `chrono`).
+# wasm targets may. `cratestack-cose` does, through `jiff`'s `js` feature,
+# which `cratestack-core` turns on for `wasm32-unknown-unknown` only
+# (`cargo tree -p cratestack-cose --target wasm32-unknown-unknown -i js-sys`
+# shows `js-sys` under `jiff`).
 getrandom = "0.4"
 # `cratestack-cose`'s explicit Ed25519 `S < L` check (independent of
 # `ed25519-dalek`'s `legacy_compatibility` feature), and its strictness
@@ -213,14 +214,15 @@ include_dir = "0.7"
 # present transitively via `hyper-util`, so this promotes an existing
 # dependency-tree member rather than introducing a new one.
 ipnet = "2"
+# The engine behind `cratestack_core::DateTime`, the schema's `DateTime`
+# scalar. It replaced `chrono` (RUSTSEC-2026-0543, unmaintained).
+# Only `Timestamp` is used, so no time-zone database: `std` and nothing else.
+# `cratestack-core` adds `js` for `wasm32-unknown-unknown`, where
+# `Timestamp::now()` needs the browser clock. 1.x is semver-stable, and the
+# same major `rmcp` (through `cratestack-mcp`) already puts in the graph.
+jiff = { version = "1.1", default-features = false, features = ["std"] }
 minicbor = "2.3.0"
 minicbor-serde = { version = "0.7.1", features = ["std"] }
-# `"0.4"`, not a bare `"0"` — same 0.x-minor-is-a-major reasoning as `axum`
-# above. chrono's types cross the wire (the `serde` feature here) and the
-# sqlx bind path (`sqlx-postgres`'s own `chrono` feature, pinned at
-# `=0.9.0`), so an unattended 0.5 would break serialization compatibility
-# and desynchronise from what sqlx compiles against.
-chrono = { version = "0.4", features = ["serde"] }
 clap = { version = "4", features = ["derive"] }
 cratestack-api = { path = "crates/cratestack-api", version = "=0.21.1" }
 # `default-features = false` (cratestack#495): real (non-dev) dependency of
@@ -501,7 +503,7 @@ serde = { version = "1.0.228", features = ["derive"] }
 # sqlx-postgres-direct shim `cratestack-sqlx` already uses).
 pgvector = { version = "0.4", default-features = false, features = ["sqlx"] }
 sqlx-core = { version = "=0.9.0", default-features = false, features = ["migrate", "any", "_rt-tokio", "_tls-rustls-ring-webpki"] }
-sqlx-postgres = { version = "=0.9.0", default-features = false, features = ["chrono", "uuid", "json", "migrate", "any", "offline"] }
+sqlx-postgres = { version = "=0.9.0", default-features = false, features = ["uuid", "json", "migrate", "any", "offline"] }
 semver = "1"
 syn = { version = "3.0.4", features = ["full"] }
 thiserror = "2.0.17"

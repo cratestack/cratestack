@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+### Breaking: `DateTime` is `cratestack::DateTime`, and `chrono` is gone (RUSTSEC-2026-0543)
+
+**Breaking for Rust code that touches a timestamp; the wire and the database do not change.** RUSTSEC-2026-0543 marks `chrono` unmaintained (all versions, no patch), so `cargo deny` failed in every project that depends on CrateStack. A schema `DateTime` field, argument or `type` field is now `cratestack::DateTime`, a `Copy` newtype over a UTC `jiff::civil::DateTime`, instead of `chrono::DateTime<chrono::Utc>`. No crate the framework publishes depends on `chrono` under any feature, and `deny.toml` now bans it.
+
+- **Same bytes.** JSON and CBOR carry the RFC 3339 text `chrono` wrote: `Z`, and 0, 3, 6 or 9 fraction digits (`.120`, not `.12`). Postgres columns stay `TIMESTAMPTZ` with the same binary value; SQLite rows stay RFC 3339 text with 6 digits. A server on this version and a client on the last one read each other; no migration is needed.
+- **Same input rules.** Parsing takes what `chrono` took (any offset under 24 hours, `T`, `t` or a space, `Z` or `z`) and refuses the rest, including an offset of 24 hours or more and a time-zone annotation.
+- **Range.** `-9999-01-01T00:00:00Z` to `9999-12-31T23:59:59.999999999Z`: every UTC value with a 4-digit year, so `9999-12-31T23:59:59Z` (the usual "no end" stand-in) still round-trips. `chrono` held more, but wrote a 5-digit year that its own parser refused. A text whose UTC instant leaves the range (`9999-12-31T23:30:00-01:00`) and a Postgres value outside it are errors.
+- **New API (`cratestack-core`, re-exported by every facade).** `DateTime` with `now()`, `UNIX_EPOCH`/`MIN`/`MAX`, `from_unix(seconds, nanos)`, `from_unix_seconds`/`_millis`/`_micros`, `unix_seconds()`/`_millis()`/`_micros()` and `subsec_nanos()` (rounded toward the past, as `chrono` did), `parse_rfc3339`, `to_rfc3339()` (the wire text, also `Display` and `Debug`), `to_rfc3339_micros()`, `to_rfc3339_utc_offset()` (`+00:00`, as `chrono`'s `to_rfc3339()`), `checked_add`/`checked_sub`/`duration_since`, `+`/`-` with `jiff::SignedDuration` or `std::time::Duration` (saturating), `a - b` as a `SignedDuration`, `to_civil_utc()`/`from_civil_utc()`, `From<jiff::Timestamp>`, `to_timestamp()` and `TryFrom<DateTime> for jiff::Timestamp` (`None`/`OutOfTimestampRange` within about 26 hours of either end, where `jiff::Timestamp` stops), `unix_nanos()`, `From`/`Into` `SystemTime`, and `ParseDateTimeError`. `sqlx` (`TIMESTAMPTZ`) and `rusqlite` impls sit behind `cratestack-core`'s `sqlx-postgres` and `rusqlite` features, which the backends turn on. `jiff` is re-exported as `cratestack::jiff`.
+- **Removed.** The facades' `pub use chrono` (`cratestack::chrono`); `cratestack-sqlx` no longer turns on `sqlx-postgres`'s `chrono` feature.
+- **Other public signatures.** Every `chrono` type in the API is now `DateTime` or `jiff::SignedDuration`: `AuditEvent`/`CratestackEventEnvelope`/`ModelEvent` `occurred_at`, `ClientState::recorded_at`, `NonceStore::record_if_unseen` (`cratestack-core`); `cratestack-auth`'s `NonceStore::claim`, `SignedRequestVerifier::with_windows`, `challenge_expiry`, `EnrollResponse::expires_at` and `SignedRequestPrincipal::timestamp`; `cratestack-outbox`'s `gc_older_than`, `GcResponse::cutoff` and `EventEnvelope::occurred_at`; `cratestack-sync`'s `Mutation::created_at` and the `SyncPolicy` TTL accessors.
+- **Display changed.** `to_string()` is now the RFC 3339 wire text; `chrono`'s `Display` was `2026-01-02 03:04:05 UTC`.
+
+**Migrate.** Replace the type and the calls; drop `chrono` from your manifest unless your own code still needs it:
+
+| `chrono` | `cratestack` |
+|---|---|
+| `chrono::DateTime<chrono::Utc>`, `cratestack::chrono::…` | `cratestack::DateTime` |
+| `Utc::now()` | `DateTime::now()` |
+| `DateTime::parse_from_rfc3339(s)?.with_timezone(&Utc)`, `s.parse()` | `DateTime::parse_rfc3339(s)?`, `s.parse()` |
+| `DateTime::from_timestamp(s, ns)` | `DateTime::from_unix(s, ns)` |
+| `dt.timestamp()`, `dt.timestamp_millis()` | `dt.unix_seconds()`, `dt.unix_millis()` |
+| `dt + chrono::Duration::seconds(n)` | `dt + jiff::SignedDuration::from_secs(n)` |
+| `a.signed_duration_since(b)`, `a - b` | `a - b` (a `jiff::SignedDuration`) |
+| `dt.to_rfc3339()` | `dt.to_rfc3339_utc_offset()` (same text) or `dt.to_rfc3339()` (`Z`) |
+| `dt.format("%Y-%m-%d")` | `dt.to_civil_utc().strftime("%Y-%m-%d")` |
+
+To keep `chrono` at your own edges, convert through Unix time: `DateTime::from_unix(c.timestamp(), c.timestamp_subsec_nanos())`.
+
+**Transport parity.** A type change only: REST, RPC and every generated client carry the same text as before. Dart and TypeScript clients do not change.
+
 ### Release pre-flight asks npm whether it trusts this workflow, per package
 
 The release workflow already publishes every npm package with Trusted Publishing (OIDC), with no npm

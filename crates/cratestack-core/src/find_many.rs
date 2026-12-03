@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 /// the operators that make sense for a given field's type (e.g. a
 /// `Boolean` field's generated `to_filters()` never looks at `contains`).
 /// `V` is the field's own scalar Rust type (`String`, `i64`, `bool`,
-/// `chrono::DateTime<Utc>`, ...) — never `Option<V>` even for an optional
+/// `DateTime`, ...) — never `Option<V>` even for an optional
 /// field, since these operators describe a *value to compare against*,
 /// not the field's own nullability (which `is_null` covers instead).
 ///

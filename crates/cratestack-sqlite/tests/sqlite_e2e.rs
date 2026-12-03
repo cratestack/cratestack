@@ -42,9 +42,7 @@ fn macro_emitted_descriptor_drives_full_crud_for_decimal_and_datetime_columns() 
 
     // INSERT — supply every column including primary key (no rowid alias
     // under BLOB affinity).
-    let opened_at = chrono::DateTime::parse_from_rfc3339("2026-05-11T08:00:00Z")
-        .unwrap()
-        .with_timezone(&chrono::Utc);
+    let opened_at = cratestack::DateTime::parse_rfc3339("2026-05-11T08:00:00Z").unwrap();
     let balance: Decimal = "1234.5600".parse().unwrap();
 
     runtime
@@ -55,7 +53,7 @@ fn macro_emitted_descriptor_drives_full_crud_for_decimal_and_datetime_columns() 
                     1i64,
                     "Alice",
                     balance.to_string(),
-                    opened_at.to_rfc3339_opts(chrono::SecondsFormat::Micros, true),
+                    opened_at.to_rfc3339_micros(),
                     1i64,
                 ],
             )?;
@@ -101,9 +99,7 @@ fn find_many_with_filter_uses_macro_emitted_fieldref() {
     let runtime = setup();
     let delegate = ModelDelegate::<Account, i64>::new(&runtime, &ACCOUNT_MODEL);
 
-    let base = chrono::DateTime::parse_from_rfc3339("2026-05-11T08:00:00Z")
-        .unwrap()
-        .with_timezone(&chrono::Utc);
+    let base = cratestack::DateTime::parse_rfc3339("2026-05-11T08:00:00Z").unwrap();
     let balance: Decimal = "100.0".parse().unwrap();
     runtime
         .with_connection(|conn| {
@@ -116,7 +112,7 @@ fn find_many_with_filter_uses_macro_emitted_fieldref() {
                         id,
                         owner,
                         balance.to_string(),
-                        base.to_rfc3339_opts(chrono::SecondsFormat::Micros, true),
+                        base.to_rfc3339_micros(),
                         if active { 1i64 } else { 0i64 },
                     ],
                 )?;

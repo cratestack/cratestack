@@ -4,8 +4,6 @@
 //! `CRATESTACK_REQUIRE_DB` is set (see `support/pg.rs`).
 
 mod support;
-
-use chrono::Utc;
 use cratestack_sqlx::sqlx;
 use cratestack_sync::SyncPolicy;
 use cratestack_sync::protocol::{
@@ -35,7 +33,7 @@ pub fn mutation(seq: u64, name: &str, args: serde_json::Value) -> Mutation {
         seq,
         name: name.into(),
         args,
-        created_at: Utc::now(),
+        created_at: cratestack_core::DateTime::now(),
     }
 }
 

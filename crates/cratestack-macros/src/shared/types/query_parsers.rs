@@ -63,8 +63,7 @@ pub(crate) fn query_scalar_parser_tokens(
         },
         "DateTime" => quote! {
             (#value_expr)
-                .parse::<::cratestack::chrono::DateTime<::cratestack::chrono::FixedOffset>>()
-                .map(|value| value.with_timezone(&::cratestack::chrono::Utc))
+                .parse::<::cratestack::DateTime>()
                 .map_err(|error| {
                     CratestackError::BadRequest(format!("invalid value '{}' for {}: {error}", #value_expr, #field_name))
                 })

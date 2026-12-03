@@ -44,7 +44,6 @@ decimal-bigdecimal = [
 ]
 
 [dependencies]
-chrono.workspace = true
 # `rusqlite` gives `cratestack_core::BigInt` its `ToSql`/`FromSql` impls (an
 # SQLite INTEGER), which a `BigInt @id` or foreign key needs to satisfy the
 # delegates' primary-key bounds. Enabled here, and in no other facade, so

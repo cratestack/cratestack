@@ -158,7 +158,7 @@ fn synthesize_base(
         "Boolean" => Ok(json!(true)),
         // Matches `wire_encode.rs`'s `DateTime` -> `toIso8601String()`
         // shape (a valid RFC 3339 UTC instant); not asserted
-        // byte-for-byte against the Rust server's own `chrono` serde
+        // byte-for-byte against the Rust server's own `DateTime` serde
         // format today — see docs/design/wiremock-stubs.md's open
         // questions.
         "DateTime" => Ok(json!("1970-01-01T00:00:00Z")),

@@ -50,7 +50,8 @@ fn builtin_defaults_apply_and_decode_like_the_runtime() {
         let id = uuid::Uuid::parse_str(id).expect("a uuid");
         assert_eq!(id.get_version_num(), 4, "{id}");
         assert_eq!(id.hyphenated().to_string(), id.to_string());
-        chrono::DateTime::parse_from_rfc3339(created_at).expect("RFC 3339, as the runtime decodes");
+        cratestack_core::DateTime::parse_rfc3339(created_at)
+            .expect("RFC 3339, as the runtime decodes");
     }
     assert_ne!(rows[0].0, rows[1].0);
 }

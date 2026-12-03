@@ -1,7 +1,7 @@
 //! The device enrolment exchange: `/enroll` request/response and the
 //! `/verify` challenge-response that completes it.
 
-use chrono::{DateTime, Utc};
+use cratestack_core::DateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -34,7 +34,7 @@ pub struct EnrollResponse {
     #[serde(rename = "challengeFormat")]
     pub challenge_format: String,
     #[serde(rename = "expiresAt")]
-    pub expires_at: DateTime<Utc>,
+    pub expires_at: DateTime,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

@@ -47,7 +47,7 @@ fn validator(name: &str, output: bool) -> Validator {
 }
 
 fn posts() -> Vec<Post> {
-    let at = cratestack::chrono::DateTime::from_timestamp(1_700_000_000, 5).unwrap();
+    let at = cratestack::DateTime::from_unix(1_700_000_000, 5).unwrap();
     // `reads` is the id (so `i64::MAX` reaches a `BigInt` field), `quota`
     // is `i64::MIN` exactly when there is a cover.
     let post = |id, body: Option<&str>, visibility, cover: Option<Vec<u8>>| Post {

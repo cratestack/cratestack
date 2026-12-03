@@ -11,8 +11,9 @@ mod redis_support;
 use std::sync::Arc;
 use std::time::Duration as StdDuration;
 
-use chrono::{DateTime, Duration, Utc};
 use common::{hex, rpc_request};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 use cratestack_core::{CratestackError, NonceStore};
 use cratestack_cose::auth::{AUTH_NONCE_KEY_ID, AuthNonceStore};
 use cratestack_cose::{CoseEnvelope, CoseMode, UNAUTHENTICATED};
@@ -28,16 +29,16 @@ fn redis_key(opener_key: &str) -> String {
 async fn expiry(
     conn: &mut redis::aio::MultiplexedConnection,
     key: &str,
-) -> Option<(DateTime<Utc>, DateTime<Utc>)> {
-    let before = Utc::now();
+) -> Option<(DateTime, DateTime)> {
+    let before = DateTime::now();
     let pttl: i64 = redis::cmd("PTTL")
         .arg(key)
         .query_async(conn)
         .await
         .expect("PTTL");
-    let after = Utc::now();
+    let after = DateTime::now();
     (pttl > 0).then(|| {
-        let ttl = Duration::milliseconds(pttl);
+        let ttl = SignedDuration::from_millis(pttl);
         (before + ttl, after + ttl)
     })
 }
@@ -66,7 +67,7 @@ async fn replay_is_refused_until_expiry_and_the_key_is_gone_after_it() {
     let bridge = AuthNonceStore::redis(&redis.url).expect("url");
     let cti = uuid::Uuid::new_v4().simple().to_string();
     let key = format!("cose:0011223344556677:{cti}");
-    let expires_at = Utc::now() + Duration::seconds(2);
+    let expires_at = DateTime::now() + SignedDuration::from_secs(2);
 
     assert!(
         bridge
@@ -92,18 +93,18 @@ async fn replay_is_refused_until_expiry_and_the_key_is_gone_after_it() {
     let (earliest, latest) = expiry(&mut conn, &redis_key(&key))
         .await
         .expect("has a TTL");
-    let slack = Duration::milliseconds(5);
+    let slack = SignedDuration::from_millis(5);
     assert!(
         earliest + slack >= expires_at,
         "outlives expires_at: {earliest} vs {expires_at}"
     );
     assert!(
-        latest <= expires_at + Duration::milliseconds(1_250),
+        latest <= expires_at + SignedDuration::from_millis(1_250),
         "at most ~1 s past it: {latest}"
     );
 
     wait_until_gone(&mut conn, &redis_key(&key)).await;
-    assert!(Utc::now() >= expires_at, "gone only after expires_at");
+    assert!(DateTime::now() >= expires_at, "gone only after expires_at");
     // The store has forgotten it, as designed; from here on the opener's
     // freshness check is what refuses the message (next test).
     assert!(
@@ -176,14 +177,14 @@ async fn replicas_sharing_redis_open_a_request_once() {
     let key = redis_key(&format!("cose:{}:{}", hex(&opened.kid), hex(&cti)));
     let mut conn = redis.connection().await;
     let (earliest, latest) = expiry(&mut conn, &key).await.expect("recorded with a TTL");
-    let expires_at = DateTime::from_timestamp(i64::try_from(iat + 2 * SKEW + 1).expect("fits"), 0)
-        .expect("in range");
+    let expires_at =
+        DateTime::from_unix(i64::try_from(iat + 2 * SKEW + 1).expect("fits"), 0).expect("in range");
     assert!(
-        earliest + Duration::milliseconds(5) >= expires_at,
+        earliest + SignedDuration::from_millis(5) >= expires_at,
         "{earliest} vs {expires_at}"
     );
     assert!(
-        latest <= expires_at + Duration::milliseconds(1_250),
+        latest <= expires_at + SignedDuration::from_millis(1_250),
         "{latest} vs {expires_at}"
     );
 

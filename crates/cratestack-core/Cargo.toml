@@ -61,7 +61,9 @@ base64.workspace = true
 # The key-table artifact (`compact`) is CBOR; no serde, no std-only features.
 minicbor = { workspace = true, features = ["alloc"] }
 bytes.workspace = true
-chrono.workspace = true
+# `DateTime`'s engine (see the workspace entry). Its own serde is not used:
+# `DateTime` writes the bytes `chrono` wrote (`src/datetime.rs`).
+jiff.workspace = true
 futures-core.workspace = true
 futures-util.workspace = true
 http.workspace = true
@@ -92,3 +94,9 @@ tokio = { workspace = true, features = ["macros", "rt-multi-thread", "time"] }
 # dev-dependency rather than a real one: depending on `cratestack-codec-cbor`
 # from core would be a cycle, and the wire shape is core's contract to keep.
 minicbor-serde.workspace = true
+
+# `Timestamp::now()` reads the browser clock through `js-sys` on
+# `wasm32-unknown-unknown`; without `js` it panics there. Native and WASI
+# targets keep `std`'s clock.
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+jiff = { workspace = true, features = ["js"] }

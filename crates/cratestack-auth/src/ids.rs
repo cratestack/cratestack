@@ -4,7 +4,8 @@
 //! `@paralleldrive/cuid2`-style ids this workspace's downstream consumers
 //! already standardise on.
 
-use chrono::{DateTime, Duration, Utc};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 
 #[cfg(test)]
 mod tests;
@@ -25,8 +26,8 @@ pub fn challenge() -> String {
     new_cuid()
 }
 
-pub fn challenge_expiry() -> DateTime<Utc> {
-    Utc::now() + Duration::minutes(15)
+pub fn challenge_expiry() -> DateTime {
+    DateTime::now() + SignedDuration::from_mins(15)
 }
 
 fn new_cuid() -> String {

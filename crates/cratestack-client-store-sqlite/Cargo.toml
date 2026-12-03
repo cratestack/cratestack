@@ -42,7 +42,6 @@ decimal-bigdecimal = [
 ]
 
 [dependencies]
-chrono.workspace = true
 cratestack-core.workspace = true
 rusqlite.workspace = true
 

@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Duration, Utc};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 use redis::Client as RedisClient;
 
 use super::consts::REDIS_NONCE_KEY_PREFIX;
@@ -81,12 +82,12 @@ impl NonceStore for RedisNonceStore {
         &self,
         key_id: &str,
         nonce: &str,
-        timestamp: DateTime<Utc>,
-        replay_window: Duration,
+        timestamp: DateTime,
+        replay_window: SignedDuration,
     ) -> Result<(), AuthError> {
         let storage_key = nonce_storage_key(key_id, nonce);
         let ttl_seconds = replay_ttl_seconds(timestamp, replay_window);
-        let value = timestamp.to_rfc3339();
+        let value = timestamp.to_rfc3339_utc_offset();
         let set_result = match self.set_nx(&storage_key, &value, ttl_seconds).await {
             // Retried once, and only when the connection was already gone
             // or broke on the write, so the command cannot have been
@@ -133,9 +134,9 @@ pub(super) fn nonce_storage_key(key_id: &str, nonce: &str) -> String {
     format!("{REDIS_NONCE_KEY_PREFIX}:{key_id}:{nonce}")
 }
 
-pub(super) fn replay_ttl_seconds(timestamp: DateTime<Utc>, replay_window: Duration) -> u64 {
-    let ttl = (timestamp + replay_window - Utc::now())
-        .num_seconds()
+pub(super) fn replay_ttl_seconds(timestamp: DateTime, replay_window: SignedDuration) -> u64 {
+    let ttl = (timestamp + replay_window - DateTime::now())
+        .as_secs()
         .max(1);
     ttl as u64
 }

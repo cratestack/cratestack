@@ -15,7 +15,7 @@ pub(crate) struct EventOutboxRow {
     pub(crate) event_id: uuid::Uuid,
     pub(crate) model: String,
     pub(crate) operation: String,
-    pub(crate) occurred_at: chrono::DateTime<chrono::Utc>,
+    pub(crate) occurred_at: cratestack_core::DateTime,
     pub(crate) payload: serde_json::Value,
     pub(crate) before: Option<serde_json::Value>,
     pub(crate) attempts: i64,

@@ -11,7 +11,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use chrono::{DateTime, Utc};
+use cratestack::DateTime;
 use cratestack_macros::include_embedded_schema;
 use cratestack_rusqlite::ddl::create_table_sql;
 use cratestack_rusqlite::{ModelDelegate, RusqliteError, RusqliteRuntime};
@@ -33,7 +33,7 @@ pub fn bootstrap(runtime: &RusqliteRuntime) -> Result<(), RusqliteError> {
 pub struct ReadyEvent {
     pub path: PathBuf,
     pub kind: String,
-    pub observed_at: DateTime<Utc>,
+    pub observed_at: DateTime,
     pub bursts: i64,
 }
 
@@ -108,8 +108,8 @@ impl Debouncer {
 
     /// Drain every entry that hasn't been touched within `window`. Stamps
     /// the produced rows with the `wall` clock so tests don't need to fake
-    /// `chrono::Utc::now`.
-    pub fn drain_ready(&mut self, now: Instant, wall: DateTime<Utc>) -> Vec<ReadyEvent> {
+    /// `cratestack::DateTime::now`.
+    pub fn drain_ready(&mut self, now: Instant, wall: DateTime) -> Vec<ReadyEvent> {
         let window = self.window;
         let ready_paths: Vec<PathBuf> = self
             .pending
@@ -133,7 +133,7 @@ impl Debouncer {
     }
 
     /// Flush every pending entry regardless of age. Used on shutdown.
-    pub fn drain_all(&mut self, wall: DateTime<Utc>) -> Vec<ReadyEvent> {
+    pub fn drain_all(&mut self, wall: DateTime) -> Vec<ReadyEvent> {
         self.pending
             .drain()
             .map(|(path, entry)| ReadyEvent {
@@ -176,9 +176,9 @@ mod tests {
             deb.observe(PathBuf::from("/tmp/a"), "modified", ts(base, offset));
         }
         // before the window has elapsed, nothing is ready
-        assert!(deb.drain_ready(ts(base, 90), Utc::now()).is_empty());
+        assert!(deb.drain_ready(ts(base, 90), DateTime::now()).is_empty());
 
-        let ready = deb.drain_ready(ts(base, 250), Utc::now());
+        let ready = deb.drain_ready(ts(base, 250), DateTime::now());
         assert_eq!(ready.len(), 1);
         assert_eq!(ready[0].path, PathBuf::from("/tmp/a"));
         assert_eq!(ready[0].kind, "modified");
@@ -192,7 +192,7 @@ mod tests {
         deb.observe(PathBuf::from("/tmp/a"), "created", base);
         deb.observe(PathBuf::from("/tmp/a"), "modified", ts(base, 10));
         deb.observe(PathBuf::from("/tmp/a"), "deleted", ts(base, 20));
-        let ready = deb.drain_ready(ts(base, 200), Utc::now());
+        let ready = deb.drain_ready(ts(base, 200), DateTime::now());
         assert_eq!(ready.len(), 1);
         assert_eq!(ready[0].kind, "deleted");
         assert_eq!(ready[0].bursts, 3);
@@ -205,12 +205,12 @@ mod tests {
         deb.observe(PathBuf::from("/tmp/a"), "modified", base);
         deb.observe(PathBuf::from("/tmp/b"), "modified", ts(base, 60));
 
-        let ready = deb.drain_ready(ts(base, 70), Utc::now());
+        let ready = deb.drain_ready(ts(base, 70), DateTime::now());
         assert_eq!(ready.len(), 1, "only /tmp/a should be drained");
         assert_eq!(ready[0].path, PathBuf::from("/tmp/a"));
         assert!(!deb.is_empty());
 
-        let ready = deb.drain_ready(ts(base, 200), Utc::now());
+        let ready = deb.drain_ready(ts(base, 200), DateTime::now());
         assert_eq!(ready.len(), 1);
         assert_eq!(ready[0].path, PathBuf::from("/tmp/b"));
         assert!(deb.is_empty());
@@ -224,7 +224,7 @@ mod tests {
         let event = ReadyEvent {
             path: PathBuf::from("/var/log/example.log"),
             kind: "modified".into(),
-            observed_at: Utc::now(),
+            observed_at: DateTime::now(),
             bursts: 3,
         };
         let view = persist_event(&runtime, event.clone()).expect("persist");

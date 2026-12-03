@@ -8,8 +8,8 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use chrono::Utc;
 use clap::{Parser, Subcommand};
+use cratestack::DateTime;
 use cratestack_macros::include_embedded_schema;
 use cratestack_rusqlite::ddl::create_table_sql;
 use cratestack_rusqlite::{ModelDelegate, RusqliteRuntime};
@@ -153,7 +153,7 @@ fn add(
     pinned: bool,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let notes = ModelDelegate::new(runtime, &cratestack_schema::NOTE_MODEL);
-    let now = Utc::now();
+    let now = DateTime::now();
     let created = notes
         .create(
             cratestack_schema::CreateNoteInput::builder()
@@ -220,7 +220,7 @@ fn done(runtime: &RusqliteRuntime, id: Uuid) -> Result<(), Box<dyn std::error::E
         .set(
             cratestack_schema::UpdateNoteInput::builder()
                 .completed(true)
-                .updatedAt(Utc::now())
+                .updatedAt(DateTime::now())
                 .build(),
         )
         .run()?;
@@ -251,7 +251,7 @@ fn count(runtime: &RusqliteRuntime) -> Result<(), Box<dyn std::error::Error>> {
 
 fn bulk_done(runtime: &RusqliteRuntime, ids: Vec<Uuid>) -> Result<(), Box<dyn std::error::Error>> {
     let notes = ModelDelegate::new(runtime, &cratestack_schema::NOTE_MODEL);
-    let now = Utc::now();
+    let now = DateTime::now();
     let items: Vec<_> = ids
         .into_iter()
         .map(|id| {
@@ -294,7 +294,7 @@ struct ImportRow {
 fn import(runtime: &RusqliteRuntime, path: PathBuf) -> Result<(), Box<dyn std::error::Error>> {
     let raw = std::fs::read(&path)?;
     let rows: Vec<ImportRow> = serde_json::from_slice(&raw)?;
-    let now = Utc::now();
+    let now = DateTime::now();
     let inputs: Vec<_> = rows
         .into_iter()
         .map(|r| {

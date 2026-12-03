@@ -48,7 +48,6 @@ decimal-bigdecimal = [
 ]
 
 [dependencies]
-chrono.workspace = true
 cratestack-core.workspace = true
 cratestack-policy.workspace = true
 serde.workspace = true

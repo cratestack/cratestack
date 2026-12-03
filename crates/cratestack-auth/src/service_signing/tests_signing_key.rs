@@ -11,7 +11,7 @@ fn ephemeral_signing_key_round_trips_through_mint() {
     let claims = UploadTicketClaims {
         iss: "vendor-service".into(),
         sub: "user_123".into(),
-        iat: chrono::Utc::now().timestamp(),
+        iat: cratestack_core::DateTime::now().unix_seconds(),
         exp: future_exp(),
         owner_type: "vendor".into(),
         owner_id: "vnd_1".into(),

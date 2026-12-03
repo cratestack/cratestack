@@ -2,7 +2,9 @@
 //! [`SignedRequestVerifier`], layered on top of the construction/config
 //! surface in [`super::config`].
 
-use chrono::{DateTime, Utc};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::fmt::temporal::Pieces;
+use cratestack_core::jiff::tz::Offset;
 use ed25519_dalek::{Verifier, VerifyingKey};
 use http::{Method, Uri};
 
@@ -26,14 +28,18 @@ impl SignedRequestVerifier {
     ) -> Result<SignedRequestPrincipal, AuthError> {
         let header = parse_signature_header(authorization)?;
         validate_signature_algorithm(header.alg.as_deref())?;
-        let timestamp = DateTime::parse_from_rfc3339(&header.timestamp)
+        let timestamp = DateTime::parse_rfc3339(&header.timestamp)
             .map_err(|error| AuthError::InvalidSignatureTimestamp(error.to_string()))?;
-        if timestamp.offset().local_minus_utc() != 0 {
+        // `Z`, `+00:00` and `-00:00` only: the text is signed as sent, and a
+        // non-UTC offset was refused before `DateTime` normalised it away.
+        let offset = Pieces::parse(header.timestamp.as_str())
+            .ok()
+            .and_then(|pieces| pieces.to_numeric_offset());
+        if offset != Some(Offset::UTC) {
             return Err(AuthError::InvalidSignatureTimestamp(
                 "timestamp must use UTC offset".to_string(),
             ));
         }
-        let timestamp = timestamp.with_timezone(&Utc);
         validate_timestamp(timestamp, self.max_skew)?;
 
         let content_sha256 = content_sha256_base64url(body);

@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use chrono::{TimeZone, Utc};
+use cratestack_core::DateTime;
 use cratestack_core::{CratestackContext, Value};
 
 use super::{PrincipalMapper, principal_to_contract_context, principal_to_cratestack_context};
@@ -14,7 +14,7 @@ use crate::signed_request::SignedRequestPrincipal;
 fn transport() -> SignedRequestPrincipal {
     SignedRequestPrincipal {
         key_id: "key-1".to_owned(),
-        timestamp: Utc.timestamp_opt(1_793_000_000, 0).unwrap(),
+        timestamp: DateTime::from_unix_seconds(1_793_000_000).unwrap(),
         nonce: "n-1".to_owned(),
         id_jwt: None,
         alg: None,

@@ -2,7 +2,7 @@
 //! static map, a rotation window where two kids are simultaneously valid,
 //! and the static map short-circuiting JWKS when both know a `kid`.
 
-use chrono::{SecondsFormat, Utc};
+use cratestack_core::DateTime;
 use http::Method;
 
 use crate::AuthError;
@@ -59,7 +59,7 @@ async fn jwks_resolver_falls_through_for_unknown_static_kid() {
         SignedRequestVerifier::new(std::iter::empty::<(String, _)>()).with_jwks_resolver(resolver);
 
     // Sign with v2 — the kid the verifier has never seen statically.
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: key_v2.signing_key(),
         method: &Method::POST,
@@ -86,7 +86,7 @@ async fn jwks_resolver_falls_through_for_unknown_static_kid() {
     assert_eq!(principal.key_id, "vendor-service-v2");
 
     // v1 is also still accepted (the rotation window).
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: key_v1.signing_key(),
         method: &Method::POST,
@@ -112,7 +112,7 @@ async fn jwks_resolver_falls_through_for_unknown_static_kid() {
     assert_eq!(principal.key_id, "vendor-service-v1");
 
     // Unknown kid still fails with UnknownSigningKey.
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: key_v2.signing_key(),
         method: &Method::POST,
@@ -149,7 +149,7 @@ async fn jwks_resolver_falls_through_for_unknown_static_kid() {
         key_v1.signing_key().verifying_key(),
     )])
     .with_jwks_resolver(resolver_unreachable);
-    let timestamp = Utc::now().to_rfc3339_opts(SecondsFormat::Secs, true);
+    let timestamp = DateTime::now().to_rfc3339();
     let signature = sign_request(SignRequestParams {
         signing_key: key_v1.signing_key(),
         method: &Method::POST,

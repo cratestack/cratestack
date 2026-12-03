@@ -113,9 +113,7 @@ fn all_non_enum_builtin_scalars_round_trip_through_generated_orm() {
     let runtime = setup();
     let delegate = ModelDelegate::<RoundTripScalar, i64>::new(&runtime, &ROUND_TRIP_SCALAR_MODEL);
 
-    let date_time = chrono::DateTime::parse_from_rfc3339("2026-07-29T12:00:00Z")
-        .unwrap()
-        .with_timezone(&chrono::Utc);
+    let date_time = cratestack::DateTime::parse_rfc3339("2026-07-29T12:00:00Z").unwrap();
     let decimal = Decimal::from_str("1234.5678").unwrap();
     let uuid = uuid::Uuid::parse_str("550e8400-e29b-41d4-a716-446655440000").unwrap();
 
@@ -185,9 +183,7 @@ fn optional_builtin_scalars_round_trip_as_null() {
     let runtime = setup();
     let delegate = ModelDelegate::<RoundTripScalar, i64>::new(&runtime, &ROUND_TRIP_SCALAR_MODEL);
 
-    let date_time = chrono::DateTime::parse_from_rfc3339("2026-07-29T12:00:00Z")
-        .unwrap()
-        .with_timezone(&chrono::Utc);
+    let date_time = cratestack::DateTime::parse_rfc3339("2026-07-29T12:00:00Z").unwrap();
     let decimal = Decimal::from_str("1").unwrap();
     let uuid = uuid::Uuid::parse_str("550e8400-e29b-41d4-a716-446655440000").unwrap();
 

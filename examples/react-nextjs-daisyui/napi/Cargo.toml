@@ -20,7 +20,6 @@ crate-type = ["cdylib", "rlib"]
 unsafe_code = "allow"
 
 [dependencies]
-chrono = { workspace = true }
 cratestack = { package = "cratestack-sqlite", path = "../../../crates/cratestack-sqlite" }
 cratestack-client-rust = { path = "../../../crates/cratestack-client-rust" }
 cratestack-codec-cbor = { path = "../../../crates/cratestack-codec-cbor" }
@@ -33,7 +32,7 @@ uuid = { workspace = true }
 
 # napi-rs is host-only — the wasm sibling crate handles browser builds.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-napi = { version = "3", default-features = false, features = ["napi9", "async", "serde-json", "chrono_date", "tokio_rt"] }
+napi = { version = "3", default-features = false, features = ["napi9", "async", "serde-json", "tokio_rt"] }
 napi-derive = "3"
 tokio = { workspace = true }
 

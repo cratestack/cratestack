@@ -1,14 +1,12 @@
 //! The `SqliteStateStore` handle and `ClientStateStore` impl.
 
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::Mutex;
-
-use chrono::Utc;
 use cratestack_core::{
     ClientStateStore, CratestackError, PersistedClientState, RequestJournalEntry,
 };
 use rusqlite::{Connection, params};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use crate::bootstrap::{SQLITE_SCHEMA_VERSION, bootstrap, sqlite_error};
 use crate::ops::{load_state, save_state};
@@ -83,7 +81,7 @@ impl ClientStateStore for SqliteStateStore {
         transaction
             .execute(
                 "UPDATE state_meta SET state_version = state_version + 1, updated_at = ?1 WHERE singleton = 1",
-                params![Utc::now().to_rfc3339()],
+                params![cratestack_core::DateTime::now().to_rfc3339_utc_offset()],
             )
             .map_err(sqlite_error)?;
         transaction.commit().map_err(sqlite_error)

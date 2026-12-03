@@ -130,7 +130,7 @@ where
         event_id: uuid::Uuid::new_v4(),
         model: model.to_owned(),
         operation,
-        occurred_at: chrono::Utc::now(),
+        occurred_at: cratestack_core::DateTime::now(),
         data: payload,
         before: before.map(encode).transpose()?,
     };

@@ -65,7 +65,7 @@ impl<'a, M: 'static, PK: 'static> AggregateColumn<'a, M, PK> {
 
     /// Run the aggregate. `T` is whatever `rusqlite::types::FromSql`-shaped
     /// scalar the call site wants — `i64` for `SUM(int)`, `f64` for
-    /// `AVG(int)`, `chrono::DateTime` for `MIN(timestamp)`, etc.
+    /// `AVG(int)`, `DateTime` for `MIN(timestamp)`, etc.
     pub fn run<T>(self) -> Result<Option<T>, RusqliteError>
     where
         T: rusqlite::types::FromSql,

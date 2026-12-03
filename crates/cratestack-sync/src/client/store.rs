@@ -1,6 +1,6 @@
 //! Typed access to the client bookkeeping tables.
 
-use chrono::{DateTime, Utc};
+use cratestack_core::DateTime;
 use cratestack_rusqlite::rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 use uuid::Uuid;
@@ -77,9 +77,8 @@ pub(crate) fn pending(conn: &Connection, after_seq: u64) -> Result<Vec<Mutation>
             seq: seq as u64,
             name,
             args: serde_json::from_str(&args)?,
-            created_at: DateTime::parse_from_rfc3339(&created_at)
-                .map_err(|e| ClientError::Protocol(e.to_string()))?
-                .with_timezone(&Utc),
+            created_at: DateTime::parse_rfc3339(&created_at)
+                .map_err(|e| ClientError::Protocol(e.to_string()))?,
         });
     }
     Ok(out)
@@ -113,7 +112,7 @@ pub(crate) fn reject(
             seq as i64,
             code.as_str().unwrap_or("invalid"),
             message,
-            Utc::now().to_rfc3339()
+            DateTime::now().to_rfc3339_utc_offset()
         ],
     )?;
     conn.execute(

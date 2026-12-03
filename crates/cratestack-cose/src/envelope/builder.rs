@@ -97,7 +97,7 @@ impl CoseEnvelopeBuilder {
 
     /// The clock `iat` is read from when sealing and checked against when
     /// opening, in Unix seconds. Default: the system clock through
-    /// `chrono` (which, unlike `SystemTime`, works on
+    /// `cratestack_core::DateTime` (which, unlike `SystemTime`, works on
     /// `wasm32-unknown-unknown`). Injectable so tests and the shared vectors
     /// can pin `iat`. A reading before 1970 makes sealing a request fail
     /// with a `500`.

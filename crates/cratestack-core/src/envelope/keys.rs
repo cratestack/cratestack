@@ -62,7 +62,7 @@ pub trait NonceStore: Send + Sync + 'static {
     async fn record_if_unseen(
         &self,
         nonce: &str,
-        expires_at: chrono::DateTime<chrono::Utc>,
+        expires_at: crate::DateTime,
     ) -> Result<bool, CratestackError>;
 }
 
@@ -72,7 +72,7 @@ pub trait NonceStore: Send + Sync + 'static {
 /// in Redis.
 #[derive(Debug, Clone, Default)]
 pub struct InMemoryNonceStore {
-    seen: Arc<RwLock<BTreeMap<String, chrono::DateTime<chrono::Utc>>>>,
+    seen: Arc<RwLock<BTreeMap<String, crate::DateTime>>>,
 }
 
 impl InMemoryNonceStore {
@@ -86,13 +86,13 @@ impl NonceStore for InMemoryNonceStore {
     async fn record_if_unseen(
         &self,
         nonce: &str,
-        expires_at: chrono::DateTime<chrono::Utc>,
+        expires_at: crate::DateTime,
     ) -> Result<bool, CratestackError> {
         let mut seen = self
             .seen
             .write()
             .map_err(|_| CratestackError::Internal("nonce store poisoned".to_owned()))?;
-        let now = chrono::Utc::now();
+        let now = crate::DateTime::now();
         seen.retain(|_, exp| *exp > now);
         if seen.contains_key(nonce) {
             return Ok(false);

@@ -24,7 +24,7 @@ use std::path::PathBuf;
 use std::ptr;
 use std::sync::OnceLock;
 
-use chrono::Utc;
+use cratestack::DateTime;
 use cratestack_rusqlite::ddl::create_table_sql;
 use cratestack_rusqlite::ffi::{
     OperationKind, OperationRequest, OperationResponse, json_request_from, json_response_into,
@@ -154,7 +154,7 @@ fn route(runtime: &RusqliteRuntime, request: OperationRequest) -> OperationRespo
                 Ok(input) => input,
                 Err(error) => return OperationResponse::err("bad_input", error.to_string()),
             };
-            let now = Utc::now();
+            let now = DateTime::now();
             match notes
                 .create(
                     schema::cratestack_schema::CreateNoteInput::builder()
@@ -186,7 +186,7 @@ fn route(runtime: &RusqliteRuntime, request: OperationRequest) -> OperationRespo
                 Ok(envelope) => envelope,
                 Err(error) => return OperationResponse::err("bad_input", error.to_string()),
             };
-            let now = Utc::now();
+            let now = DateTime::now();
             match notes
                 .update(envelope.id)
                 .set(schema::cratestack_schema::UpdateNoteInput {

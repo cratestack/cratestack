@@ -252,7 +252,9 @@ async fn gc_older_than_sweeps_everything_before_the_cutoff() {
     }
 
     let removed = outbox
-        .gc_older_than(chrono::Utc::now() + chrono::Duration::seconds(1))
+        .gc_older_than(
+            cratestack_core::DateTime::now() + cratestack_core::jiff::SignedDuration::from_secs(1),
+        )
         .await
         .expect("gc");
     assert_eq!(removed, 3);

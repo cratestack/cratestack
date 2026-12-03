@@ -1,6 +1,6 @@
 //! Load and save operations for the SQLite state store.
 
-use chrono::{DateTime, Utc};
+use cratestack_core::DateTime;
 use cratestack_core::{CratestackError, PersistedClientState, RequestJournalEntry};
 use rusqlite::{Connection, params};
 
@@ -23,15 +23,13 @@ pub(crate) fn load_state(connection: &Connection) -> Result<PersistedClientState
     let rows = statement
         .query_map([], |row| {
             let recorded_at = row.get::<_, String>(4)?;
-            let recorded_at = DateTime::parse_from_rfc3339(&recorded_at)
-                .map(|value| value.with_timezone(&Utc))
-                .map_err(|error| {
-                    rusqlite::Error::FromSqlConversionFailure(
-                        4,
-                        rusqlite::types::Type::Text,
-                        Box::new(error),
-                    )
-                })?;
+            let recorded_at = DateTime::parse_rfc3339(&recorded_at).map_err(|error| {
+                rusqlite::Error::FromSqlConversionFailure(
+                    4,
+                    rusqlite::types::Type::Text,
+                    Box::new(error),
+                )
+            })?;
             Ok(RequestJournalEntry {
                 method: row.get(0)?,
                 path: row.get(1)?,
@@ -61,7 +59,7 @@ pub(crate) fn save_state(
     transaction
         .execute(
             "UPDATE state_meta SET schema_version = ?1, state_version = ?2, updated_at = ?3 WHERE singleton = 1",
-            params![state.schema_version, state.state_version, Utc::now().to_rfc3339()],
+            params![state.schema_version, state.state_version, DateTime::now().to_rfc3339_utc_offset()],
         )
         .map_err(sqlite_error)?;
 

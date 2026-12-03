@@ -133,7 +133,7 @@ pub fn principal_to_cratestack_context(
             bound_key_id: user.bound_key_id.clone(),
             request_key_id: principal.transport.key_id.clone(),
             request_nonce: principal.transport.nonce.clone(),
-            request_timestamp: principal.transport.timestamp.to_rfc3339(),
+            request_timestamp: principal.transport.timestamp.to_rfc3339_utc_offset(),
             issued_at: user.issued_at,
             expires_at: user.expires_at,
         },

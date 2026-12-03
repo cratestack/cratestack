@@ -12,8 +12,9 @@
 use std::fmt;
 use std::sync::Arc;
 
-use chrono::{DateTime, TimeDelta, Utc};
 use cratestack_auth::{AuthError, NonceStore as AuthNonceStoreTrait, nonce_store_from_redis_url};
+use cratestack_core::DateTime;
+use cratestack_core::jiff::SignedDuration;
 use cratestack_core::{CratestackError, NonceStore};
 
 /// The `key_id` every bridged nonce is claimed under.
@@ -52,7 +53,7 @@ pub const AUTH_NONCE_KEY_ID: &str = "cose-envelope";
 /// (expires_at + 1 s) - now`: the key then lives at least until
 /// `expires_at` and at most one second longer. The deadline is computed
 /// with checked arithmetic: an `expires_at` too close to
-/// `DateTime::<Utc>::MAX_UTC` for `+ 1 s` is `Internal` (a `500`) and no
+/// `DateTime::MAX` for `+ 1 s` is `Internal` (a `500`) and no
 /// claim is made, because auth's in-memory store adds `timestamp +
 /// replay_window` unchecked and would panic. An `expires_at` already in
 /// the past is reported new, the same answer core's `InMemoryNonceStore`
@@ -122,12 +123,12 @@ impl NonceStore for AuthNonceStore {
     async fn record_if_unseen(
         &self,
         nonce: &str,
-        expires_at: DateTime<Utc>,
+        expires_at: DateTime,
     ) -> Result<bool, CratestackError> {
-        let now = Utc::now();
+        let now = DateTime::now();
         let replay_window = expires_at
-            .checked_add_signed(TimeDelta::seconds(1))
-            .map(|deadline| deadline.signed_duration_since(now))
+            .checked_add(SignedDuration::from_secs(1))
+            .map(|deadline| deadline - now)
             .ok_or_else(|| CratestackError::Internal("nonce expiry out of range".to_owned()))?;
         match self
             .inner

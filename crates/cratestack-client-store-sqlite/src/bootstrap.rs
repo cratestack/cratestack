@@ -1,6 +1,4 @@
 //! Schema bootstrap + shared error mapping for the SQLite state store.
-
-use chrono::Utc;
 use cratestack_core::CratestackError;
 use rusqlite::{Connection, OptionalExtension, params};
 
@@ -45,7 +43,7 @@ pub(crate) fn bootstrap(
         connection
             .execute(
                 "INSERT INTO state_meta (singleton, schema_version, state_version, updated_at) VALUES (1, ?1, 0, ?2)",
-                params![schema_version, Utc::now().to_rfc3339()],
+                params![schema_version, cratestack_core::DateTime::now().to_rfc3339_utc_offset()],
             )
             .map_err(sqlite_error)?;
     }

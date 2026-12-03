@@ -22,7 +22,7 @@ where
             &dialect,
             self.descriptor,
             self.id.clone().into_sql_value(),
-            chrono::Utc::now(),
+            cratestack_core::DateTime::now(),
         );
         sql
     }
@@ -36,7 +36,7 @@ where
             &dialect,
             self.descriptor,
             self.id.clone().into_sql_value(),
-            chrono::Utc::now(),
+            cratestack_core::DateTime::now(),
         );
         self.runtime
             .with_connection(|conn| run_insert_returning(conn, &sql, &binds))
@@ -53,7 +53,7 @@ where
             &dialect,
             self.descriptor,
             self.id.clone().into_sql_value(),
-            chrono::Utc::now(),
+            cratestack_core::DateTime::now(),
         );
         run_insert_returning(conn, &sql, &binds)
     }

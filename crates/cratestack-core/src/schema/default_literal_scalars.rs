@@ -1,6 +1,6 @@
 //! The per-type rules of [`super::literal_default`].
 
-use chrono::{DateTime, Utc};
+use crate::DateTime;
 use uuid::Uuid;
 
 use super::{LiteralDefault, LiteralValue, sql_string};
@@ -79,9 +79,8 @@ pub(super) fn text_literal(text: String, ty: &str) -> Result<LiteralDefault, Str
             Uuid::parse_str(&text).map_err(|_| format!("`{text}` is not a UUID"))?,
         ),
         "DateTime" => LiteralValue::DateTime(
-            DateTime::parse_from_rfc3339(&text)
-                .map_err(|_| format!("`{text}` is not an RFC 3339 timestamp"))?
-                .with_timezone(&Utc),
+            DateTime::parse_rfc3339(&text)
+                .map_err(|_| format!("`{text}` is not an RFC 3339 timestamp"))?,
         ),
         "Cuid" if crate::error::parse_cuid(&text).is_err() => {
             return Err(format!(
