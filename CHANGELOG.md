@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### `cratestack_cbor`: the page can name where the web wasm is
+
+A Flutter web release that serves its files from its own folder (its
+`assetBase`, such as `v/<id>/`) broke the web codec: `createCborCodec()` looked
+for `cratestack_cbor_wasm.js` only relative to the page's base URL, under
+`packages/...` and `assets/packages/...`, so every generated client's first
+call failed. The page now names the folder in a
+`<meta name="cratestack-cbor-wasm-base" content="...">`, and only that folder
+is tried. The error message, which pointed to a README section that did not
+exist, now says how. Pages without the tag load as before.
+
 ## 0.22.0 (2026-12-03)
 
 ### Breaking: `DateTime` is `cratestack::DateTime`, and `chrono` is gone (RUSTSEC-2026-0543)
