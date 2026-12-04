@@ -1429,13 +1429,15 @@ jobs:
           want="$(grep -m1 '^version:' dart-packages/cratestack_annotations/pubspec.yaml | awk '{print $2}')"
           echo "expecting cratestack_annotations ${want} on pub.dev"
           for attempt in $(seq 1 20); do
-            got="$(curl -fsSL "https://pub.dev/api/packages/cratestack_annotations" 2>/dev/null \
-                   | python3 -c 'import json,sys; print(json.load(sys.stdin)["latest"]["version"])' 2>/dev/null || true)"
+            # The version itself, not `latest`: on a maintenance line
+            # `latest` is the newer minor, so it never equals `want`.
+            got="$(curl -fsSL "https://pub.dev/api/packages/cratestack_annotations/versions/${want}" 2>/dev/null \
+                   | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])' 2>/dev/null || true)"
             if [ "$got" = "$want" ]; then
               echo "✓ pub.dev serves cratestack_annotations ${got}"
               exit 0
             fi
-            echo "  attempt ${attempt}/20: pub.dev latest is '${got:-unknown}', waiting..."
+            echo "  attempt ${attempt}/20: pub.dev does not serve ${want} yet, waiting..."
             sleep 30
           done
           echo "::error::pub.dev does not serve cratestack_annotations ${want} after 10 minutes. The publish step exited 0, but that proves nothing — dart pub publish exits 0 even when authentication fails (observed on v0.8.2). Read the publish step's output for 'Authentication failed!' or 'Invalid JWT token'." >&2
@@ -1494,13 +1496,15 @@ jobs:
           want="$(grep -m1 '^version:' dart-packages/cratestack_builder/pubspec.yaml | awk '{print $2}')"
           echo "expecting cratestack_builder ${want} on pub.dev"
           for attempt in $(seq 1 20); do
-            got="$(curl -fsSL "https://pub.dev/api/packages/cratestack_builder" 2>/dev/null \
-                   | python3 -c 'import json,sys; print(json.load(sys.stdin)["latest"]["version"])' 2>/dev/null || true)"
+            # The version itself, not `latest`: on a maintenance line
+            # `latest` is the newer minor, so it never equals `want`.
+            got="$(curl -fsSL "https://pub.dev/api/packages/cratestack_builder/versions/${want}" 2>/dev/null \
+                   | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])' 2>/dev/null || true)"
             if [ "$got" = "$want" ]; then
               echo "✓ pub.dev serves cratestack_builder ${got}"
               exit 0
             fi
-            echo "  attempt ${attempt}/20: pub.dev latest is '${got:-unknown}', waiting..."
+            echo "  attempt ${attempt}/20: pub.dev does not serve ${want} yet, waiting..."
             sleep 30
           done
           echo "::error::pub.dev does not serve cratestack_builder ${want} after 10 minutes. The publish step exited 0, but that proves nothing — dart pub publish exits 0 even when authentication fails (observed on v0.8.2). Read the publish step's output for 'Authentication failed!' or 'Invalid JWT token'." >&2
@@ -2370,13 +2374,15 @@ jobs:
           # pub.dev states uploads "may take up-to 10 minutes" to appear, so
           # poll rather than asserting once.
           for attempt in $(seq 1 20); do
-            got="$(curl -fsSL "https://pub.dev/api/packages/cratestack_cbor" 2>/dev/null \
-                   | python3 -c 'import json,sys; print(json.load(sys.stdin)["latest"]["version"])' 2>/dev/null || true)"
+            # The version itself, not `latest`: on a maintenance line
+            # `latest` is the newer minor, so it never equals `want`.
+            got="$(curl -fsSL "https://pub.dev/api/packages/cratestack_cbor/versions/${want}" 2>/dev/null \
+                   | python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])' 2>/dev/null || true)"
             if [ "$got" = "$want" ]; then
               echo "✓ pub.dev serves cratestack_cbor ${got}"
               exit 0
             fi
-            echo "  attempt ${attempt}/20: pub.dev latest is '${got:-unknown}', waiting..."
+            echo "  attempt ${attempt}/20: pub.dev does not serve ${want} yet, waiting..."
             sleep 30
           done
           echo "::error::pub.dev does not serve cratestack_cbor ${want} after 10 minutes. The publish step exited 0, but that proves nothing — dart pub publish exits 0 even when authentication fails (observed on v0.8.2). Read the publish step's output for 'Authentication failed!' or 'Invalid JWT token'." >&2
