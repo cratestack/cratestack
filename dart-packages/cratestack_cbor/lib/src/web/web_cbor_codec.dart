@@ -18,17 +18,10 @@
 // top-level `let`, which — unlike `var` — never becomes a `window`
 // property, so `@JS('wasm_bindgen')`-style bindings can't see it at all.)
 //
-// Asset resolution: the vendored `.js`/`.wasm` pair is loaded from this
-// package's own `packages/cratestack_cbor/...` URL — the standard Dart
-// convention for files shipped under a package's `lib/` directory, and
-// what both `flutter run -d chrome`'s dev server and `dart test -p
-// chrome`'s browser runner serve automatically. This is verified working
-// end to end (see `test/web_cbor_codec_test.dart`) for that dev-server
-// style serving. A production `flutter build web` release bundle needs the
-// consuming app to also declare these two files as Flutter assets (or
-// otherwise ensure they land in the final `build/web/` output) — proper
-// Flutter-web asset-bundling wiring (a `flutter:` pubspec section) is
-// follow-up work, not proven by this slice. See this package's README.
+// Asset resolution: the vendored `.js`/`.wasm` pair is loaded from the
+// folder the page names in a `<meta name="cratestack-cbor-wasm-base">`, or
+// else from where `flutter run -d chrome`, `dart test -p chrome` or a plain
+// release `flutter build web` serves it. See `wasm_location.dart`.
 import 'dart:async';
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -36,6 +29,7 @@ import 'dart:typed_data';
 import 'package:web/web.dart' as web;
 
 import '../cbor_codec.dart';
+import 'wasm_location.dart';
 
 @JS('JSON.parse')
 external JSAny? _jsonParse(String text);
@@ -122,30 +116,6 @@ Future<CratestackCborCodec>? _codecFuture;
 /// module — so this reports the same flag [createCborCodec] sets.
 bool get isCborRuntimeInitialized => _initialized;
 
-/// Candidate base URLs (relative to [Uri.base]) the vendored `.js`/`.wasm`
-/// pair might be served from, tried in order — cratestack#563's "Flutter
-/// Web asset bundling" slice. Two genuinely different serving conventions
-/// exist and neither subsumes the other:
-///
-/// - `packages/cratestack_cbor/...` — the plain "package: URL" convention
-///   `dart test -p chrome` and `flutter run -d chrome`'s DWDS dev server
-///   serve directly from the package's `lib/` source tree. No `flutter:
-///   assets:` declaration is involved; this worked before this slice.
-/// - `assets/packages/cratestack_cbor/...` — where a RELEASE `flutter
-///   build web` actually places package assets declared in `pubspec.yaml`
-///   (see this package's `flutter: assets:` section) inside
-///   `build/web/assets/`. The dev server has no such `assets/` prefix, and
-///   a release bundle has no special `/packages/` route — each convention
-///   only exists in its own context, so both must be tried. Note this one
-///   keeps the FULL path declared in `pubspec.yaml`'s `assets:` entries —
-///   including the `lib/` segment the `packages/...` dev-server convention
-///   strips — verified against a real `flutter build web` release output,
-///   not assumed by symmetry with the dev-server URL above.
-const _wasmPkgBaseUrlCandidates = [
-  'packages/cratestack_cbor/src/web/wasm-pkg/',
-  'assets/packages/cratestack_cbor/lib/src/web/wasm-pkg/',
-];
-
 /// Loads the vendored wasm module (once — safe to call more than once,
 /// concurrently or not) and returns the uniform codec. See
 /// [CratestackCborCodec] for the API surface.
@@ -178,8 +148,7 @@ Future<CratestackCborCodec> createCborCodec() =>
 Future<CratestackCborCodec> _createCborCodec() async {
   final failures = <String>[];
   Uri? loadedFrom;
-  for (final candidate in _wasmPkgBaseUrlCandidates) {
-    final baseUrl = Uri.base.resolve(candidate);
+  for (final baseUrl in wasmBaseCandidates()) {
     await _installModuleBridge(
       baseUrl.resolve('cratestack_cbor_wasm.js').toString(),
     );
@@ -194,10 +163,9 @@ Future<CratestackCborCodec> _createCborCodec() async {
     throw StateError(
       'cratestack_cbor: failed to load the vendored wasm module. Tried:\n'
       '${failures.map((f) => '  - $f').join('\n')}\n'
-      'If this package is served from neither the dev-server '
-      'packages/cratestack_cbor/... URL nor a release flutter build '
-      'web\'s assets/packages/cratestack_cbor/... path, see this '
-      'package\'s README for how to point at a copy you host yourself.',
+      'Name the folder that holds cratestack_cbor_wasm.js and '
+      'cratestack_cbor_wasm_bg.wasm in the page: '
+      '<meta name="$wasmBaseMetaName" content="...">.',
     );
   }
   await _init(
