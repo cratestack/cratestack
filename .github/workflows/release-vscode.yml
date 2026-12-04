@@ -286,6 +286,10 @@ jobs:
   publish-marketplace:
     name: publish (Marketplace)
     needs: build
+    # Not from the 0.21 maintenance line: a newer minor of the extension is
+    # already on both registries, and this line changes nothing in it. The
+    # vsix is still attached to the GitHub release.
+    if: ${{ !startsWith(github.ref, 'refs/tags/v0.21.') }}
     runs-on: ubuntu-latest
     environment: vscode-marketplace
     permissions:
@@ -360,7 +364,8 @@ jobs:
     # this workflow's header is deliberately NOT extended to Open VSX: nothing about
     # that registry requires probing, so it keeps the original guarantee that no
     # manual run can ever reach it.
-    if: github.event_name == 'push'
+    # and never from the 0.21 maintenance line (see publish-marketplace).
+    if: github.event_name == 'push' && !startsWith(github.ref, 'refs/tags/v0.21.')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
