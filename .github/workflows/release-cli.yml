@@ -61,6 +61,12 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # This is a maintenance line: a newer minor is already released. A release
+  # from it must not take `latest` from that minor, so every npm publish
+  # passes this dist-tag (an untagged `npm publish` sets `latest`), and the
+  # GitHub release below is created with `make_latest: false`. crates.io and
+  # pub.dev need nothing: each names its newest version by semver.
+  NPM_DIST_TAG: release-0-21
 
 jobs:
   # Resolve the tag once so every downstream job (checkout ref, archive
@@ -474,10 +480,11 @@ jobs:
       # release notes for a branch that is not a release would still be
       # visible to users, so a rehearsal does not create one.
       #
-      # `make_latest: true` explicitly promotes the release once the CLI
-      # archives are uploaded. `release-vscode.yml` passes `make_latest: false`
-      # when it creates the release earlier, and GitHub's updateRelease API
-      # preserves the existing `false` flag unless `make_latest: true` is sent.
+      # `make_latest: false`: a release from this maintenance line never
+      # becomes /releases/latest, which stays on the newer minor (see
+      # NPM_DIST_TAG at the top). `release-vscode.yml` also passes `false`
+      # when it creates the release first, and `legacy` when this job did,
+      # and `legacy` does not promote a release with a lower version.
       - uses: softprops/action-gh-release@v3
         if: github.event_name == 'push'
         with:
@@ -485,7 +492,7 @@ jobs:
           files: dist/*
           generate_release_notes: true
           fail_on_unmatched_files: true
-          make_latest: true
+          make_latest: false
 
   # Only on a real tag push, never on a manual workflow_dispatch test run —
   # unlike a GitHub Release, an npm publish can't be deleted and retried
@@ -536,7 +543,7 @@ jobs:
           # than adding a second rehearsal-only step keeps ONE code path
           # per package — a duplicated step is what drifts.
           NPM_PUBLISH_REHEARSAL: ${{ needs.prepare.outputs.rehearsal == 'true' && '1' || '0' }}
-        run: .github/scripts/npm-publish.sh packages/cratestack-cli-npm --access public --provenance
+        run: .github/scripts/npm-publish.sh packages/cratestack-cli-npm --access public --provenance --tag "$NPM_DIST_TAG"
 
   # @cratestack/api and its split family (ts-types, link-*, runtime-*,
   # validator-*, adapter-*) all ship their own compiled dist/ in the
@@ -637,7 +644,7 @@ jobs:
             # landed and skips every package after it. A genuine failure
             # (bad auth, missing Trusted Publisher entry) still aborts
             # the loop here, as it should.
-            if ! .github/scripts/npm-publish.sh "packages/$pkg" --access public --provenance; then
+            if ! .github/scripts/npm-publish.sh "packages/$pkg" --access public --provenance --tag "$NPM_DIST_TAG"; then
               echo "::endgroup::"
               exit 1
             fi
@@ -1012,7 +1019,7 @@ jobs:
           for dir in packages/cratestack-cbor-node/npm/*/; do
             name=$(node -p "require('./${dir}package.json').name")
             echo "::group::npm publish $name"
-            if ! .github/scripts/npm-publish.sh "$dir" --access public; then
+            if ! .github/scripts/npm-publish.sh "$dir" --access public --tag "$NPM_DIST_TAG"; then
               failed+=("$name")
             fi
             echo "::endgroup::"
@@ -1043,7 +1050,7 @@ jobs:
           NPM_PUBLISH_REHEARSAL: ${{ needs.prepare.outputs.rehearsal == 'true' && '1' || '0' }}
         run: |
           npm config set provenance true
-          .github/scripts/npm-publish.sh packages/cratestack-cbor-node --access public
+          .github/scripts/npm-publish.sh packages/cratestack-cbor-node --access public --tag "$NPM_DIST_TAG"
       # Records WHAT was published for `verify-npm-cbor-node`, which asks the
       # registry whether it became installable. That check used to be a step
       # right here, and a registry that was merely slow failed THIS job —
@@ -1236,7 +1243,7 @@ jobs:
           # than adding a second rehearsal-only step keeps ONE code path
           # per package — a duplicated step is what drifts.
           NPM_PUBLISH_REHEARSAL: ${{ needs.prepare.outputs.rehearsal == 'true' && '1' || '0' }}
-        run: .github/scripts/npm-publish.sh packages/cratestack-cbor-web --access public --provenance
+        run: .github/scripts/npm-publish.sh packages/cratestack-cbor-web --access public --provenance --tag "$NPM_DIST_TAG"
 
   # The umbrella package (issue #288) — pure TS, conditional node/browser
   # exports. Gated on both platform packages above (not just `prepare`)
@@ -1286,7 +1293,7 @@ jobs:
           # than adding a second rehearsal-only step keeps ONE code path
           # per package — a duplicated step is what drifts.
           NPM_PUBLISH_REHEARSAL: ${{ needs.prepare.outputs.rehearsal == 'true' && '1' || '0' }}
-        run: .github/scripts/npm-publish.sh packages/cratestack-cbor --access public --provenance
+        run: .github/scripts/npm-publish.sh packages/cratestack-cbor --access public --provenance --tag "$NPM_DIST_TAG"
 
   # @cratestack/refine (issue #571) — a refine.dev dataProvider over the
   # generated TypeScript REST client. Deliberately its own job rather than
@@ -1336,7 +1343,7 @@ jobs:
           # than adding a second rehearsal-only step keeps ONE code path
           # per package — a duplicated step is what drifts.
           NPM_PUBLISH_REHEARSAL: ${{ needs.prepare.outputs.rehearsal == 'true' && '1' || '0' }}
-        run: .github/scripts/npm-publish.sh packages/cratestack-refine --access public --provenance
+        run: .github/scripts/npm-publish.sh packages/cratestack-refine --access public --provenance --tag "$NPM_DIST_TAG"
 
   # ---- dart-packages/{cratestack_annotations,cratestack_builder} ---------
   # cratestack#668 phase 1. Same OIDC/tag-push shape as `publish-pubdev-cbor`
