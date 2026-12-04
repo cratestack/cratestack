@@ -111,7 +111,9 @@ web**:
   the dev-server `packages/...` URL first (unchanged, still what `dart test
   -p chrome`/`flutter run -d chrome` use), then falls back to the release
   `assets/packages/.../lib/...` URL — the two conventions coexist, neither
-  subsumes the other.
+  subsumes the other. A page that serves them from another folder (a release
+  under its own `assetBase`) names it in a `<meta
+  name="cratestack-cbor-wasm-base">`, and then only that folder is tried.
 
 `dart-packages/cratestack_cbor/example/` is a minimal Flutter app proving
 all six, with real builds: see that directory's README, `just

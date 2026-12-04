@@ -211,6 +211,23 @@ follow-up work — it is blocked upstream:
 
 How the package is proven inside a real Flutter app: see [how the Dart CBOR package runs inside a Flutter app](https://github.com/cratestack/cratestack/blob/main/docs/dart-cbor-flutter-integration.md).
 
+## Serving the web files from another folder
+
+On the web, the codec loads `cratestack_cbor_wasm.js` and
+`cratestack_cbor_wasm_bg.wasm` at run time. By default it looks where
+`flutter run -d chrome` and a plain `flutter build web` put them, relative to
+the page's base URL. If your build moves them, for example a release served
+from its own folder through Flutter's `assetBase`, name their folder in the
+page:
+
+```html
+<meta name="cratestack-cbor-wasm-base" content="v/1a2b3c4/assets/packages/cratestack_cbor/lib/src/web/wasm-pkg/">
+```
+
+The content is resolved against the page's base URL. When the tag is there,
+only that folder is tried, and the error names it if the files are missing.
+An empty content counts as no tag.
+
 ## Contributing to this package
 
 Regenerating the vendored artifacts and checking both backends: see [how the Dart CBOR package is built and checked](https://github.com/cratestack/cratestack/blob/main/docs/dart-cbor-maintenance.md).
