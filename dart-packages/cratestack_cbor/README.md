@@ -460,7 +460,10 @@ web**:
   the dev-server `packages/...` URL first (unchanged, still what `dart test
   -p chrome`/`flutter run -d chrome` use), then falls back to the release
   `assets/packages/.../lib/...` URL — the two conventions coexist, neither
-  subsumes the other.
+  subsumes the other. A page that serves them from another folder (a release
+  under its own `assetBase`) names it in a `<meta
+  name="cratestack-cbor-wasm-base">`, and then only that folder is tried (see
+  "Serving the web files from another folder" below).
 
 `dart-packages/cratestack_cbor/example/` is a minimal Flutter app proving
 all six, with real builds: see that directory's README, `just
@@ -491,6 +494,23 @@ Linux arm64 has no entry here because it cannot have one: every platform
 above is proven by building and running a real Flutter app, and there is no
 arm64 Linux host that can run `flutter build linux` — see the platform matrix
 note above for the release-manifest evidence.
+
+## Serving the web files from another folder
+
+On the web, the codec loads `cratestack_cbor_wasm.js` and
+`cratestack_cbor_wasm_bg.wasm` at run time. By default it looks where
+`flutter run -d chrome` and a plain `flutter build web` put them, relative to
+the page's base URL. If your build moves them, for example a release served
+from its own folder through Flutter's `assetBase`, name their folder in the
+page:
+
+```html
+<meta name="cratestack-cbor-wasm-base" content="v/1a2b3c4/assets/packages/cratestack_cbor/lib/src/web/wasm-pkg/">
+```
+
+The content is resolved against the page's base URL. When the tag is there,
+only that folder is tried, and the error names it if the files are missing.
+An empty content counts as no tag.
 
 ## Regenerating the vendored artifacts
 
