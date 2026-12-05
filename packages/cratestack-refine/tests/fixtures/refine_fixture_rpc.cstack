@@ -57,3 +57,19 @@ model Product {
   @@allow("update", auth() != null)
   @@allow("delete", auth() != null)
 }
+
+// Procedures, for the generated `cratestackRefineProcedures(client)` (a typed
+// `procedures` map for refine's `custom`): one query-style and one mutation.
+type EchoInput {
+  name String
+}
+
+type Echo {
+  echoed String
+}
+
+procedure echoName(args: EchoInput): Echo
+  @allow(auth() != null)
+
+mutation procedure shout(args: EchoInput): Echo
+  @allow(auth() != null)

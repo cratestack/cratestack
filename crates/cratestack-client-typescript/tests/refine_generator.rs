@@ -320,6 +320,87 @@ fn refine_flag_re_exports_from_rpc_index_too() {
     );
 }
 
+/// A schema with two procedures and no model (the staff console's shape): the
+/// generated `refine.ts` must carry a `procedures` map for refine's `custom`.
+const PROCEDURES_ONLY_SCHEMA: &str = r#"
+type GreetInput {
+  name String
+}
+
+type Greeting {
+  text String
+}
+
+procedure greet(args: GreetInput): Greeting
+mutation procedure publishPost(args: GreetInput): Greeting
+"#;
+
+#[test]
+fn refine_emits_a_typed_procedures_map_keyed_like_client_procedures() {
+    for source in [
+        PROCEDURES_ONLY_SCHEMA.to_owned(),
+        format!("transport rpc\n{PROCEDURES_ONLY_SCHEMA}"),
+    ] {
+        let package = generate(&source, true);
+        let refine = file(&package, "src/refine.ts");
+
+        assert!(
+            refine.contains(
+                "export type CratestackRefineProcedureName =\n  | \"greet\"\n  | \"publishPost\";"
+            ),
+            "the name union is wrong:\n{refine}"
+        );
+        // Typed: each entry's own argument and result types come off the client's method.
+        assert!(
+            refine.contains("(args: Parameters<CratestackProceduresApi[Name]>[0]): ReturnType<CratestackProceduresApi[Name]>;"),
+            "the typed signature is missing:\n{refine}"
+        );
+        // Assignable to `@cratestack/refine`'s `procedures` option.
+        assert!(
+            refine.contains("(args: unknown): Promise<unknown>;"),
+            "the signature the provider's option needs is missing:\n{refine}"
+        );
+        assert!(
+            refine.contains("export function cratestackRefineProcedures(client: ")
+                && refine.contains("): CratestackRefineProcedures {"),
+            "the builder function is missing:\n{refine}"
+        );
+        assert!(
+            refine.contains("\"greet\": (args: unknown) =>\n      api.greet(args as Parameters<CratestackProceduresApi[\"greet\"]>[0]),"),
+            "the greet entry is wrong:\n{refine}"
+        );
+        assert!(
+            refine.contains("\"publishPost\": (args: unknown) =>"),
+            "the mutation procedure is missing:\n{refine}"
+        );
+        // A schema with no model still gets its (empty) resource map.
+        assert!(refine.contains("export type CratestackRefineResource = never;"));
+    }
+}
+
+#[test]
+fn a_schema_without_procedures_gets_an_empty_procedures_map() {
+    let package = generate(REFINE_SCHEMA, true);
+    let refine = file(&package, "src/refine.ts");
+    assert!(
+        refine.contains("export type CratestackRefineProcedureName = never;"),
+        "{refine}"
+    );
+    assert!(refine.contains("export function cratestackRefineProcedures("));
+}
+
+#[test]
+fn a_subscription_procedure_is_not_in_the_procedures_map() {
+    let source = format!(
+        "transport rpc\n{PROCEDURES_ONLY_SCHEMA}\nsubscription procedure ticks(args: GreetInput): Greeting\n"
+    );
+    let refine = file(&generate(&source, true), "src/refine.ts").to_owned();
+    assert!(
+        refine.contains("\"greet\"") && !refine.contains("\"ticks\""),
+        "a subscription is a stream, not a call, so the map leaves it out:\n{refine}"
+    );
+}
+
 fn rpc_schema() -> String {
     REFINE_SCHEMA.replace("datasource db {", "transport rpc\n\ndatasource db {")
 }

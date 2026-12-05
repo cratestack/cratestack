@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### `cratestack generate-typescript --refine`: a typed `procedures` map for refine's `custom`
+
+`--refine` wrote `cratestackRefineResources(client)` for models only, so every refine app over a
+schema with procedures (and every consumer of a procedures-only schema) wrote its own `procedures`
+map for `@cratestack/refine`'s `custom`, by hand or by walking the client's methods. The generated
+`src/refine.ts` now also exports `cratestackRefineProcedures(client)`, one entry per procedure,
+keyed like `client.procedures.<name>`, with `CratestackRefineProcedureName` and
+`CratestackRefineProcedures` types. Each entry keeps the procedure's own argument and result types
+when called directly, and the whole map is assignable to the providers' `procedures` option, on
+REST and RPC alike. Subscription procedures are streams, not calls, and are left out. A schema
+with no procedures gets an empty map. Additive: with `--refine` off nothing changes, and with it on
+only `src/refine.ts` grows; no `@cratestack/refine` release is needed.
+
 ### `cratestack_cbor`: the page can name where the web wasm is
 
 A Flutter web release that serves its files from its own folder (its

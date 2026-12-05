@@ -55,7 +55,7 @@ untrusted, and authorization is the server's job.
 | --- | --- | --- |
 | Rust | `include_client_schema!` | typed procedure clients + a reqwest-backed `Client` facade |
 | Dart / Flutter | `cratestack generate-dart` | models, selection builders, API facades, `--preset riverpod` layer, `--preset fespalier` (riverpod over fespalier's `HttpTransport`) |
-| TypeScript | `cratestack generate-typescript` | framework-neutral fetch client, `--tanstack` TanStack Query hooks, `--swr` layer, `--rtk` RTK Query endpoint set, `--refine` resource manifest |
+| TypeScript | `cratestack generate-typescript` | framework-neutral fetch client, `--tanstack` TanStack Query hooks, `--swr` layer, `--rtk` RTK Query endpoint set, `--refine` resource manifest and procedures map |
 
 Every generated client speaks the same HTTP projection contract the routes parse,
 so `fields`, `include`, `sort`, and `where` behave identically across languages.
