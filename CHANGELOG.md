@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.23.1 (2026-12-05)
+
 ### Structured details on every error, on every transport (ADR 0025)
 
 **Additive; no breaking change.** A procedure that returned an error with structured members (a position, a limit, the rule that refused, its own stable code) used to reach an RPC client as `{code, message}` only. A host that ported a REST API onto RPC lost them.
