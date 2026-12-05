@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.23.0 (2026-12-05)
+
 ### Rust client: `CompactStart`, compact keys from the first call (ADR 0025 §4)
 
 **Additive; no breaking change.** A client with compact wire keys on can now choose when its request bodies start going out compact.

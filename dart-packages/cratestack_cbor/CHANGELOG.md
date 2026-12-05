@@ -1,5 +1,7 @@
 ## Unreleased
 
+## 0.23.0 (2026-12-05)
+
 ### `cratestack_cbor`: the page can name where the web wasm is
 
 A Flutter web release that serves its files from its own folder (its
