@@ -19,6 +19,7 @@
 
 mod compact_ctor;
 mod computed_params;
+mod procedures_trait;
 mod rest;
 mod rpc;
 mod subscribe;

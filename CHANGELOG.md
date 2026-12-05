@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### `include_client_schema!` generates a `Procedures` trait and a `FakeProcedures` (Rust, REST and RPC)
+
+Every generated Rust client now has, inside its `client` module, a `Procedures` trait with one `async fn` per procedure, an implementation of it for `ProceduresClient`, and a `FakeProcedures` test double (ADR 0025 §2). Code against `Arc<dyn client::Procedures>` and swap the fake in for tests, with no server. The trait is dyn-compatible, `Send + Sync` natively, and neither on `wasm32` (`async_trait(?Send)`, as `RequestAuthorizer`). The inherent methods are unchanged, so `.queue(&mut batch)` still works.
+
+- **Trait methods** return what the inherent method returns: `Result<Output, RpcClientError>` for unary RPC, `Result<RpcStream<Item>, RpcClientError>` for a list (`T[]`) procedure on RPC, and `Result<Output, ClientError>` on REST (with `wire::<Owner>`, `Page<_>` and `Option<_>` substitutions for `@computed`). The REST trait passes no per-call headers; call the inherent method when you need them.
+- **`FakeProcedures`** has `new()` and one `on_<procedure>(handler)` per procedure. A stream handler returns `Result<Vec<Item>, _>`, and the fake replays the items through the same `RpcStream` channel the real client returns. A procedure without a handler returns the new `ClientError::unimplemented(name)` / `RpcClientError::unimplemented(name)`: a `Remote` error with status 501 and code `unimplemented`.
+- **New in `cratestack-client-rust`**: `replay_stream`, `UNIMPLEMENTED_CODE` and `async_trait` (re-exported, so a consumer need not depend on it).
+- Subscriptions (`@@subscribe`) and the per-model clients are not on the trait. A schema with no procedures gets an empty trait and fake.
+- Dart and TypeScript clients are exempt from parity by decision (ADR 0025).
+
 ### `cratestack_cbor`: the page can name where the web wasm is
 
 A Flutter web release that serves its files from its own folder (its
