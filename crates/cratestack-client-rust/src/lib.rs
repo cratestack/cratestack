@@ -19,6 +19,7 @@ mod streaming;
 mod streaming_callback;
 mod subscription;
 mod task;
+pub mod transport;
 
 #[cfg(test)]
 mod tests;
@@ -88,4 +89,7 @@ pub use streaming::CborSeqChunkDecoder;
 pub use streaming_callback::RuntimeChunkWire;
 pub use subscription::{
     ClientSubscription, FramesMode, SubscriptionTarget, SubscriptionTransport, rpc_error_to_client,
+};
+pub use transport::{
+    BodyStream, HttpTransport, HttpTransportError, RequestBody, TransportRequest, TransportResponse,
 };

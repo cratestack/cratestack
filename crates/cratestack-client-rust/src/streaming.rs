@@ -49,7 +49,7 @@ pub use cratestack_codec_cbor::CborSeqChunkDecoder;
 /// what was received.
 pub(crate) async fn pump_streamed_response_typed<C, T, E, F>(
     codec: C,
-    response: reqwest::Response,
+    response: crate::client::http::HttpResponse,
     tx: tokio::sync::mpsc::Sender<Result<T, E>>,
     convert_error: F,
     items: Option<ItemTranscoder>,
@@ -61,12 +61,7 @@ pub(crate) async fn pump_streamed_response_typed<C, T, E, F>(
 {
     use futures_util::StreamExt;
 
-    let content_type = response
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or_default()
-        .to_owned();
+    let content_type = response.content_type();
 
     // A compact sequence is framed like any cbor-seq; the client only
     // offers one when it hands `items` over, which then rewrites each item.
@@ -82,9 +77,7 @@ pub(crate) async fn pump_streamed_response_typed<C, T, E, F>(
         let chunk = match chunk_result {
             Ok(c) => c,
             Err(error) => {
-                let _ = tx
-                    .send(Err(convert_error(ClientError::Transport(error.into()))))
-                    .await;
+                let _ = tx.send(Err(convert_error(error))).await;
                 return;
             }
         };
@@ -145,7 +138,7 @@ pub(crate) async fn pump_streamed_response_typed<C, T, E, F>(
 /// was received and what the streaming path needs.
 async fn pump_buffered_fallback<C, T, E, F>(
     codec: C,
-    response: reqwest::Response,
+    response: crate::client::http::HttpResponse,
     content_type: &str,
     tx: tokio::sync::mpsc::Sender<Result<T, E>>,
     convert_error: F,
@@ -158,9 +151,7 @@ async fn pump_buffered_fallback<C, T, E, F>(
     let body = match response.bytes().await {
         Ok(body) => body,
         Err(error) => {
-            let _ = tx
-                .send(Err(convert_error(ClientError::Transport(error.into()))))
-                .await;
+            let _ = tx.send(Err(convert_error(error))).await;
             return;
         }
     };

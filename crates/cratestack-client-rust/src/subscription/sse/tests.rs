@@ -112,7 +112,7 @@ async fn an_oversize_event_split_across_chunks_is_refused() {
 /// An endless body that yields to the runtime between chunks, so the
 /// `timeout` guards below can fire if the reader never stops (`repeat_with`
 /// alone never returns `Pending`, and would hang the test instead).
-fn endless_of(chunk: &'static [u8]) -> impl Stream<Item = Result<Bytes, reqwest::Error>> + Unpin {
+fn endless_of(chunk: &'static [u8]) -> impl Stream<Item = Result<Bytes, ClientError>> + Unpin {
     Box::pin(futures_util::stream::unfold((), move |()| async move {
         tokio::task::yield_now().await;
         Some((Ok(Bytes::from_static(chunk)), ()))

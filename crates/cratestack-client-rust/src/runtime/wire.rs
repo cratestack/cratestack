@@ -98,6 +98,15 @@ impl From<ClientError> for RuntimeErrorWire {
                 remote_code: None,
                 remote_body: None,
             },
+            // ADR 0025: a host transport's failure is the same FFI code
+            // as `reqwest`'s, for the reason `Middleware` gives above.
+            ClientError::HttpTransport(error) => Self {
+                code: RuntimeErrorCode::Transport,
+                http_status: None,
+                message: error.to_string(),
+                remote_code: None,
+                remote_body: None,
+            },
             ClientError::Codec(error) => Self {
                 code: RuntimeErrorCode::Codec,
                 http_status: Some(error.status_code().as_u16()),

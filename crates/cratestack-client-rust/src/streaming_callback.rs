@@ -44,7 +44,7 @@ pub enum RuntimeChunkWire {
 /// Its only caller, `RuntimeHandle`, is native-only (cratestack#1104).
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) async fn pump_streamed_response_callback<F>(
-    response: reqwest::Response,
+    response: crate::client::http::HttpResponse,
     mut on_chunk: F,
 ) -> Result<(), RuntimeErrorWire>
 where
@@ -52,12 +52,7 @@ where
 {
     use futures_util::StreamExt;
 
-    let content_type = response
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or_default()
-        .to_owned();
+    let content_type = response.content_type();
     if !media_type_matches(&content_type, CBOR_SEQUENCE_CONTENT_TYPE) {
         let err = RuntimeErrorWire {
             code: RuntimeErrorCode::InvalidResponse,
@@ -80,7 +75,7 @@ where
         let chunk = match chunk_result {
             Some(Ok(c)) => c,
             Some(Err(error)) => {
-                let err = RuntimeErrorWire::from(ClientError::Transport(error.into()));
+                let err = RuntimeErrorWire::from(error);
                 on_chunk(RuntimeChunkWire::Error(err.clone()));
                 return Err(err);
             }
