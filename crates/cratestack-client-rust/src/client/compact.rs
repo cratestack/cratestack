@@ -9,6 +9,8 @@
 //! request body goes out compact only once a response for that op has come
 //! back compact (a per-op flag held in memory), so an old server is never
 //! sent a body it cannot read. `/rpc/batch` stays named.
+//! [`CompactStart::Always`](crate::CompactStart::Always) sends compact from the
+//! first call instead, with no fallback.
 //!
 //! **Sealed (COSE) calls** are adaptive the same way: the compact types
 //! lead `Cratestack-Payload-Accept`, the request is sealed under
@@ -20,13 +22,14 @@
 //! (the compact request type refused) turns the op back to named for the
 //! next call. That failed call is returned, not retried.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use cratestack_core::compact::{Direction, KeyNode, KeyTables};
 use cratestack_core::{ContractSelector, OpContracts};
 use reqwest::Method;
 
+use crate::client::compact_start::{CompactStart, Pins};
 use crate::client::core::CratestackClient;
 use crate::codec::HttpClientCodec;
 use crate::error::{ClientError, HeaderPair};
@@ -38,11 +41,13 @@ const MAX_REMEMBERED_KEYS: usize = 1024;
 /// What a client opted into compact keys carries; shared by every clone.
 pub(crate) struct CompactClient {
     pub(crate) tables: KeyTables,
-    by_op: HashMap<String, usize>,
+    pub(crate) by_op: HashMap<String, usize>,
     /// Ops whose last 2xx response came back compact.
-    compact_ops: Mutex<HashSet<String>>,
+    pub(crate) compact_ops: Mutex<HashSet<String>>,
     /// `Idempotency-Key` -> whether its first attempt went out compact.
-    idempotent: Mutex<Pins>,
+    pub(crate) idempotent: Mutex<Pins>,
+    /// When request bodies start going out compact ([`CompactStart`]).
+    pub(crate) start: CompactStart,
 }
 
 impl CompactClient {
@@ -67,6 +72,7 @@ impl CompactClient {
             by_op,
             compact_ops: Mutex::default(),
             idempotent: Mutex::default(),
+            start: CompactStart::Adaptive,
         }
     }
 
@@ -89,7 +95,7 @@ impl CompactClient {
     }
 
     fn decide(&self, op: &str, idempotency_key: Option<&str>) -> bool {
-        let wanted = lock(&self.compact_ops).contains(op);
+        let wanted = self.start == CompactStart::Always || lock(&self.compact_ops).contains(op);
         let Some(key) = idempotency_key else {
             return wanted;
         };
@@ -106,13 +112,6 @@ impl CompactClient {
         pins.order.push_back(key.to_owned());
         wanted
     }
-}
-
-/// Idempotency-Key -> first attempt went compact, in first-attempt order.
-#[derive(Default)]
-pub(crate) struct Pins {
-    pub(crate) by_key: HashMap<String, bool>,
-    order: VecDeque<String>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {

@@ -3,6 +3,7 @@ pub(crate) mod bound_headers;
 pub(crate) mod compact;
 mod compact_identity;
 mod compact_json;
+mod compact_start;
 #[cfg(test)]
 mod compact_tests;
 pub(crate) mod compact_wire;
@@ -40,6 +41,7 @@ mod views;
 #[cfg(test)]
 mod views_tests;
 
+pub use compact_start::CompactStart;
 pub use core::{CratestackClient, ensure_crypto_provider};
 pub use prepared::PreparedCall;
 pub use response::TypedResponse;
