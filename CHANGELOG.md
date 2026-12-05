@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### `cratestack-rusqlite`: no OPFS adapter on `wasm32` (rusqlite 0.41 links `sqlite-wasm-rs` 0.6)
+
+Every `wasm32-unknown-unknown` build of the embedded backend failed on `main`: `the trait bound
+WasmOsCallback: rsqlite_vfs::OsCallback is not satisfied`, with two versions of `rsqlite-vfs` in the
+graph. 0.13.0 had added a small adapter (`opfs/os_callback.rs`) because rusqlite 0.40 linked
+`sqlite-wasm-rs` 0.5, whose `WasmOsCallback` implements `rsqlite-vfs` 0.1's trait while
+`sqlite-wasm-vfs` 0.3 wants 0.2's. rusqlite 0.41 links `sqlite-wasm-rs` 0.6, whose `WasmOsCallback`
+implements 0.2's, so the adapter's calls into 0.5 no longer type-checked. The adapter and the two
+direct `rsqlite-vfs` dependencies are gone, and `install_opfs_vfs` passes `sqlite_wasm_rs::WasmOsCallback`
+to the SAH-pool VFS directly. The crate also turns on `sqlite-wasm-rs` 0.6's `wasm-bindgen` feature:
+0.6 no longer carries its own sleep, randomness, entropy, clock and `localtime`, it imports them as
+`rust_sqlite_wasm_host_*` symbols, and that feature is what exports them (without it a browser build
+failed to link with `undefined symbol: rust_sqlite_wasm_host_sleep`). No API changes, and the OPFS
+file layout is unchanged.
+
 ### `cratestack_cbor`: the page can name where the web wasm is
 
 A Flutter web release that serves its files from its own folder (its
