@@ -11,6 +11,29 @@
 - **Errors:** a transport that got no answer surfaces as the new `ClientError::HttpTransport` and `RpcClientError::HttpTransport` (both enums are `#[non_exhaustive]`), and as `RuntimeErrorCode::Transport` over the FFI bridge. A 4xx or 5xx from the transport is mapped exactly as one from `reqwest`.
 - **What goes through it:** buffered calls, streamed calls and `@stream` procedures (items are decoded as the body's chunks arrive), RPC unary and batch calls, sealed (COSE) calls, and SSE and cbor-seq subscriptions. WebSocket and WebTransport subscriptions keep their own connections.
 - `http` is now a direct dependency of `cratestack-client-rust`. It was already in every build's graph through `reqwest`, so nothing new is resolved.
+### `include_client_schema!` generates a `Procedures` trait and a `FakeProcedures` (Rust, REST and RPC)
+
+Every generated Rust client now has, inside its `client` module, a `Procedures` trait with one `async fn` per procedure, an implementation of it for `ProceduresClient`, and a `FakeProcedures` test double (ADR 0025 §2). Code against `Arc<dyn client::Procedures>` and swap the fake in for tests, with no server. The trait is dyn-compatible, `Send + Sync` natively, and neither on `wasm32` (`async_trait(?Send)`, as `RequestAuthorizer`). The inherent methods are unchanged, so `.queue(&mut batch)` still works.
+
+- **Trait methods** return what the inherent method returns: `Result<Output, RpcClientError>` for unary RPC, `Result<RpcStream<Item>, RpcClientError>` for a list (`T[]`) procedure on RPC, and `Result<Output, ClientError>` on REST (with `wire::<Owner>`, `Page<_>` and `Option<_>` substitutions for `@computed`). The REST trait passes no per-call headers; call the inherent method when you need them.
+- **`FakeProcedures`** has `new()` and one `on_<procedure>(handler)` per procedure. A stream handler returns `Result<Vec<Item>, _>`, and the fake replays the items through the same `RpcStream` channel the real client returns. A procedure without a handler returns the new `ClientError::unimplemented(name)` / `RpcClientError::unimplemented(name)`: a `Remote` error with status 501 and code `unimplemented`.
+- **New in `cratestack-client-rust`**: `replay_stream`, `UNIMPLEMENTED_CODE` and `async_trait` (re-exported, so a consumer need not depend on it).
+- Subscriptions (`@@subscribe`) and the per-model clients are not on the trait. A schema with no procedures gets an empty trait and fake.
+- Dart and TypeScript clients are exempt from parity by decision (ADR 0025).
+### `cratestack-rusqlite`: no OPFS adapter on `wasm32` (rusqlite 0.41 links `sqlite-wasm-rs` 0.6)
+
+Every `wasm32-unknown-unknown` build of the embedded backend failed on `main`: `the trait bound
+WasmOsCallback: rsqlite_vfs::OsCallback is not satisfied`, with two versions of `rsqlite-vfs` in the
+graph. 0.13.0 had added a small adapter (`opfs/os_callback.rs`) because rusqlite 0.40 linked
+`sqlite-wasm-rs` 0.5, whose `WasmOsCallback` implements `rsqlite-vfs` 0.1's trait while
+`sqlite-wasm-vfs` 0.3 wants 0.2's. rusqlite 0.41 links `sqlite-wasm-rs` 0.6, whose `WasmOsCallback`
+implements 0.2's, so the adapter's calls into 0.5 no longer type-checked. The adapter and the two
+direct `rsqlite-vfs` dependencies are gone, and `install_opfs_vfs` passes `sqlite_wasm_rs::WasmOsCallback`
+to the SAH-pool VFS directly. The crate also turns on `sqlite-wasm-rs` 0.6's `wasm-bindgen` feature:
+0.6 no longer carries its own sleep, randomness, entropy, clock and `localtime`, it imports them as
+`rust_sqlite_wasm_host_*` symbols, and that feature is what exports them (without it a browser build
+failed to link with `undefined symbol: rust_sqlite_wasm_host_sleep`). No API changes, and the OPFS
+file layout is unchanged.
 
 ### `cratestack_cbor`: the page can name where the web wasm is
 

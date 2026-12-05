@@ -35,6 +35,7 @@ use crate::client::computed_params::{
 };
 use crate::shared::{ident, pluralize, to_snake_case};
 
+use super::procedures_trait::{Transport, generate_procedures_trait};
 use model::generate_generated_rpc_model_client;
 use procedure::generate_generated_rpc_procedure_client_method;
 
@@ -68,10 +69,20 @@ pub(super) fn generate_generated_rpc_client_module(
             }
         })
         .collect::<Vec<_>>();
-    let procedure_methods = procedures
-        .iter()
-        .map(|procedure| generate_generated_rpc_procedure_client_method(procedure, bearing))
-        .collect::<Result<Vec<_>, String>>()?;
+    let mut procedure_methods = Vec::new();
+    let mut procedure_sigs = Vec::new();
+    for procedure in procedures {
+        let (tokens, sig) = generate_generated_rpc_procedure_client_method(procedure, bearing)?;
+        procedure_methods.push(tokens);
+        procedure_sigs.push(sig);
+    }
+    let procedures_trait = generate_procedures_trait(
+        &procedure_sigs,
+        &Transport {
+            error: quote! { ::cratestack::client_rust::RpcClientError },
+            extra_args: quote! {},
+        },
+    );
 
     let compact_ctor = super::compact_ctor::compact_constructor();
     Ok(quote! {
@@ -161,6 +172,8 @@ pub(super) fn generate_generated_rpc_client_module(
 
                 #(#subscription_methods)*
             }
+
+            #procedures_trait
         }
     })
 }
