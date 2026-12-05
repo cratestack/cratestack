@@ -49,14 +49,14 @@ pub(crate) fn from_cratestack(uri: &str, error: CratestackError) -> ErrorData {
     // A resource read owns no `@isolation` attempt: an abort reaching it is
     // answered as `INTERNAL_ERROR` (docs/design/procedure-isolation.md §6).
     let error = error.disowned_transaction_abort().unwrap_or(error);
-    match error {
+    match error.peel() {
         CratestackError::NotFound(_) | CratestackError::Forbidden(_) => not_found(),
         CratestackError::Validation(_) | CratestackError::BadRequest(_) => {
             let envelope = error.into_response();
             ErrorData::invalid_params(envelope.message, Some(json!({ "code": envelope.code })))
         }
-        other => {
-            let envelope = other.into_response();
+        _ => {
+            let envelope = error.into_response();
             ErrorData::internal_error(envelope.message, Some(json!({ "code": envelope.code })))
         }
     }

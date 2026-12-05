@@ -42,6 +42,7 @@ pub const fn rpc_code(error: &CratestackError) -> &'static str {
         CratestackError::StreamEnded(end) if end.reason.is_forbidden() => "permission_denied",
         CratestackError::StreamEnded(end) if end.reason.is_unavailable() => "unavailable",
         CratestackError::StreamEnded(_) => "unauthenticated",
+        CratestackError::Detailed(wrapped) => rpc_code(wrapped.inner()),
     }
 }
 

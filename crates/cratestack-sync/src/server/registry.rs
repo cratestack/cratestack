@@ -58,7 +58,7 @@ pub enum MutationError {
 impl From<CratestackError> for MutationError {
     fn from(error: CratestackError) -> Self {
         let message = error.to_string();
-        match error {
+        match error.peel() {
             CratestackError::PreconditionFailed(_)
             | CratestackError::Conflict(_)
             | CratestackError::ConflictTyped(_) => Self::Reject(RejectCode::Conflict, message),
@@ -69,7 +69,7 @@ impl From<CratestackError> for MutationError {
             CratestackError::Validation(_) | CratestackError::BadRequest(_) => {
                 Self::Reject(RejectCode::Invalid, message)
             }
-            other => Self::Fatal(other),
+            _ => Self::Fatal(error),
         }
     }
 }

@@ -57,6 +57,9 @@ impl RpcErrorBody {
         if let CratestackError::StreamEnded(end) = error {
             body.details = Some(end.details());
         }
+        if let Some(details) = error.public_details() {
+            body.details = Some(details.clone());
+        }
         body
     }
 

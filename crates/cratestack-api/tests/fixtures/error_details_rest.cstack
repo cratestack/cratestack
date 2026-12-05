@@ -1,0 +1,23 @@
+// Structured error details on every transport (`CratestackError::with_details`):
+// a unary procedure and a subscription procedure whose errors carry details.
+// Dedicated to `tests/error_details_rest.rs`.
+
+transport rest
+
+datasource db {
+  provider = "none"
+}
+
+type Args {
+  kind String
+}
+
+type Reply {
+  kind String
+}
+
+procedure fail(args: Args): Reply
+  @allow(auth() != null)
+
+subscription procedure ticks(args: Args): Reply
+  @allow(auth() != null)

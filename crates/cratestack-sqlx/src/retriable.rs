@@ -32,7 +32,7 @@ pub(crate) const PG_DEADLOCK_DETECTED_SQLSTATE: &str = "40P01";
 /// `Some("40001")` for a serialization failure, `Some("40P01")` for a
 /// detected deadlock, `None` for anything else.
 pub(crate) fn retriable_sqlstate(error: &CratestackError) -> Option<&'static str> {
-    match error {
+    match error.peel() {
         CratestackError::DatabaseTyped(info) | CratestackError::ConflictTyped(info) => {
             retriable_code(info.sqlstate.as_deref()?)
         }

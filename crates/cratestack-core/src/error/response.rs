@@ -121,6 +121,13 @@ impl CratestackError {
                 message: end.message,
                 ..Default::default()
             },
+            Self::Detailed(wrapped) => {
+                let (inner, details) = wrapped.into_parts();
+                CratestackErrorResponse {
+                    details: Some(Value::from_plain_json(details)),
+                    ..inner.into_response()
+                }
+            }
             other => CratestackErrorResponse {
                 code,
                 message: other.public_message().into_owned(),

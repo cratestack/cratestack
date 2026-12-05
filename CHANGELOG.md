@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Structured details on every error, on every transport (ADR 0025)
+
+**Additive; no breaking change.** A procedure that returned an error with structured members (a position, a limit, the rule that refused, its own stable code) used to reach an RPC client as `{code, message}` only. A host that ported a REST API onto RPC lost them.
+
+- **New API:** `CratestackError::with_details(self, serde_json::Value) -> Self`, plus `public_details()` and `peel()` (the variant without the wrapper). It adds the `#[non_exhaustive]` variant `CratestackError::Detailed(ErrorDetails)`, which keeps the inner error's status, code and public message. Match on `error.peel()` instead of `error`.
+- **Where they arrive:** RPC unary, RPC batch frames, the terminal error of a `@stream`/subscription (cbor-seq, SSE, sockets) and REST, as `RpcErrorBody::details` and `CratestackErrorResponse::details`. The Rust client reads them in `RpcRemoteError.body.details` and `ClientError::Remote { error.details }`; the Dart and TypeScript clients already expose `details` of any error body and are unchanged.
+- **Public only:** `with_details` is ignored on `Internal`, `Database`, `DatabaseTyped` and `Codec` (their payload is operator text), on `TransactionAborted` and on `StreamEnded` (the framework owns their details). A `Unauthorized` or `Forbidden` becomes an `AuthRefusal` with the details.
+- **Bounded:** details over `MAX_ERROR_DETAILS_BYTES` (8 KiB of JSON) and `null` are dropped, and the error is returned as it was.
+- **A host's own code** goes in the details, for example `json!({"code": "quota_exceeded"})`. The top-level `code` stays the framework's.
+- **Unchanged on the wire:** an error without details encodes byte for byte as before; a body that omits `details` still reads as `None`.
+- **Not covered:** the REST per-item `BatchItemError` of the generated model batch routes keeps `{code, message}`: it is built from store errors, not procedure errors, and a new field would break its struct literals.
+
 ## 0.23.0 (2026-12-05)
 
 ### Rust client: `CompactStart`, compact keys from the first call (ADR 0025 §4)
