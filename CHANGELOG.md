@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Rust client: the `HttpTransport` seam (ADR 0025)
+
+**Additive; no breaking change.** A generated Rust client can now send through a host's own transport instead of `reqwest`, as the Dart client has since 0.16.0 (`CratestackHttpTransport`, cratestack#1204). Use it for an HTTP stack of your own (HTTP/3, a WebSocket, a platform client), a signer that wraps the final request bytes in a format of its own, or a fake that answers from memory.
+
+- **New in `cratestack-client-rust`:** the `transport` module with `HttpTransport` (one method, `send`), `TransportRequest` (method, absolute URL, headers, `RequestBody`, `RequestIdempotency`), `TransportResponse` (status, headers, a `BodyStream` read as it arrives; `TransportResponse::buffered` for tests), `RequestBody` (`Full` or `Stream`) and `HttpTransportError` (`unsent` or `broken`, `may_have_run()`).
+- **Constructors:** `CratestackClient::from_transport(config, codec, transport)` builds no `reqwest::Client` and installs no `rustls` provider; `CratestackClient::with_transport(transport)` swaps the transport of an existing client.
+- **Errors:** a transport that got no answer surfaces as the new `ClientError::HttpTransport` and `RpcClientError::HttpTransport` (both enums are `#[non_exhaustive]`), and as `RuntimeErrorCode::Transport` over the FFI bridge. A 4xx or 5xx from the transport is mapped exactly as one from `reqwest`.
+- **What goes through it:** buffered calls, streamed calls and `@stream` procedures (items are decoded as the body's chunks arrive), RPC unary and batch calls, sealed (COSE) calls, and SSE and cbor-seq subscriptions. WebSocket and WebTransport subscriptions keep their own connections.
+- `http` is now a direct dependency of `cratestack-client-rust`. It was already in every build's graph through `reqwest`, so nothing new is resolved.
+
 ### `cratestack_cbor`: the page can name where the web wasm is
 
 A Flutter web release that serves its files from its own folder (its

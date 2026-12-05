@@ -62,6 +62,11 @@ pub enum ClientError {
     #[cfg(feature = "middleware")]
     #[error("middleware error: {0}")]
     Middleware(#[source] crate::middleware::MiddlewareError),
+    /// A host [`HttpTransport`](crate::HttpTransport) got no answer
+    /// (ADR 0025). Its [`may_have_run`](crate::HttpTransportError::may_have_run)
+    /// says whether the server can have seen the call.
+    #[error("transport error: {0}")]
+    HttpTransport(#[source] crate::transport::HttpTransportError),
     #[error("codec error: {0}")]
     Codec(#[from] CratestackError),
     #[error("state error: {0}")]

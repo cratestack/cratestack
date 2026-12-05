@@ -50,13 +50,10 @@ pub(super) async fn open<C: HttpClientCodec, T: DeserializeOwned + Send + 'stati
 /// The subscription an answered open carries, however the open was sent.
 pub(super) async fn read<C: HttpClientCodec, T: DeserializeOwned + Send + 'static>(
     client: &CratestackClient<C>,
-    response: reqwest::Response,
+    response: crate::client::http::HttpResponse,
 ) -> Result<ClientSubscription<T>, ClientError> {
-    let content_type = response
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|value| value.to_str().ok())
-        .unwrap_or("");
+    let content_type = response.content_type();
+    let content_type = content_type.as_str();
     if !is_cbor_seq(content_type) {
         return Err(ClientError::InvalidResponse(format!(
             "expected a {ACCEPT} subscription body, got Content-Type `{content_type}`"
@@ -127,7 +124,7 @@ pub(super) fn frames<S>(
     limit: usize,
 ) -> impl Stream<Item = Result<ServerFrame, ClientError>>
 where
-    S: Stream<Item = Result<Bytes, reqwest::Error>> + Unpin,
+    S: Stream<Item = Result<Bytes, ClientError>> + Unpin,
 {
     struct State<S> {
         bytes: S,
@@ -164,7 +161,7 @@ where
                     Ok(items) => state.ready.extend(items),
                     Err(error) => return Some((Err(error.into()), None)),
                 },
-                Some(Err(error)) => return Some((Err(error.into()), None)),
+                Some(Err(error)) => return Some((Err(error), None)),
                 None if state.decoder.pending_len() > 0 => {
                     let error = ClientError::InvalidResponse(
                         "the subscription body ended in the middle of a frame".to_owned(),

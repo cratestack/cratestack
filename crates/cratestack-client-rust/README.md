@@ -79,6 +79,54 @@ impl RequestAuthorizer for HmacAuthorizer {
 let client = runtime.with_request_authorizer(Arc::new(HmacAuthorizer { key }));
 ```
 
+## HTTP Transport
+
+`HttpTransport` is the seam under every call (ADR 0025, the counterpart of the Dart
+client's `CratestackHttpTransport`). Give the client one and it sends through it
+instead of `reqwest`: your own HTTP stack, HTTP/3, a WebSocket, a signer that wraps
+the final bytes in a format of its own, or a fake that answers from memory. The client
+still encodes, authorizes, seals and builds the URL; the transport gets the finished
+request.
+
+```rust
+use std::sync::Arc;
+use cratestack_client_rust::{
+    CborCodec, ClientConfig, CratestackClient, HttpTransport, HttpTransportError,
+    TransportRequest, TransportResponse,
+};
+
+struct MyStack;
+
+#[async_trait::async_trait]
+impl HttpTransport for MyStack {
+    async fn send(&self, request: TransportRequest) -> Result<TransportResponse, HttpTransportError> {
+        // send `request.method`, `request.url`, `request.headers` and `request.body`,
+        // and return the answer's status, headers and body stream for every status
+        todo!()
+    }
+}
+
+let client = CratestackClient::from_transport(config, CborCodec, Arc::new(MyStack));
+```
+
+The contract:
+
+- Return the response for **every** status; the client maps a 4xx or 5xx itself.
+- Return `HttpTransportError` only when no answer came, with `unsent` (the request
+  never left) or `broken` (it may have run). The client surfaces it as
+  `ClientError::HttpTransport` or `RpcClientError::HttpTransport`.
+- You may rewrite the body and the headers, and choose a wrapper per message. A
+  server, or a gateway in front of it, removes the wrapper again.
+- Follow no redirect, and retry only when `request.idempotency` says it is safe.
+  `TransportRequest::try_clone` gives a copy for another attempt.
+- The response body is a stream: hand chunks over as they arrive and `@stream`
+  items reach the caller as soon as each one is whole. A request body is a
+  `RequestBody`: `Full` bytes today, or a `Stream` read once.
+
+Buffered calls, streams, RPC unary and batch calls, sealed calls and SSE
+subscriptions go through the transport. WebSocket and WebTransport subscriptions
+keep their own connections.
+
 ## HTTP Middleware
 
 `middleware` feature (off by default; adds nothing to a default build's dependency
