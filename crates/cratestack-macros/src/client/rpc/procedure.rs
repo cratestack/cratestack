@@ -9,6 +9,7 @@ use cratestack_core::{Procedure, TypeArity};
 use quote::quote;
 use std::collections::BTreeSet;
 
+use crate::client::procedures_trait::ProcedureSig;
 use crate::computed::{ProcedureOutputComposition, procedure_output_composition};
 use crate::procedure::procedure_client_output_item_tokens;
 use crate::shared::{ident, to_snake_case};
@@ -20,7 +21,7 @@ use crate::shared::{ident, to_snake_case};
 pub(super) fn generate_generated_rpc_procedure_client_method(
     procedure: &Procedure,
     bearing: &BTreeSet<String>,
-) -> Result<proc_macro2::TokenStream, String> {
+) -> Result<(proc_macro2::TokenStream, ProcedureSig), String> {
     let method_ident = ident(&to_snake_case(&procedure.name));
     let module_ident = ident(&to_snake_case(&procedure.name));
     let op_id = cratestack_core::procedure_op_key(procedure, true);
@@ -43,7 +44,13 @@ pub(super) fn generate_generated_rpc_procedure_client_method(
         _ => None,
     };
     if let Some(item_type) = list_item_type {
-        return Ok(quote! {
+        let sig = ProcedureSig {
+            method: method_ident.clone(),
+            module: module_ident.clone(),
+            ok: quote! { ::cratestack::client_rust::RpcStream<#item_type> },
+            stream_item: Some(item_type.clone()),
+        };
+        let tokens = quote! {
             #[doc = concat!(
                 "Streaming RPC call to `",
                 #op_id,
@@ -64,7 +71,8 @@ pub(super) fn generate_generated_rpc_procedure_client_method(
                     .call_streaming::<_, #item_type>(#op_id, args)
                     .await
             }
-        });
+        };
+        return Ok((tokens, sig));
     }
 
     // Unary procedure → BatchableCall. `.await` to fire immediately,
@@ -90,7 +98,13 @@ pub(super) fn generate_generated_rpc_procedure_client_method(
         None => quote! { super::procedures::#module_ident::Output },
     };
 
-    Ok(quote! {
+    let sig = ProcedureSig {
+        method: method_ident.clone(),
+        module: module_ident.clone(),
+        ok: output_type.clone(),
+        stream_item: None,
+    };
+    let tokens = quote! {
         #[doc = concat!(
             "Unary RPC call to `",
             #op_id,
@@ -107,5 +121,6 @@ pub(super) fn generate_generated_rpc_procedure_client_method(
                 args,
             )
         }
-    })
+    };
+    Ok((tokens, sig))
 }
