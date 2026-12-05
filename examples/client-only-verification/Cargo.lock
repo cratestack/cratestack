@@ -246,6 +246,7 @@ dependencies = [
  "cratestack-cose",
  "cratestack-webtransport",
  "futures-util",
+ "http",
  "minicbor",
  "minicbor-serde",
  "reqwest",

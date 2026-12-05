@@ -53,6 +53,10 @@ pub enum RpcClientError {
     #[cfg(feature = "middleware")]
     #[error("middleware error: {0}")]
     Middleware(#[source] crate::middleware::MiddlewareError),
+    /// RPC parity for [`ClientError::HttpTransport`] (ADR 0025): a host
+    /// transport got no answer.
+    #[error("transport error: {0}")]
+    HttpTransport(#[source] crate::transport::HttpTransportError),
     #[error("codec error: {0}")]
     Codec(#[from] CratestackError),
     #[error("invalid response: {0}")]
@@ -107,6 +111,7 @@ pub(crate) fn http_status_for_rpc_code(code: &str) -> StatusCode {
 pub(crate) fn client_error_to_rpc(error: ClientError) -> RpcClientError {
     match error {
         ClientError::Transport(error) => RpcClientError::Transport(error),
+        ClientError::HttpTransport(error) => RpcClientError::HttpTransport(error),
         #[cfg(feature = "middleware")]
         ClientError::Middleware(error) => RpcClientError::Middleware(error),
         ClientError::Codec(error) => RpcClientError::Codec(error),

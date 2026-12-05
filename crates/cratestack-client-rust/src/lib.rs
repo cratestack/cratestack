@@ -6,6 +6,7 @@ mod config;
 mod envelope;
 mod envelope_error;
 mod error;
+mod fake_support;
 mod idempotency;
 #[cfg(feature = "middleware")]
 mod middleware;
@@ -18,6 +19,7 @@ mod streaming;
 mod streaming_callback;
 mod subscription;
 mod task;
+pub mod transport;
 
 #[cfg(test)]
 mod tests;
@@ -30,6 +32,7 @@ pub use cratestack_core::rpc::{
     RpcSubscribeInput, rpc_code,
 };
 
+pub use async_trait;
 pub use auth::{AuthorizationRequest, RequestAuthorizer};
 pub use client::{
     CompactStart, CratestackClient, PreparedCall, RouteRef, TypedResponse, encode_path_segment,
@@ -58,6 +61,7 @@ pub use cratestack_webtransport::ServerTrust;
 pub use envelope::{ClientEnvelope, OpenedResponse, PendingResponse, SealCall, SealedCall};
 pub use envelope_error::EnvelopeError;
 pub use error::{ClientError, HeaderPair, QueryPair};
+pub use fake_support::{UNIMPLEMENTED_CODE, replay_stream};
 pub use idempotency::RequestIdempotency;
 #[cfg(feature = "middleware")]
 pub use middleware::MiddlewareError;
@@ -85,4 +89,7 @@ pub use streaming::CborSeqChunkDecoder;
 pub use streaming_callback::RuntimeChunkWire;
 pub use subscription::{
     ClientSubscription, FramesMode, SubscriptionTarget, SubscriptionTransport, rpc_error_to_client,
+};
+pub use transport::{
+    BodyStream, HttpTransport, HttpTransportError, RequestBody, TransportRequest, TransportResponse,
 };

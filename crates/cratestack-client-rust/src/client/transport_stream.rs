@@ -17,7 +17,7 @@ where
 {
     /// Streaming counterpart to `request_raw_with_query_and_accept`.
     /// Same prep (URL, headers, auth, canonical request), but returns
-    /// the raw `reqwest::Response` instead of buffering the body — so
+    /// the raw `crate::client::http::HttpResponse` instead of buffering the body — so
     /// callers can drive `bytes_stream()` themselves.
     ///
     /// Rejects non-2xx responses with `ClientError::Remote` after
@@ -32,7 +32,7 @@ where
         canonical_query: Option<&str>,
         headers: &[HeaderPair<'_>],
         accept: &'static str,
-    ) -> Result<reqwest::Response, ClientError> {
+    ) -> Result<crate::client::http::HttpResponse, ClientError> {
         self.request_streamed_compact(method, path, body, canonical_query, headers, accept, false)
             .await
             .map(|(response, _)| response)
@@ -51,7 +51,7 @@ where
         headers: &[HeaderPair<'_>],
         accept: &'static str,
         compact: bool,
-    ) -> Result<(reqwest::Response, Option<ItemTranscoder>), ClientError> {
+    ) -> Result<(crate::client::http::HttpResponse, Option<ItemTranscoder>), ClientError> {
         // Every stream and subscription goes through here. Sealed streams are
         // ADR 0006 P1; until then a client with an envelope refuses them
         // instead of sending a plain request.

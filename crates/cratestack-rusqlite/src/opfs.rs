@@ -32,9 +32,7 @@
 
 use sqlite_wasm_vfs::sahpool::{OpfsSAHPoolCfgBuilder, install as sahpool_install};
 
-mod os_callback;
-
-use os_callback::BridgedOsCallback;
+use sqlite_wasm_rs::WasmOsCallback;
 
 /// Options for the OPFS SAH-pool VFS.
 #[derive(Debug, Clone)]
@@ -99,7 +97,7 @@ pub async fn install_opfs_vfs(options: &OpfsOptions) -> Result<(), OpfsInstallEr
         // `u32` -> `usize` is lossless on wasm32, the only target this module builds for.
         .initial_capacity(options.initial_capacity as usize)
         .build();
-    sahpool_install::<BridgedOsCallback>(&cfg, options.set_as_default)
+    sahpool_install::<WasmOsCallback>(&cfg, options.set_as_default)
         .await
         .map(|_| ())
         .map_err(|error| {
