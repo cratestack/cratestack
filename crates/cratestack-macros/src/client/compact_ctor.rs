@@ -22,5 +22,21 @@ pub(super) fn compact_constructor() -> TokenStream {
                     .expect("the generated KEY_TABLES artifact is valid"),
             )
         }
+
+        /// Like [`Self::with_compact_keys`], choosing when request bodies
+        /// start going out compact (ADR 0025 §4).
+        /// `CompactStart::Always` sends compact from the first call and
+        /// never falls back to named keys.
+        pub fn with_compact_keys_starting(
+            runtime: ::cratestack::client_rust::CratestackClient<C>,
+            start: ::cratestack::client_rust::CompactStart,
+        ) -> Self {
+            Self::new(
+                runtime
+                    .with_compact_key_bytes(super::KEY_TABLES, super::OP_CONTRACTS)
+                    .expect("the generated KEY_TABLES artifact is valid")
+                    .with_compact_start(start),
+            )
+        }
     }
 }

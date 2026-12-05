@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Rust client: `CompactStart`, compact keys from the first call (ADR 0025 §4)
+
+**Additive; no breaking change.** A client with compact wire keys on can now choose when its request bodies start going out compact.
+
+- **`CompactStart::Adaptive`** is the default and today's behaviour: an op's request goes compact only after one of its answers came back compact, and a `415` turns it back to named keys.
+- **`CompactStart::Always`** sends compact from the first call and never falls back: a `415` is returned as the error it is. It is for a client built from the same schema as the server (the `Cratestack-Contract` selector proves it on every call), and for a host that negotiates in a wrapper of its own.
+- **New API:** `cratestack_client_rust::CompactStart` (`#[non_exhaustive]`), `CratestackClient::with_compact_start(start)` (call it after `with_compact_keys`; without compact keys it changes nothing), and the generated `Client::with_compact_keys_starting(runtime, start)` on both REST and RPC clients.
+- Dart and TypeScript clients are unchanged: this is a Rust client option.
+
 ### Rust client: the `HttpTransport` seam (ADR 0025)
 
 **Additive; no breaking change.** A generated Rust client can now send through a host's own transport instead of `reqwest`, as the Dart client has since 0.16.0 (`CratestackHttpTransport`, cratestack#1204). Use it for an HTTP stack of your own (HTTP/3, a WebSocket, a platform client), a signer that wraps the final request bytes in a format of its own, or a fake that answers from memory.
