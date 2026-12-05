@@ -14,6 +14,7 @@ mod auth_refusal;
 mod auth_refusal_claim;
 mod cuid_check;
 mod db_info;
+mod detailed;
 mod response;
 mod stream_end;
 // Doctest-only: `AbortOwnership::Claimed` cannot be forged from outside.
@@ -29,11 +30,14 @@ mod tests_auth_refusal;
 mod tests_auth_refusal_claim;
 #[cfg(test)]
 mod tests_db_info;
+#[cfg(test)]
+mod tests_detailed;
 
 pub use aborted::{AbortOwnership, TransactionAbort};
 pub use auth_refusal::{AuthRefusal, AuthRefusalKind, RESERVED_ENVELOPE_MEMBERS};
 pub use cuid_check::parse_cuid;
 pub use db_info::DbErrorInfo;
+pub use detailed::{ErrorDetails, MAX_ERROR_DETAILS_BYTES};
 pub use response::CratestackErrorResponse;
 pub(crate) use response::visible_extra_members;
 pub use stream_end::{StreamEndNotice, StreamEndReason};
@@ -144,6 +148,11 @@ pub enum CratestackError {
     /// `{"reason": ..}`.
     #[error("stream ended: {}", .0.message)]
     StreamEnded(StreamEndNotice),
+    /// An error plus structured, public details, from
+    /// [`CratestackError::with_details`]. It keeps the inner error's status,
+    /// code and public message; match on [`CratestackError::peel`].
+    #[error("{}", .0.inner())]
+    Detailed(ErrorDetails),
 }
 
 impl From<StreamEndNotice> for CratestackError {
@@ -177,6 +186,7 @@ impl CratestackError {
             Self::StreamEnded(end) if end.reason.is_forbidden() => "FORBIDDEN",
             Self::StreamEnded(end) if end.reason.is_unavailable() => "UNAVAILABLE",
             Self::StreamEnded(_) => "UNAUTHORIZED",
+            Self::Detailed(wrapped) => wrapped.inner().code(),
         }
     }
 
@@ -207,6 +217,7 @@ impl CratestackError {
                 StatusCode::SERVICE_UNAVAILABLE
             }
             Self::StreamEnded(_) => StatusCode::UNAUTHORIZED,
+            Self::Detailed(wrapped) => wrapped.inner().status_code(),
         }
     }
 
@@ -239,6 +250,7 @@ impl CratestackError {
             Self::TransactionAborted(abort) => Cow::Borrowed(abort.info.detail.as_str()),
             Self::AuthRefused(refusal) => Cow::Borrowed(refusal.message()),
             Self::StreamEnded(end) => Cow::Borrowed(end.message.as_str()),
+            Self::Detailed(wrapped) => wrapped.inner().public_message(),
         }
     }
 
@@ -279,6 +291,7 @@ impl CratestackError {
             }
             Self::AuthRefused(refusal) => Some(refusal.message()).filter(|m| !m.is_empty()),
             Self::StreamEnded(end) => Some(end.message.as_str()).filter(|m| !m.is_empty()),
+            Self::Detailed(wrapped) => wrapped.inner().detail(),
         }
     }
 
@@ -293,6 +306,7 @@ impl CratestackError {
             Self::DatabaseTyped(info)
             | Self::ConflictTyped(info)
             | Self::TransactionAborted(TransactionAbort { info, .. }) => info.sqlstate.as_deref(),
+            Self::Detailed(wrapped) => wrapped.inner().db_sqlstate(),
             _ => None,
         }
     }
@@ -343,6 +357,7 @@ impl CratestackError {
     fn db_info(&self) -> Option<&DbErrorInfo> {
         match self {
             Self::DatabaseTyped(info) | Self::ConflictTyped(info) => Some(info),
+            Self::Detailed(wrapped) => wrapped.inner().db_info(),
             _ => None,
         }
     }

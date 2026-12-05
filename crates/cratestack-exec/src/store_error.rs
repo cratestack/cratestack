@@ -89,7 +89,7 @@ impl StoreErrorPolicy {
     pub fn permits(self, error: &CratestackError) -> bool {
         match self {
             Self::Deny => false,
-            Self::Allow => matches!(error, CratestackError::Unavailable(_)),
+            Self::Allow => matches!(error.peel(), CratestackError::Unavailable(_)),
         }
     }
 }

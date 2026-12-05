@@ -126,8 +126,8 @@ pub use decimal::RustDecimal;
 pub use envelope::{InMemoryNonceStore, KeyProvider, NonceStore, StaticKeyProvider};
 pub use error::{
     AbortOwnership, AuthRefusal, AuthRefusalKind, CratestackError, CratestackErrorResponse,
-    DbErrorInfo, RESERVED_ENVELOPE_MEMBERS, StreamEndNotice, StreamEndReason, TransactionAbort,
-    parse_cuid,
+    DbErrorInfo, ErrorDetails, MAX_ERROR_DETAILS_BYTES, RESERVED_ENVELOPE_MEMBERS, StreamEndNotice,
+    StreamEndReason, TransactionAbort, parse_cuid,
 };
 pub use events::{
     CratestackEventBus, CratestackEventEnvelope, CratestackEventFuture, ModelEvent, ModelEventKind,
