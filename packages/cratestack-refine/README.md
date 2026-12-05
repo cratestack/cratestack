@@ -237,7 +237,24 @@ instead of one.
 
 A cratestack `procedure` has no other home in a `DataProvider`. Pass a `procedures` map to
 `createCratestackDataProvider`'s (or `createCratestackRpcDataProvider`'s) second argument and call
-it through refine's `custom` — identical shape on both providers:
+it through refine's `custom` — identical shape on both providers. With `--refine`, the generator
+writes the map too, next to the resource manifest:
+
+```ts
+import { cratestackRefineProcedures, cratestackRefineResources } from "./generated/src/refine.js";
+
+const dataProvider = createCratestackDataProvider(cratestackRefineResources(client), {
+  procedures: cratestackRefineProcedures(client),
+});
+```
+
+`cratestackRefineProcedures(client)` has one entry per procedure (subscriptions are streams, not
+calls, so they are left out), keyed like `client.procedures.<name>`. Each entry is typed from the
+generated client: called directly, it takes the procedure's own arguments and returns its own
+result type, and the map as a whole is assignable to `procedures`. A schema with procedures and no
+model gets an empty resource map and a full procedures map.
+
+Writing the map by hand still works, and it is the same shape:
 
 ```ts
 const dataProvider = createCratestackDataProvider(resources, {

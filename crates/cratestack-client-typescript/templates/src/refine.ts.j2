@@ -4,7 +4,8 @@
 // carries the facts refine needs that this client encodes only in its
 // TypeScript types and exposes nowhere at runtime: which model API backs
 // the resource, the `@id` field's name, whether the model is `@@paged`,
-// and which field carries `@version` (if any).
+// and which field carries `@version` (if any). `cratestackRefineProcedures`
+// is the matching `procedures` map for refine's `custom`.
 import type { {{ refine_resource_map_type }} } from "@cratestack/refine";
 
 import type { {{ client_class_name }} } from "./client.js";
@@ -55,6 +56,59 @@ export function cratestackRefineResources(client: {{ client_class_name }}): {{ r
       versionField: "{{ resource.version_field }}",
 {% endif %}
     },
+{% endfor %}
+  };
+}
+
+type CratestackProceduresApi = {{ client_class_name }}["procedures"];
+
+/** Every procedure name this schema defines (subscriptions are streams, not calls, and are left out). */
+{% if procedures %}
+export type CratestackRefineProcedureName =
+{% for procedure in procedures %}
+  | "{{ procedure.method_name }}"{% if loop.last %};{% endif %}
+
+{% endfor %}
+{% else %}
+export type CratestackRefineProcedureName = never;
+{% endif %}
+
+/**
+ * The `procedures` map's type: one entry per procedure, keyed by the same name as
+ * `client.procedures.<name>`. Called with the procedure's own arguments an entry
+ * returns its own result type; the second signature is what lets the whole map be
+ * assigned to `@cratestack/refine`'s `procedures` option, which types every entry as
+ * `(args: unknown) => Promise<unknown>`.
+ */
+export type CratestackRefineProcedures = {
+  readonly [Name in CratestackRefineProcedureName]: {
+    (args: Parameters<CratestackProceduresApi[Name]>[0]): ReturnType<CratestackProceduresApi[Name]>;
+    (args: unknown): Promise<unknown>;
+  };
+};
+
+/**
+ * Build the `procedures` map for `createCratestackDataProvider` (or the RPC one), so
+ * refine's `custom` can call this schema's procedures with no hand-written glue.
+ *
+ * ```ts
+ * const client = new {{ client_class_name }}({ baseUrl });
+ * const dataProvider = createCratestackDataProvider(cratestackRefineResources(client), {
+ *   procedures: cratestackRefineProcedures(client),
+ * });
+ *
+ * await dataProvider.custom!({ url: "", method: "post", meta: { procedure: "publishPost" }, payload: { args: { postId: 1 } } });
+ * ```
+ *
+ * `payload` is exactly what `client.procedures.<name>(...)` takes: the generated `<Name>Args` object, whose
+ * `args` field holds the procedure's own parameter.
+ */
+export function cratestackRefineProcedures(client: {{ client_class_name }}): CratestackRefineProcedures {
+  const api = client.procedures;
+  return {
+{% for procedure in procedures %}
+    "{{ procedure.method_name }}": (args: unknown) =>
+      api.{{ procedure.method_name }}(args as Parameters<CratestackProceduresApi["{{ procedure.method_name }}"]>[0]),
 {% endfor %}
   };
 }

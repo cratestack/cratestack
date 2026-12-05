@@ -121,6 +121,12 @@ only the emitted `cratestackRefineResources()`'s return type changes, to whichev
 `@cratestack/refine` type matches that transport's provider (`ResourceMap` for REST,
 `RpcResourceMap` for RPC).
 
+The same file also holds `cratestackRefineProcedures(client)`: the `procedures` map for
+refine's `custom`, one entry per procedure (subscriptions are streams, not calls, and are
+left out), keyed like `client.procedures.<name>`. Each entry keeps its own argument and
+result types, and the whole map is assignable to the providers' `procedures` option, so a
+schema with procedures and no model needs no hand-written glue either.
+
 Additive by construction: with the flag off, every emitted file is byte-identical, and
 `tests/refine_generator.rs` asserts that rather than trusting it. With it on, only
 `package.json` (peer/dev dependency) and `src/index.ts` (re-export) change alongside the
