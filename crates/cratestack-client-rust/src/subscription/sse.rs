@@ -37,7 +37,7 @@ pub(super) async fn open<C: HttpClientCodec, T: DeserializeOwned + Send + 'stati
 /// The subscription an answered open carries, however the open was sent.
 pub(super) async fn read<C: HttpClientCodec, T: DeserializeOwned + Send + 'static>(
     client: &CratestackClient<C>,
-    response: reqwest::Response,
+    response: crate::client::http::HttpResponse,
 ) -> Result<ClientSubscription<T>, ClientError> {
     let mut events = Box::pin(events(
         response.bytes_stream(),
@@ -98,7 +98,7 @@ pub(super) struct Event {
 /// resumes where the previous one stopped.
 pub(super) fn events<S>(bytes: S, limit: usize) -> impl Stream<Item = Result<Event, ClientError>>
 where
-    S: Stream<Item = Result<Bytes, reqwest::Error>> + Unpin,
+    S: Stream<Item = Result<Bytes, ClientError>> + Unpin,
 {
     // `start`: the consumed prefix of `buffer`. `scanned`: how far the
     // unconsumed part has been searched for a delimiter (absolute index), so
@@ -139,7 +139,7 @@ where
                 match bytes.next().await? {
                     Ok(chunk) => buffer.extend_from_slice(&chunk),
                     Err(error) => {
-                        return Some((Err(error.into()), Some((bytes, buffer, start, scanned))));
+                        return Some((Err(error), Some((bytes, buffer, start, scanned))));
                     }
                 }
             }

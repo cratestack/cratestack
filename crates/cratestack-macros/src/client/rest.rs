@@ -5,20 +5,21 @@
 //! (defaults to CBOR).
 
 mod model;
+mod procedure;
 
 use std::collections::BTreeSet;
 
 use cratestack_core::{Model, Procedure};
 use quote::quote;
 
+use super::procedures_trait::{Transport, generate_procedures_trait};
 use crate::client::computed_params::{
     generate_model_computed_params_struct, model_computed_params_ident,
 };
-use crate::computed::{ProcedureOutputComposition, procedure_output_composition};
-use crate::procedure::procedure_client_output_item_tokens;
 use crate::shared::{ident, pluralize, to_snake_case};
 
 use model::generate_generated_model_client;
+use procedure::generate_generated_procedure_client_method;
 
 pub(super) fn generate_generated_client_module(
     models: &[Model],
@@ -50,10 +51,20 @@ pub(super) fn generate_generated_client_module(
             }
         })
         .collect::<Vec<_>>();
-    let procedure_methods = procedures
-        .iter()
-        .map(|procedure| generate_generated_procedure_client_method(procedure, bearing))
-        .collect::<Result<Vec<_>, String>>()?;
+    let mut procedure_methods = Vec::new();
+    let mut procedure_sigs = Vec::new();
+    for procedure in procedures {
+        let (tokens, sig) = generate_generated_procedure_client_method(procedure, bearing)?;
+        procedure_methods.push(tokens);
+        procedure_sigs.push(sig);
+    }
+    let procedures_trait = generate_procedures_trait(
+        &procedure_sigs,
+        &Transport {
+            error: quote! { ::cratestack::client_rust::ClientError },
+            extra_args: quote! { , &[] },
+        },
+    );
 
     let compact_ctor = super::compact_ctor::compact_constructor();
     Ok(quote! {
@@ -117,84 +128,8 @@ pub(super) fn generate_generated_client_module(
 
                 #(#subscription_methods)*
             }
-        }
-    })
-}
 
-/// `bearing`-driven output type: a procedure whose return type reaches a
-/// computed-bearing owner (`procedure_output_composition`, `None` for
-/// every procedure today except the ones this feature added coverage
-/// for) decodes into the sibling `super::wire::<Owner>` struct instead of
-/// `super::procedures::<name>::Output` — that `Output` alias is the
-/// procedure's own server-side return type (`generate_procedure_module`),
-/// which composition resolves computed fields *into* before encoding but
-/// whose Rust type never carried them (`docs/design/computed-fields.md`'s
-/// "Exclusions" section). Every other procedure keeps the exact tokens
-/// this function emitted before `@computed` existed.
-fn generate_generated_procedure_client_method(
-    procedure: &Procedure,
-    bearing: &BTreeSet<String>,
-) -> Result<proc_macro2::TokenStream, String> {
-    let method_ident = ident(&to_snake_case(&procedure.name));
-    let module_ident = ident(&to_snake_case(&procedure.name));
-    // Versioned (`@api_version`) procedures are mounted under their version
-    // prefix; same derivation the server's router uses.
-    let route_path = cratestack_core::procedure_route::procedure_rest_route_path(procedure);
-    // A procedure route has no path parameters, so its template is its path.
-    let runtime = quote! {
-        self.runtime.at(::cratestack::client_rust::RouteRef::new(#route_path, &[]))
-    };
-
-    let (output_type, call) = match procedure_output_composition(&procedure.return_type, bearing) {
-        Some(ProcedureOutputComposition::List { owner }) => {
-            let owner_ident = ident(&owner);
-            let item_type = quote! { super::wire::#owner_ident };
-            (
-                quote! { Vec<#item_type> },
-                quote! { #runtime.post_list::<_, #item_type>(#route_path, args, headers).await },
-            )
-        }
-        Some(ProcedureOutputComposition::Unary { owner, optional }) => {
-            let owner_ident = ident(&owner);
-            let base = quote! { super::wire::#owner_ident };
-            let output_type = if optional {
-                quote! { Option<#base> }
-            } else {
-                base
-            };
-            (
-                output_type,
-                quote! { #runtime.post(#route_path, args, headers).await },
-            )
-        }
-        Some(ProcedureOutputComposition::Page { owner }) => {
-            let owner_ident = ident(&owner);
-            (
-                quote! { ::cratestack::Page<super::wire::#owner_ident> },
-                quote! { #runtime.post(#route_path, args, headers).await },
-            )
-        }
-        None => {
-            let call = if matches!(
-                procedure.return_type.arity,
-                cratestack_core::TypeArity::List
-            ) {
-                let item_type = procedure_client_output_item_tokens(&procedure.return_type);
-                quote! { #runtime.post_list::<_, #item_type>(#route_path, args, headers).await }
-            } else {
-                quote! { #runtime.post(#route_path, args, headers).await }
-            };
-            (quote! { super::procedures::#module_ident::Output }, call)
-        }
-    };
-
-    Ok(quote! {
-        pub async fn #method_ident(
-            &self,
-            args: &super::procedures::#module_ident::Args,
-            headers: &[::cratestack::client_rust::HeaderPair<'_>],
-        ) -> Result<#output_type, ::cratestack::client_rust::ClientError> {
-            #call
+            #procedures_trait
         }
     })
 }

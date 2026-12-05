@@ -34,7 +34,7 @@ where
         mut header_map: HeaderMap,
         call: SealCall<'_>,
         accept: Option<&str>,
-    ) -> Result<(reqwest::Response, PendingResponse), ClientError> {
+    ) -> Result<(crate::client::http::HttpResponse, PendingResponse), ClientError> {
         let SealedCall {
             body: sealed,
             headers: sealed_headers,

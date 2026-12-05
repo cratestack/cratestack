@@ -94,7 +94,7 @@ where
         &self,
         target: &SubscriptionTarget,
         stream_type: &'static str,
-    ) -> Result<reqwest::Response, ClientError> {
+    ) -> Result<crate::client::http::HttpResponse, ClientError> {
         let envelope = self
             .sealing
             .envelope

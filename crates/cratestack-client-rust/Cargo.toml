@@ -109,6 +109,9 @@ cratestack-codec-json = { workspace = true, optional = true, default-features = 
 cratestack-core.workspace = true
 cratestack-cose = { workspace = true, optional = true }
 futures-util.workspace = true
+# The `HttpTransport` seam's request and response types (ADR 0025). Already
+# in every build's graph through `reqwest`, which re-exports the same types.
+http.workspace = true
 minicbor.workspace = true
 minicbor-serde.workspace = true
 reqwest.workspace = true

@@ -27,7 +27,7 @@ async fn execute_streamed_transport<C>(
     client: &CratestackClient<C>,
     request: RuntimeRequestWire,
     accept: &'static str,
-) -> Result<reqwest::Response, ClientError>
+) -> Result<crate::client::http::HttpResponse, ClientError>
 where
     C: HttpClientCodec,
 {
