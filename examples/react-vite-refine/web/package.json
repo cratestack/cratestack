@@ -15,7 +15,7 @@
     "verify": "tsx scripts/verify.ts"
   },
   "dependencies": {
-    "@cratestack/refine": "^0.20.6",
+    "@cratestack/refine": "^0.22.0",
     "@refinedev/core": "^5.0.0",
     "@tanstack/react-query": "^5.108.4",
     "decimal.js": "^10.6.0",
@@ -23,12 +23,12 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0"
+    "vite": "^8.4.1"
   }
 }

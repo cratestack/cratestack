@@ -9,7 +9,7 @@
     "format": "biome format --write packages"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "turbo": "^2.11.13"
   },
   "packageManager": "pnpm@11.24.0",
