@@ -170,7 +170,7 @@ bytes = "1"
 # `"0.13"`, not a bare `"0"` — same 0.x-minor-is-a-major reasoning as `axum`
 # above. chumsky is the `.cstack` parser's combinator core, so an unattended
 # 0.14 would rewrite parser behaviour, not just recompile it.
-chumsky = "0.13"
+chumsky = "0.14"
 # The COSE enrolment challenges (`build_cose_enroll_response`/
 # `parse_cose_enroll_response`), in `cratestack-cose`'s `auth` feature since
 # cratestack#1005 moved them out of `cratestack-auth`. Also
