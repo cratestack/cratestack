@@ -227,6 +227,8 @@ jobs:
       # -fail-level=error   exit non-zero only for error-level findings on
       #                      added lines; warnings/notes are reported but
       #                      never fail the check
+      #                      (on fork PRs the SARIF is pre-filtered to errors, see
+      #                      below, so the annotation cap cannot fail the job)
       # ====================================================================
 
       - name: Post PR review via reviewdog
@@ -240,9 +242,20 @@ jobs:
           fi
 
           REPORTER=github-pr-review
+          SARIF=.ci/quality/reports/quality.sarif
           if [[ "$IS_FORK_PR" == "true" ]]; then
             echo "::notice::Fork PR — GITHUB_TOKEN is read-only here, so degrading to log annotations instead of PR review comments."
             REPORTER=github-pr-annotations
+            # GitHub renders at most 10 warning annotations per step, and
+            # reviewdog's github-pr-annotations reporter exits 1 on hitting
+            # that cap ("Too many results (annotations) in diff") before
+            # -fail-level is consulted (cratestack#971). Hand it ERROR-level
+            # findings only: warnings/notes stay in the uploaded SARIF
+            # artifact and never fail the job; the Quality gate step above
+            # decides pass/fail.
+            FILTERED="$(mktemp)"
+            .ci/quality/errors-only.sh "$SARIF" > "$FILTERED"
+            SARIF="$FILTERED"
           fi
 
           reviewdog \
@@ -250,7 +263,7 @@ jobs:
             -reporter="$REPORTER" \
             -filter-mode=added \
             -fail-level=error \
-            < .ci/quality/reports/quality.sarif
+            < "$SARIF"
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IS_FORK_PR: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
