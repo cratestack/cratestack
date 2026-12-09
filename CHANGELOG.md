@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### `sqlx` is required at `~0.9`, not `=0.9.0`
+
+**No API change.** `sqlx-core`, `sqlx-postgres` and the `sqlx` anchor `cratestack-sqlx` keeps for pgvector were pinned to exactly `0.9.0`. Every graph that held CrateStack was held on 0.9.0 with it, sqlx's own patch releases included: sqlx 0.9.1 is the first that takes `libsqlite3-sys` 0.39, the release that bundles the patched SQLite of RUSTSEC-2026-0459, so an application that also uses `sqlx` with SQLite could not take the fix while it depended on CrateStack.
+
+- **Now:** all three are `~0.9` (`>=0.9.0, <0.10.0`) and move together. Each 0.9 patch release of sqlx pins its split crates exactly (`sqlx` 0.9.1 requires `sqlx-core = "=0.9.1"`), so a graph still resolves one copy, and the pgvector two-copies break the exact pins guarded against cannot come back within 0.9.
+- **`Cargo.lock`** moves to sqlx 0.9.1, so CI builds the `cratestack::sqlx` shim against the newest patch release. A consumer's own lock can stay on 0.9.0.
+- A 0.10 is still a deliberate upgrade: the shim re-exports `sqlx-core`, which promises no SemVer, and the next minor is adapted there first.
+
 ## 0.23.1 (2026-12-05)
 
 ### Structured details on every error, on every transport (ADR 0025)
