@@ -68,7 +68,13 @@ fn both_runtimes_and_the_subscriptions_export_the_domain_surface() {
     }
     let package = generate("subscription_cbor_seq_rest", "subscriptions-rest-client");
     let subscriptions = file(&package, "src/subscriptions.ts");
-    assert!(subscriptions.contains("readonly domain?: CratestackDomainError,"));
+    assert!(subscriptions.contains(
+        "readonly domain?: { readonly status: number; readonly code: string; readonly contentType: string; readonly body: string },"
+    ));
+    // The subscription modules compile on their own (`just
+    // test-ts-webtransport-browser` builds just these two), so they must not
+    // import the runtime and its codec, not even for a type.
+    assert!(!subscriptions.contains("from \"./runtime.js\""));
     assert!(subscriptions.contains("export function frameError("));
     let open = file(&package, "src/subscription-open.ts");
     assert!(open.contains("response.headers.get(\"cratestack-domain-error\")"));

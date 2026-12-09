@@ -26,7 +26,6 @@ import { openSse } from "./subscription-sse.js";
 import { openSealed, type OpenVia, type SubscriptionSeal } from "./subscription-sealed.js";
 
 import { parseStreamEndReason, type StreamEndReason } from "./subscription-end.js";
-import type { CratestackDomainError } from "./runtime.js";
 
 export type { OpenVia, SubscriptionSeal };
 export {
@@ -104,8 +103,9 @@ export class CratestackSubscriptionError extends Error {
     readonly status?: number,
     /** The application's own error the server ended or refused the
      *  subscription with (a server-side `DomainError`); `undefined` for any
-     *  other error. */
-    readonly domain?: CratestackDomainError,
+     *  other error. The shape of `CratestackDomainError` (`./runtime`),
+     *  spelled out so this module does not import the runtime and its codec. */
+    readonly domain?: { readonly status: number; readonly code: string; readonly contentType: string; readonly body: string },
   ) {
     super(message);
     this.name = "CratestackSubscriptionError";
@@ -132,7 +132,7 @@ export function frameError(
 /** The `domainError` member of `err`, or `undefined` when it is absent or
  *  malformed; a REST refusal marked with `Cratestack-Domain-Error` is read by
  *  `./subscription-open` from its raw text instead. Never throws. */
-function domainMember(err: unknown): CratestackDomainError | undefined {
+function domainMember(err: unknown): CratestackSubscriptionError["domain"] {
   const member = typeof err === "object" && err !== null ? (err as Record<string, unknown>)["domainError"] : undefined;
   if (typeof member !== "object" || member === null) return undefined;
   const fields = member as Record<string, unknown>;
