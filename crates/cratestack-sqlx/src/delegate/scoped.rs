@@ -14,6 +14,7 @@ use super::scoped_batch::{
 use super::scoped_delete::{ScopedDeleteMany, ScopedDeleteRecord};
 use super::scoped_find_many::ScopedFindMany;
 use super::scoped_find_unique::ScopedFindUnique;
+use super::scoped_insert_if_absent::ScopedInsertIfAbsent;
 use super::scoped_update_many::ScopedUpdateMany;
 use super::scoped_upsert::ScopedUpsertRecord;
 use super::scoped_writes::{ScopedCreateRecord, ScopedUpdateRecord};
@@ -47,6 +48,11 @@ impl<'a, M: 'static, PK: 'static> ScopedModelDelegate<'a, M, PK> {
 
     pub fn create<I>(&self, input: I) -> ScopedCreateRecord<'a, M, PK, I> {
         ScopedCreateRecord::new(self.delegate.create(input), self.ctx.clone())
+    }
+
+    /// Lock-free insert-if-absent; see [`crate::InsertIfAbsent`].
+    pub fn insert_if_absent<I>(&self, input: I) -> ScopedInsertIfAbsent<'a, M, PK, I> {
+        ScopedInsertIfAbsent::new(self.delegate.insert_if_absent(input), self.ctx.clone())
     }
 
     pub fn upsert<I>(&self, input: I) -> ScopedUpsertRecord<'a, M, PK, I> {
