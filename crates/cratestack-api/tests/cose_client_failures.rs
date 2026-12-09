@@ -11,8 +11,8 @@ mod rest_app;
 mod rpc_app;
 
 use cose_client_support::{
-    AUDIENCE, KINDS, Kind, Outcome, Proxy, Tamper, client_envelope, proxy, runtime,
-    runtime_following_redirects,
+    AUDIENCE, KINDS, Kind, Outcome, Proxy, Tamper, client_envelope, install_crypto_provider, proxy,
+    runtime, runtime_following_redirects,
 };
 use cratestack::CratestackCodec;
 use cratestack_client_rust::{CborCodec, CratestackClient, EnvelopeError};
@@ -245,6 +245,7 @@ mod rpc {
 /// that proves it round-trips).
 #[tokio::test]
 async fn a_json_client_can_take_an_envelope() {
+    install_crypto_provider();
     let base = reqwest::Url::parse("http://127.0.0.1:1").unwrap();
     let client = CratestackClient::new(
         cratestack_client_rust::ClientConfig::new(base),
@@ -257,10 +258,7 @@ async fn a_json_client_can_take_an_envelope() {
 
 #[tokio::test]
 async fn a_bare_client_without_a_route_or_digest_says_what_is_missing() {
-    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
-    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
-    #[allow(deprecated)]
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    install_crypto_provider();
     let base = reqwest::Url::parse("http://127.0.0.1:1").unwrap();
     let client = CratestackClient::new(cratestack_client_rust::ClientConfig::new(base), CborCodec)
         .with_envelope(client_envelope(Kind::Ed25519, AUDIENCE))

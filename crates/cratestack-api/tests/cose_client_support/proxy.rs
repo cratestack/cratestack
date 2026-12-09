@@ -63,6 +63,7 @@ impl Proxy {
 
 /// A proxy in front of `upstream`.
 pub async fn proxy(upstream: SocketAddr) -> Proxy {
+    super::install_crypto_provider();
     let state = Arc::new(State_ {
         upstream,
         http: reqwest::Client::new(),
