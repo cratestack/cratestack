@@ -3,6 +3,7 @@
 
 mod computed_guard;
 mod query_guard;
+mod store;
 
 use std::collections::BTreeSet;
 
@@ -231,6 +232,8 @@ pub(super) fn compose_embedded_schema(
         // RPC surface to call. `@@audit` and `@@emit` directives are silently
         // ignored for v1; see CHANGELOG for the follow-up plan.
 
+        let store_module = store::generate_store_module(&schema);
+
         let expanded = quote! {
             pub mod cratestack_schema {
                 pub const SCHEMA_PATH: &str = #schema_relative;
@@ -285,6 +288,8 @@ pub(super) fn compose_embedded_schema(
                 }
 
                 pub use inputs::*;
+
+                #store_module
             }
         };
 
