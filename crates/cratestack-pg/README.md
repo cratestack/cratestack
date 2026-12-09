@@ -115,6 +115,12 @@ and [ADR-0003](https://cratestack.dev/internals/views-adr).
   `compile_error!`).
 - `rate_limit` — the `@no_rate_limit` procedure attribute (participation
   only; `RateLimitLayer` itself is always compiled).
+- `tls-ring` (default) / `tls-aws-lc-rs` — the TLS backend sqlx connects
+  to Postgres with, forwarded to `cratestack-sqlx`. With
+  `default-features = false` and `postgres`, name one: with neither,
+  `cratestack-sqlx` refuses to compile rather than connect in plain text
+  under `sslmode=prefer`. `tls-aws-lc-rs` keeps `ring` out of sqlx;
+  `cratestack-client-rust` still links it for its fallback provider.
 - `crypto-aws-lc-rs` — **not implemented yet**, enabling it is a hard
   `compile_error!`. Reserved for a future FIPS-validated `aws-lc-rs`
   rustls provider; see `install_fips_crypto_provider()`'s doc comment

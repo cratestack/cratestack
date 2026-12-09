@@ -24,7 +24,28 @@ final class CratestackSubscriptionException implements Exception {
     required this.message,
     this.details,
     this.status,
+    this.domainError,
   });
+
+  /// An error body (an `err` frame's, or a refusal's decoded body) as the
+  /// exception it is. A `code` or `message` that is not a string reads as
+  /// `unknown` / [message], never as a `TypeError`.
+  factory CratestackSubscriptionException.fromBody(
+    Object? body, {
+    int? status,
+    String message = '',
+  }) {
+    final map = body is Map ? body : const <String, Object?>{};
+    final code = map['code'];
+    final text = map['message'];
+    return CratestackSubscriptionException(
+      code: code is String ? code : 'unknown',
+      message: text is String ? text : message,
+      details: map['details'],
+      status: status,
+      domainError: _cratestackDomainMember(map),
+    );
+  }
 
   /// The RPC error code: `unauthenticated`, `permission_denied`,
   /// `invalid_argument`, `unavailable` (resubscribe and refetch), ...
@@ -34,6 +55,10 @@ final class CratestackSubscriptionException implements Exception {
 
   /// The HTTP status of a refusal before the stream; `null` mid-stream.
   final int? status;
+
+  /// The application's own error (a server-side `DomainError`) that refused
+  /// or ended the subscription, its body exactly as sent; `null` otherwise.
+  final CratestackDomainError? domainError;
 
   /// Why the server ended the subscription (`details.reason`,
   /// cratestack#1381); `null` for a refusal or an end without one. A reason
