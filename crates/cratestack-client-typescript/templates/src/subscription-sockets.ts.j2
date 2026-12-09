@@ -12,6 +12,7 @@
 
 import {
   CratestackSubscriptionError,
+  frameError,
   resolveUrl,
   type Frame,
   type SubscriptionHost,
@@ -71,7 +72,7 @@ class FrameQueue {
 
 function deliver(queue: FrameQueue, frame: ServerFrame): boolean {
   if (frame.err) {
-    queue.end(new CratestackSubscriptionError(frame.err.code, frame.err.message, frame.err.details));
+    queue.end(frameError(frame.err));
     return true;
   }
   if (frame.end) {
@@ -104,7 +105,7 @@ class SharedSocket {
         const frame = JSON.parse(String(message.data)) as ServerFrame;
         if (frame.id === 0) {
           if (frame.err) {
-            const error = new CratestackSubscriptionError(frame.err.code, frame.err.message, frame.err.details);
+            const error = frameError(frame.err);
             reject(error);
             // After `ready` this is the server ending the whole session (a revoked
             // principal, an expired credential): every open subscription ends with it.

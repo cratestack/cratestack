@@ -33,7 +33,7 @@
 #      a `decimal = RustDecimal | BigDecimal` macro argument — a
 #      schema-authored choice, not a Cargo feature — so two independent
 #      dependents that each select a different backend feature (this
-#      script's own `[2/7]` step, updated below) now compile together in
+#      script's own `[2/8]` step, updated below) now compile together in
 #      one graph instead of hitting the old `compile_error!`. The "neither
 #      selected, and nothing needs one" and "no `rust_decimal` reachable
 #      under `decimal-bigdecimal` alone" guarantees steps 2/3 established
@@ -148,7 +148,7 @@ check_combo() {
   done
 }
 
-step "[1/7] cratestack#505's decisive acceptance bar: the reporter's exact crate shape, and every deployable facade, compile with no decimal backend selected at all"
+step "[1/8] cratestack#505's decisive acceptance bar: the reporter's exact crate shape, and every deployable facade, compile with no decimal backend selected at all"
 # `cratestack-api` is the reporter's own repro (cratestack#505,
 # ADORSYS-GIS/webank-services#279): `default-features = false`,
 # `provider = "none"`, no `Decimal` field anywhere. An earlier version of
@@ -162,7 +162,7 @@ step "[1/7] cratestack#505's decisive acceptance bar: the reporter's exact crate
 # decimal feature selected at all.
 for check in \
   "cratestack-api|--no-default-features" \
-  "cratestack-pg|--no-default-features --features postgres" \
+  "cratestack-pg|--no-default-features --features postgres,tls-ring" \
   "cratestack-sqlite|--no-default-features" \
   "cratestack-client|--no-default-features" \
   "cratestack-axum|--no-default-features" \
@@ -179,7 +179,7 @@ for check in \
   fi
 done
 
-step "[2/7] decimal-rust-decimal and decimal-bigdecimal are BOTH selectable at once as of cratestack#505 Direction 2; neither is NOT an error either (cratestack#505's earlier, milder half)"
+step "[2/8] decimal-rust-decimal and decimal-bigdecimal are BOTH selectable at once as of cratestack#505 Direction 2; neither is NOT an error either (cratestack#505's earlier, milder half)"
 # Until cratestack#505 Direction 2 landed, this asserted the OPPOSITE: that
 # `cratestack-core --features decimal-rust-decimal,decimal-bigdecimal`
 # together was a hard `compile_error!` (cratestack#495's original mutual-
@@ -191,8 +191,8 @@ step "[2/7] decimal-rust-decimal and decimal-bigdecimal are BOTH selectable at o
 # pick one: `RustDecimal`/`BigDecimal` are independently-gated names, and
 # `SqlValue::Decimal` no longer pins a concrete type. This step now
 # asserts the FIXED behavior — both together compile cleanly — deliberately
-# inverted from its pre-#505 form; see this script's own step [1/7]-through-
-# [2/7] preamble ("History" item 4) for the reasoning.
+# inverted from its pre-#505 form; see this script's own step [1/8]-through-
+# [2/8] preamble ("History" item 4) for the reasoning.
 if OUTPUT=$(cargo check -p cratestack-core --no-default-features --features decimal-rust-decimal,decimal-bigdecimal 2>&1); then
   echo "ok: selecting both decimal backends at once compiles cleanly (cratestack#505 Direction 2)"
 else
@@ -221,7 +221,7 @@ fi
 # public surface in this configuration — see `src/decimal.rs`'s module doc
 # for why a real `rust_decimal`-backed fallback isn't reachable here (it
 # would require `rust_decimal` to stop being a Cargo-optional dependency,
-# which breaks the [6/7] no-leak invariant below).
+# which breaks the [6/8] no-leak invariant below).
 if OUTPUT=$(cargo check -p cratestack-core --no-default-features 2>&1); then
   echo "ok: selecting neither decimal backend compiles cleanly (cratestack#505)"
 else
@@ -243,7 +243,7 @@ else
   echo "$OUTPUT"
 fi
 
-step "[3/7] cratestack-core compiles clean on each backend individually"
+step "[3/8] cratestack-core compiles clean on each backend individually"
 if ! cargo check -p cratestack-core; then
   fail "cargo check -p cratestack-core (default features) failed"
 fi
@@ -251,7 +251,7 @@ if ! cargo check -p cratestack-core --no-default-features --features decimal-big
   fail "cargo check -p cratestack-core --no-default-features --features decimal-bigdecimal failed"
 fi
 
-step "[4/7] facade crates: default features AND both narrowed backend selections (AC2/AC4 matrix)"
+step "[4/8] facade crates: default features AND both narrowed backend selections (AC2/AC4 matrix)"
 # (package, extra args...) — every facade that exposes its own decimal
 # toggle, checked at its default feature set and at both backends
 # individually, so leaks can't hide behind whichever feature set happens to
@@ -274,18 +274,18 @@ check_combo cratestack-pg
 # (see `cratestack-core/src/decimal.rs`'s module doc) — so a facade with
 # no `Decimal` field anywhere in its schema, `postgres` included, no
 # longer needs a decimal backend at all. This is the positive
-# counterpart to [2/7]'s cratestack-core-level check: the same "neither
+# counterpart to [2/8]'s cratestack-core-level check: the same "neither
 # is not an error" guarantee now holds all the way through the facade a
 # real consumer actually depends on, not just the innermost crate.
-echo "-- cargo check -p cratestack-pg --no-default-features --features postgres (expected to succeed, cratestack#505) --"
-if ! cargo check -p cratestack-pg --no-default-features --features postgres; then
-  fail "cargo check -p cratestack-pg --no-default-features --features postgres failed — cratestack#505's SqlValue::Decimal gating in cratestack-sql/-rusqlite/-sqlx may have regressed"
+echo "-- cargo check -p cratestack-pg --no-default-features --features postgres,tls-ring (expected to succeed, cratestack#505) --"
+if ! cargo check -p cratestack-pg --no-default-features --features postgres,tls-ring; then
+  fail "cargo check -p cratestack-pg --no-default-features --features postgres,tls-ring failed — cratestack#505's SqlValue::Decimal gating in cratestack-sql/-rusqlite/-sqlx may have regressed"
 else
   echo "ok: postgres alone (no decimal choice) compiles cleanly (cratestack#505)"
-  assert_no_default_leak cratestack-pg postgres
+  assert_no_default_leak cratestack-pg postgres,tls-ring
 fi
-check_combo cratestack-pg --no-default-features --features postgres,decimal-rust-decimal
-check_combo cratestack-pg --no-default-features --features postgres,decimal-bigdecimal
+check_combo cratestack-pg --no-default-features --features postgres,tls-ring,decimal-rust-decimal
+check_combo cratestack-pg --no-default-features --features postgres,tls-ring,decimal-bigdecimal
 check_combo cratestack-sqlite
 check_combo cratestack-sqlite --no-default-features --features decimal-rust-decimal
 check_combo cratestack-sqlite --no-default-features --features decimal-bigdecimal
@@ -293,8 +293,8 @@ check_combo cratestack-sql
 check_combo cratestack-sql --no-default-features --features decimal-rust-decimal
 check_combo cratestack-sql --no-default-features --features decimal-bigdecimal
 check_combo cratestack-sqlx
-check_combo cratestack-sqlx --no-default-features --features decimal-rust-decimal
-check_combo cratestack-sqlx --no-default-features --features decimal-bigdecimal
+check_combo cratestack-sqlx --no-default-features --features decimal-rust-decimal,tls-ring
+check_combo cratestack-sqlx --no-default-features --features decimal-bigdecimal,tls-ring
 check_combo cratestack-rusqlite
 check_combo cratestack-rusqlite --no-default-features --features decimal-rust-decimal
 check_combo cratestack-rusqlite --no-default-features --features decimal-bigdecimal
@@ -318,7 +318,7 @@ check_combo cratestack-cli
 check_combo cratestack-cli --no-default-features --features decimal-rust-decimal
 check_combo cratestack-cli --no-default-features --features decimal-bigdecimal
 
-step "[5/7] plain crates: every cratestack-core edge this PR made explicit actually compiles"
+step "[5/8] plain crates: every cratestack-core edge this PR made explicit actually compiles"
 # These ~22 crates had no decimal toggle of their own before cratestack#421 —
 # they simply need cratestack-core's default = false + an explicit
 # features = ["decimal-rust-decimal"] forward to keep compiling at all now
@@ -350,7 +350,7 @@ for pkg in \
   fi
 done
 
-step "[6/7] decimal-bigdecimal reaches the whole graph cleanly through both server facades"
+step "[6/8] decimal-bigdecimal reaches the whole graph cleanly through both server facades"
 # The cratestack#495 acceptance bar in one command: `rust_decimal` must not
 # be reachable anywhere in either facade's resolved dependency graph once
 # `decimal-bigdecimal` is selected. `assert_no_rust_decimal` (called from
@@ -358,14 +358,14 @@ step "[6/7] decimal-bigdecimal reaches the whole graph cleanly through both serv
 # covers this per-package; these two are the exact commands the issue's
 # acceptance bar names.
 assert_no_rust_decimal cratestack-client decimal-bigdecimal
-assert_no_rust_decimal cratestack-pg postgres,decimal-bigdecimal
+assert_no_rust_decimal cratestack-pg postgres,tls-ring,decimal-bigdecimal
 
-step "[7/7] wasm32 targets: the wasm-only backend paths this feature graph flows through"
+step "[7/8] wasm32 targets: the wasm-only backend paths this feature graph flows through"
 # `cratestack-rusqlite` swaps its FFI to `sqlite-wasm-rs` under
 # target.'cfg(target_arch = "wasm32")', and `cratestack-cbor-wasm`'s
 # wasm-bindgen glue (including the `cratestack-core` re-exports it uses)
 # only compiles under `#[cfg(target_arch = "wasm32")]` in its own source —
-# a native-only run of steps [4/7]/[5/7] never exercises either path, so the
+# a native-only run of steps [4/8]/[5/8] never exercises either path, so the
 # explicit `cratestack-core`/`cratestack-rusqlite` feature forwards have to
 # be checked against the actual wasm32 target to mean anything for the
 # crates that ship it. Both backends get the same wasm32 coverage.
@@ -377,6 +377,46 @@ if ! cargo check -p cratestack-sqlite --target wasm32-unknown-unknown --no-defau
 fi
 if ! cargo check -p cratestack-cbor-wasm --target wasm32-unknown-unknown; then
   fail "cargo check -p cratestack-cbor-wasm --target wasm32-unknown-unknown failed"
+fi
+
+step "[8/8] the TLS backend sqlx connects with is a choice (meta-whatsapp-rs roadmap U2, cratestack#334)"
+# `tls-aws-lc-rs` alone keeps `ring` out of `cratestack-sqlx`'s graph: the
+# U2 decisive check. Through `cratestack-pg`, `cratestack-client-rust`
+# still links `ring` (its fallback provider, a separate choice), so there
+# the check is that sqlx itself was given no `ring` backend.
+if ! cargo check -p cratestack-sqlx --no-default-features --features decimal-rust-decimal,tls-aws-lc-rs; then
+  fail "cargo check -p cratestack-sqlx --no-default-features --features decimal-rust-decimal,tls-aws-lc-rs failed"
+fi
+# A `cargo tree` that fails is a failure, never an "ok": grepping its empty
+# output would pass whatever the graph holds.
+if ! tree=$(cargo tree -p cratestack-sqlx --no-default-features --features decimal-rust-decimal,tls-aws-lc-rs -e normal --prefix none 2>&1); then
+  fail "cargo tree -p cratestack-sqlx under tls-aws-lc-rs failed"
+  echo "$tree" | tail -20 >&2
+elif grep -q '^ring v' <<<"$tree"; then
+  fail "ring is still in cratestack-sqlx's graph under tls-aws-lc-rs"
+else
+  echo "ok: no ring in cratestack-sqlx's graph under tls-aws-lc-rs"
+fi
+if ! tree=$(cargo tree -p cratestack-pg --no-default-features --features postgres,tls-aws-lc-rs -e features -i sqlx-core 2>&1); then
+  fail "cargo tree -p cratestack-pg -i sqlx-core under tls-aws-lc-rs failed"
+  echo "$tree" | tail -20 >&2
+elif grep -q '_tls-rustls-ring' <<<"$tree"; then
+  fail "cratestack-pg --features postgres,tls-aws-lc-rs still gives sqlx-core a ring backend"
+  grep -n '_tls-rustls' <<<"$tree" >&2
+elif ! grep -q '_tls-rustls-aws-lc-rs' <<<"$tree"; then
+  fail "cratestack-pg --features postgres,tls-aws-lc-rs gives sqlx-core no aws-lc-rs backend"
+else
+  echo "ok: cratestack-pg under tls-aws-lc-rs gives sqlx-core aws-lc-rs, not ring"
+fi
+# Neither backend is refused at compile time, naming the two features:
+# sqlx without TLS would connect in plain text under `sslmode=prefer`.
+if OUTPUT=$(cargo check -p cratestack-sqlx --no-default-features --features decimal-rust-decimal 2>&1); then
+  fail "cratestack-sqlx compiled with no TLS backend; it must refuse to"
+elif grep -q 'needs a TLS backend' <<<"$OUTPUT"; then
+  echo "ok: no TLS backend is a compile error naming tls-ring and tls-aws-lc-rs"
+else
+  fail "cratestack-sqlx without a TLS backend failed for another reason"
+  echo "$OUTPUT" | tail -20 >&2
 fi
 
 if [[ "$FAILED" -ne 0 ]]; then

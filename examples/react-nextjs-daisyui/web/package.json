@@ -15,20 +15,20 @@
     "lint": "biome check ."
   },
   "dependencies": {
-    "next": "^16.4.6",
+    "next": "^16.5.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-nextjs-daisyui-napi": "workspace:*"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@serwist/next": "^9.6.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.13.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "daisyui": "^5.8.3",
-    "postcss": "^8.5.33",
+    "postcss": "^8.5.34",
     "serwist": "^9.6.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"

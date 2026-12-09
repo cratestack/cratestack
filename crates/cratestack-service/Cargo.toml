@@ -17,7 +17,7 @@ categories.workspace = true
 workspace = true
 
 [features]
-default = ["postgres", "decimal-rust-decimal"]
+default = ["postgres", "decimal-rust-decimal", "tls-ring"]
 # Gates everything that needs `cratestack-sqlx`: `ServiceConfig::database_url`
 # and `ServiceConfig::state`, the Postgres readiness check, and the
 # `migrations` module (`migrations_from_dir`/`run_migrations`). Off
@@ -45,6 +45,14 @@ decimal-bigdecimal = [
     "cratestack-core/decimal-bigdecimal",
     "cratestack-sqlx?/decimal-bigdecimal",
 ]
+# The TLS backend `cratestack-sqlx` gives sqlx (meta-whatsapp-rs roadmap
+# U2, cratestack#334): `tls-ring`, on by default as before, or
+# `tls-aws-lc-rs`. With `default-features = false` name one of them, or
+# `cratestack-sqlx` refuses to compile (it would otherwise connect in plain
+# text under `sslmode=prefer`). The `?` keeps them from turning `postgres`
+# on: with no `cratestack-sqlx` in the build they change nothing.
+tls-ring = ["cratestack-sqlx?/tls-ring"]
+tls-aws-lc-rs = ["cratestack-sqlx?/tls-aws-lc-rs"]
 
 [dependencies]
 axum.workspace = true

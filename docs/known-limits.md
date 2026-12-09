@@ -27,3 +27,4 @@ What's shipped, what's being built, and what's been ruled out is in
 
 - [Introduction and goals](architecture/01-introduction-and-goals.md)
 - [What a schema generates](generated-surface.md)
+- [Domain errors](domain-errors.md): the limits of an application's own error body

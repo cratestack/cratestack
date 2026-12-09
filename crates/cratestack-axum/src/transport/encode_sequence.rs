@@ -67,6 +67,10 @@ where
     TTransport: HttpTransport,
     TValue: Serialize,
 {
+    // Before negotiation: a domain error's body has one encoding, its own.
+    if let Some(response) = crate::domain_error::answer_result(&result) {
+        return response;
+    }
     if !capabilities.supports_sequence_response {
         return fallback_error_response(CratestackError::Internal(
             "sequence response encoding requested for a route without sequence capability"
@@ -127,6 +131,10 @@ where
     TValue: Serialize + Send + 'static,
     S: Stream<Item = Result<TValue, CratestackError>> + Send + 'static,
 {
+    // Before negotiation: a domain error's body has one encoding, its own.
+    if let Some(response) = crate::domain_error::answer_result(&result) {
+        return response;
+    }
     if !capabilities.supports_sequence_response {
         return fallback_error_response(CratestackError::Internal(
             "sequence response encoding requested for a route without sequence capability"

@@ -20,7 +20,13 @@ publish = false
 workspace = true
 
 [features]
-default = []
+default = ["tls-ring"]
+# The TLS backend `cratestack-sqlx` gives sqlx under `server` (meta-whatsapp-rs
+# roadmap U2, cratestack#334): `tls-ring` (the default) or `tls-aws-lc-rs`.
+# With `default-features = false` and `server`, name one, or `cratestack-sqlx`
+# refuses to compile. Without `server` they change nothing.
+tls-ring = ["cratestack-sqlx?/tls-ring"]
+tls-aws-lc-rs = ["cratestack-sqlx?/tls-aws-lc-rs"]
 # Postgres change log, push/pull/register handlers, GC and the poke stream.
 server = [
     "dep:async-stream",

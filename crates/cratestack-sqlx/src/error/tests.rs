@@ -78,6 +78,7 @@ fn io_error_maps_to_unavailable_without_leaking_the_address() {
 
 #[test]
 fn tls_error_stays_a_permanent_database_error() {
+    let _callsites = super::tests_redaction::error_callsites();
     // A TLS failure is a configuration fault (sslmode=require against a
     // server without TLS, a name mismatch); it must not read as retryable.
     let err = cratestack_error_from_sqlx(sqlx::Error::Tls("handshake failed".into()));
@@ -88,6 +89,7 @@ fn tls_error_stays_a_permanent_database_error() {
 /// Protocol, decode, configuration and the like stay `Database(String)`.
 #[test]
 fn decode_and_configuration_errors_stay_database() {
+    let _callsites = super::tests_redaction::error_callsites();
     for error in [
         sqlx::Error::Decode("bad column".into()),
         sqlx::Error::Configuration("bad option".into()),
