@@ -101,8 +101,8 @@ impl DomainError {
 
     /// Adds a response header, for instance `Retry-After`. Framing headers
     /// (`Content-Type`, `Content-Length`, `Transfer-Encoding`, hop-by-hop
-    /// ones) and [`DOMAIN_ERROR_HEADER`] are refused, as is a value that is
-    /// not visible ASCII. REST and RPC unary send it; a batch frame or a
+    /// ones) and [`DOMAIN_ERROR_HEADER`] are refused, as is a value with
+    /// any character other than printable ASCII (space included) or tab. REST and RPC unary send it; a batch frame or a
     /// stream's final item has no headers and does not.
     pub fn with_header(
         mut self,
