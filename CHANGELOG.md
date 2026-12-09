@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### HTTP subscribe: `SubscribeStreamCap`, a per-principal cap on concurrent streams (cratestack#1424)
+
+**Additive; off by default, so no existing deployment changes.** `POST`/`GET /rpc/subscribe/{op}` and REST's `$subscribe` routes bounded only the rate of opens; one principal could hold any number of streams. WebSocket and WebTransport already cap per principal.
+
+- **New API:** `cratestack::rpc::SubscribeStreamCap::new(streams_per_principal)` (optionally `.with_principal_key(fn)`). Apply it as a router extension, as `TrustedProxyConfig` is: `router.layer(axum::Extension(cap))`. Without it nothing is counted.
+- **Counting:** through the same `SessionRegistry` and key as the socket bindings (`default_principal_key`, else the client IP for an anonymous caller). The HTTP binding keeps its own registry: a key's HTTP streams are not added to its WebSocket or WebTransport ones, whose limits are unchanged.
+- **Refusal:** admitted after authentication and before the subscription opens; over the cap is `resource_exhausted` (HTTP 429, REST `TOO_MANY_REQUESTS`) as the JSON subscribe error, before any frame. Both `text/event-stream` and `application/cbor-seq`, on the RPC and REST routes. MCP is exempt (ADR 0002 D5).
+- **Release:** the slot is held by the response stream and frees however it ends (server end, error frame, client disconnect, revocation, lifetime).
+- **Generated clients:** no change. `resource_exhausted` / `TOO_MANY_REQUESTS` is an existing code on every client; a client should retry the open with jittered backoff.
+- **For generated code:** `serve_subscription_admitted` and `admit_subscribe_stream`; the four generated subscribe handlers call them, so **a crate must rebuild against this version**.
+
 ## 0.23.1 (2026-12-05)
 
 ### Structured details on every error, on every transport (ADR 0025)

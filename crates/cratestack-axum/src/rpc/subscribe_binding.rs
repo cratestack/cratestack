@@ -20,6 +20,7 @@ use serde::Serialize;
 use super::cbor_seq_subscription::encode_subscription_cbor_seq_response;
 use super::sse::SSE_CONTENT_TYPE;
 use super::sse_subscription::encode_subscription_sse_response;
+use super::stream_cap::{StreamSlot, holding_slot};
 use super::stream_deadline::{SignedStreamDeadline, until_stream_deadline};
 use super::subscribe_codec::SubscribeCodec;
 use super::subscribe_error::encode_subscribe_error;
@@ -136,10 +137,27 @@ where
     T: Serialize + Send + 'static,
     F: Future<Output = Result<SubscriptionStream<T>, CratestackError>>,
 {
+    serve_subscription_admitted(binding, extensions, None, open).await
+}
+
+/// [`serve_subscription_with`] for a stream already admitted under the
+/// [`SubscribeStreamCap`](super::SubscribeStreamCap) (cratestack#1424): the
+/// response stream holds `slot`, so it frees however the stream ends. `None`
+/// holds nothing.
+pub async fn serve_subscription_admitted<T, F>(
+    binding: SubscribeBinding,
+    extensions: &Extensions,
+    slot: Option<StreamSlot>,
+    open: F,
+) -> Response
+where
+    T: Serialize + Send + 'static,
+    F: Future<Output = Result<SubscriptionStream<T>, CratestackError>>,
+{
     match open.await {
         Ok(stream) => {
             let deadline = extensions.get::<SignedStreamDeadline>().copied();
-            let stream = until_stream_deadline(stream, deadline);
+            let stream = holding_slot(until_stream_deadline(stream, deadline), slot);
             let mut response = match binding {
                 SubscribeBinding::Sse => encode_subscription_sse_response(stream),
                 SubscribeBinding::CborSeq => encode_subscription_cbor_seq_response(stream),
