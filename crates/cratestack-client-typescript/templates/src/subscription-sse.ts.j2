@@ -5,7 +5,7 @@
 
 import {
   CratestackEventTooLargeError,
-  CratestackSubscriptionError,
+  frameError,
   DEFAULT_MAX_EVENT_BYTES,
   type Frame,
   type OpenVia,
@@ -68,7 +68,7 @@ export async function* openSse(
         if (event.name === "ready") yield { kind: "ready" };
         else if (event.name === "message") yield { kind: "item", value: frame.next };
         else if (event.name === "error" && frame.err) {
-          throw new CratestackSubscriptionError(frame.err.code, frame.err.message, frame.err.details);
+          throw frameError(frame.err);
         }
       }
       if (start > 0) {
