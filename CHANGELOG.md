@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### rustls 0.23.48's deprecation of `ring`'s provider no longer fails the build
+
+**No behaviour change.** rustls 0.23.48 marks `rustls::crypto::ring::default_provider` deprecated (ring has no post-quantum key exchange), and `-D warnings` turned each of its 23 calls into a clippy error, `main`'s included. Each call keeps `ring`, chosen on purpose (cratestack#440: no C toolchain for musl builds), under a local `#[allow(deprecated)]` that says so. Moving the clients to `aws-lc-rs` is cratestack#334's work, not this fix.
+
 ## 0.23.1 (2026-12-05)
 
 ### Structured details on every error, on every transport (ADR 0025)

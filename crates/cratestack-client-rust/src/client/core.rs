@@ -47,6 +47,9 @@ use crate::state::{ClientStateStore, InMemoryStateStore, PersistedClientState};
 /// compiles unchanged for both targets.
 pub fn ensure_crypto_provider() {
     #[cfg(not(target_arch = "wasm32"))]
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
 
