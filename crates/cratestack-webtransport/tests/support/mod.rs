@@ -299,6 +299,9 @@ async fn open_stream(session: &wtq::Session, codec: WireCodec) -> Stream {
 pub fn client(expected: CertificateDer<'static>) -> wtq::Client {
     use wtq::quinn;
     use wtq::quinn::rustls;
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let verifier = Arc::new(Pinned {
         expected,
