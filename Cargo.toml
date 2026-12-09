@@ -503,8 +503,12 @@ serde = { version = "1.0.228", features = ["derive"] }
 # sqlx-postgres-direct shim `cratestack-sqlx` already uses).
 pgvector = { version = "0.4", default-features = false, features = ["sqlx"] }
 # `~0.9`, not an exact pin: `cratestack-sqlx/Cargo.toml` (its `sqlx` anchor)
-# says why, and all three move together.
-sqlx-core = { version = "~0.9", default-features = false, features = ["migrate", "any", "_rt-tokio", "_tls-rustls-ring-webpki"] }
+# says why, and all three move together. No TLS backend here:
+# `cratestack-sqlx` picks one with its `tls-ring` (the default) or
+# `tls-aws-lc-rs` feature, and the facades forward them. A backend named in
+# this inherited entry could not be taken away by a consumer: Cargo features
+# are additive (cratestack#334).
+sqlx-core = { version = "~0.9", default-features = false, features = ["migrate", "any", "_rt-tokio"] }
 sqlx-postgres = { version = "~0.9", default-features = false, features = ["uuid", "json", "migrate", "any", "offline"] }
 semver = "1"
 syn = { version = "3.0.4", features = ["full"] }
