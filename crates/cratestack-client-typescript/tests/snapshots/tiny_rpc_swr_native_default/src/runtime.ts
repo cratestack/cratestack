@@ -335,6 +335,46 @@ export async function retryAfterStepUp<T>(
   return call();
 }
 
+/** The response header a REST answer names an application's own error in (a
+ *  server-side `DomainError`); its value is the error's code. A cross-origin
+ *  browser reads it only when the server exposes it
+ *  (`Access-Control-Expose-Headers: Cratestack-Domain-Error`). */
+export const DOMAIN_ERROR_HEADER = "cratestack-domain-error";
+
+/** An application's own error (a server-side `DomainError`): its HTTP
+ *  status, its stable code, and its body exactly as the application wrote
+ *  it. `body` is the text the server sent, never re-serialized: parse it by
+ *  `contentType`. */
+export interface CratestackDomainError {
+  readonly status: number;
+  readonly code: string;
+  readonly contentType: string;
+  readonly body: string;
+}
+
+/** The `domainError` member of a decoded error body, or `undefined` when
+ *  there is none or it is malformed. Never throws. */
+function domainMember(body: unknown): CratestackDomainError | undefined {
+  if (typeof body !== "object" || body === null) {
+    return undefined;
+  }
+  const member = (body as Record<string, unknown>)["domainError"];
+  if (typeof member !== "object" || member === null) {
+    return undefined;
+  }
+  const fields = member as Record<string, unknown>;
+  const raw = fields["status"];
+  const status = typeof raw === "bigint" ? Number(raw) : raw;
+  const { code, contentType, body: text } = fields;
+  if (
+    typeof status !== "number" || !Number.isInteger(status) || status < 400 || status > 599 ||
+    typeof code !== "string" || typeof contentType !== "string" || typeof text !== "string"
+  ) {
+    return undefined;
+  }
+  return Object.freeze({ status, code, contentType, body: text });
+}
+
 /** Thrown by `CratestackRpcRuntime` when a remote call fails. Carries
  *  the wire-shaped `RpcErrorBody` directly so callers can switch on
  *  `error.code` (`"not_found"`, `"unauthenticated"`, etc.).
@@ -356,6 +396,9 @@ export class CratestackRpcError extends Error {
    *  `insufficient_user_authentication`, read from `details`; `undefined`
    *  for any other error. */
   readonly stepUp: StepUpRequired | undefined;
+  /** The application's own error this answer carries in its `domainError`
+   *  member (a server-side `DomainError`); `undefined` for any other error. */
+  readonly domain: CratestackDomainError | undefined;
 
   constructor(status: number, body: RpcErrorBody, headers?: Headers) {
     super(`RPC call failed with code ${body.code} (status ${status}): ${body.message}`);
@@ -368,7 +411,18 @@ export class CratestackRpcError extends Error {
     this.headers = headers;
     this.challenges = challengesOf(headers);
     this.stepUp = readStepUp(body.code === "unauthenticated", body.details, this.extra);
+    this.domain = domainMember(body);
   }
+}
+
+/** The domain error of a {@link CratestackRpcError} or a
+ *  {@link CratestackRpcStreamError} (its `domain`), or of a batch frame's
+ *  `error` body; `undefined` for anything else. */
+export function domainErrorOf(error: unknown): CratestackDomainError | undefined {
+  if (error instanceof CratestackRpcError || error instanceof CratestackRpcStreamError) {
+    return error.domain;
+  }
+  return error instanceof Error ? undefined : domainMember(error);
 }
 
 /** The step-up refusal of a {@link CratestackRpcError} (its `stepUp`), or of
@@ -412,6 +466,8 @@ export class CratestackRpcStreamError extends Error {
   readonly details: unknown;
   readonly body: RpcErrorBody;
   readonly extra: Readonly<Record<string, unknown>>;
+  /** As {@link CratestackRpcError.domain}. */
+  readonly domain: CratestackDomainError | undefined;
 
   constructor(body: RpcErrorBody) {
     super(`RPC stream failed with code ${body.code}: ${body.message}`);
@@ -420,6 +476,7 @@ export class CratestackRpcStreamError extends Error {
     this.details = body.details;
     this.body = body;
     this.extra = extraErrorMembers(body);
+    this.domain = domainMember(body);
   }
 }
 

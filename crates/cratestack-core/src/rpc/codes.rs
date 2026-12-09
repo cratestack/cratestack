@@ -43,6 +43,25 @@ pub const fn rpc_code(error: &CratestackError) -> &'static str {
         CratestackError::StreamEnded(end) if end.reason.is_unavailable() => "unavailable",
         CratestackError::StreamEnded(_) => "unauthenticated",
         CratestackError::Detailed(wrapped) => rpc_code(wrapped.inner()),
+        // The code a status stands for, so a client that does not read the
+        // `domainError` member still branches sensibly.
+        CratestackError::Domain(domain) => rpc_code_for_status(domain.status_u16()),
+    }
+}
+
+/// The RPC code an HTTP error status stands for: what a
+/// [`DomainError`](crate::DomainError) answers with beside its own code.
+pub const fn rpc_code_for_status(status: u16) -> &'static str {
+    match status {
+        401 => "unauthenticated",
+        403 => "permission_denied",
+        404 | 410 => "not_found",
+        409 => "conflict",
+        412 | 428 => "failed_precondition",
+        429 => "resource_exhausted",
+        503 | 504 => "unavailable",
+        400..=499 => "invalid_argument",
+        _ => "internal",
     }
 }
 

@@ -29,6 +29,9 @@ macro_rules! client_stream_cases {
             ) {
                 // `reqwest` ships no crypto provider: install one before the
                 // proxy builds its client.
+                // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+                // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+                #[allow(deprecated)]
                 let _ = rustls::crypto::ring::default_provider().install_default();
                 let (upstream, hits) = $app::server(true, LIFE).await;
                 let proxy = proxy(upstream).await;

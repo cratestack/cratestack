@@ -16,6 +16,15 @@ categories.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = ["tls-ring"]
+# The TLS backend `cratestack-sqlx` gives sqlx (meta-whatsapp-rs roadmap
+# U2, cratestack#334): `tls-ring` by default as before, or `tls-aws-lc-rs`.
+# With `default-features = false` name one, or `cratestack-sqlx` refuses to
+# compile.
+tls-ring = ["cratestack-sqlx/tls-ring"]
+tls-aws-lc-rs = ["cratestack-sqlx/tls-aws-lc-rs"]
+
 [dependencies]
 axum.workspace = true
 cratestack-codec-cbor.workspace = true

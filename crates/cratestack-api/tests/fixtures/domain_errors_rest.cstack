@@ -1,0 +1,23 @@
+// Domain errors (`DomainError`): an application's own status and body,
+// passed through unchanged. A unary procedure and a subscription procedure
+// that fail with one. Dedicated to `tests/domain_errors_rest.rs`.
+
+transport rest
+
+datasource db {
+  provider = "none"
+}
+
+type Args {
+  kind String
+}
+
+type Reply {
+  kind String
+}
+
+mutation procedure send(args: Args): Reply
+  @allow(auth() != null)
+
+subscription procedure ticks(args: Args): Reply
+  @allow(auth() != null)
