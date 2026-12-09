@@ -96,8 +96,9 @@ pub use error::cratestack_error_from_sqlx;
 pub use idempotency::{SqlxIdempotencyStore, expiry_from};
 pub use isolation::{run_in_isolated_tx, run_in_isolated_tx_with_retries};
 pub use migrations::{
-    DATABASE_AHEAD_CODE, MIGRATION_LOCK_KEY, MIGRATIONS_TABLE_DDL, Migration, MigrationState,
-    MigrationStatus, apply_pending, ensure_migrations_table, status,
+    BASELINE_DESCRIPTION_PREFIX, BASELINE_ID_SUFFIX, DATABASE_AHEAD_CODE, MIGRATION_LOCK_KEY,
+    MIGRATIONS_TABLE_DDL, Migration, MigrationState, MigrationStatus, apply_pending,
+    baseline_migration_id, ensure_migrations_table, is_baseline_row, status,
 };
 pub use record_policy::{
     may_read_some_row, missing_policy_columns, record_readable, refuse_unreadable_subscription,

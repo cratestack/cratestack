@@ -26,7 +26,8 @@ pub const DATABASE_AHEAD_CODE: &str = "migration_database_ahead";
 /// path (success, error, panic, a dropped future); it cannot leak back
 /// into the pool. It needs one extra connection for the apply's duration.
 ///
-/// **Refusal:** if `cratestack_migrations` holds an id the slice lacks, the
+/// **Refusal:** if `cratestack_migrations` holds an id the slice lacks (other
+/// than a `cratestack migrate baseline` marker, see [`super::is_baseline_row`]), the
 /// database is ahead of this binary and nothing is applied: a
 /// `PreconditionFailed` error with `details.code` [`DATABASE_AHEAD_CODE`]
 /// and the ids in `details.unknown_ids`. Checksum drift aborts the apply
@@ -102,7 +103,7 @@ async fn apply_locked(
         // concurrent INSERT could reintroduce the NULL a backfill just
         // removed. Both halves land or neither does.
         if let Some(up_pre) = &migration.up_pre {
-            sqlx::raw_sql(sqlx::AssertSqlSafe(up_pre.clone()))
+            sqlx::raw_sql(sqlx::AssertSqlSafe(up_pre.as_str()))
                 .execute(&mut *tx)
                 .await
                 .map_err(cratestack_error_from_sqlx)?;
@@ -113,7 +114,7 @@ async fn apply_locked(
         // bodies survive intact — no client-side `;` splitting).
         // `AssertSqlSafe`: `migration.up` *is* SQL by construction — the text
         // of a migration file the operator ships (sqlx 0.9's `SqlSafeStr` bound).
-        sqlx::raw_sql(sqlx::AssertSqlSafe(migration.up.clone()))
+        sqlx::raw_sql(sqlx::AssertSqlSafe(migration.up.as_str()))
             .execute(&mut *tx)
             .await
             .map_err(cratestack_error_from_sqlx)?;
@@ -127,7 +128,7 @@ async fn apply_locked(
         .await
         .map_err(cratestack_error_from_sqlx)?;
         tx.commit().await.map_err(cratestack_error_from_sqlx)?;
-        applied.push(migration.id.clone());
+        applied.push(migration.id.to_owned());
     }
 
     Ok(applied)

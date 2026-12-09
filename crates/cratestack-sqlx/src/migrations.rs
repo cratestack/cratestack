@@ -89,6 +89,23 @@ pub struct MigrationState {
     pub status: MigrationStatus,
 }
 
+/// Suffix of the id of the synthetic row `cratestack migrate baseline` records.
+pub const BASELINE_ID_SUFFIX: &str = "_baseline";
+/// Prefix of the description of that row.
+pub const BASELINE_DESCRIPTION_PREFIX: &str = "baseline:";
+
+/// The id `cratestack migrate baseline` records for `timestamp`.
+pub fn baseline_migration_id(timestamp: &str) -> String {
+    format!("{timestamp}{BASELINE_ID_SUFFIX}")
+}
+
+/// Whether a recorded row is a baseline marker (both the id suffix and the
+/// description prefix match). Such a row has no migration file by design, so
+/// the runner never counts it as [`MigrationStatus::Ahead`].
+pub fn is_baseline_row(id: &str, description: &str) -> bool {
+    id.ends_with(BASELINE_ID_SUFFIX) && description.starts_with(BASELINE_DESCRIPTION_PREFIX)
+}
+
 pub async fn ensure_migrations_table(pool: &sqlx::PgPool) -> Result<(), CratestackError> {
     let mut conn = pool.acquire().await.map_err(cratestack_error_from_sqlx)?;
     ensure_on(&mut conn).await
@@ -108,7 +125,7 @@ pub(crate) async fn ensure_on(conn: &mut sqlx::PgConnection) -> Result<(), Crate
 /// Inspect each migration in `migrations` against `cratestack_migrations`
 /// and report which are pending / applied / drifted, followed by one
 /// [`MigrationStatus::Ahead`] entry per applied id the slice does not
-/// contain. Takes no lock and changes no state apart from creating the
+/// contain (baseline markers excepted, see [`is_baseline_row`]). Takes no lock and changes no state apart from creating the
 /// tracking table.
 pub async fn status(
     pool: &sqlx::PgPool,
@@ -123,14 +140,20 @@ pub(crate) async fn status_on(
     migrations: &[Migration],
 ) -> Result<Vec<MigrationState>, CratestackError> {
     ensure_on(conn).await?;
-    let rows = sqlx::query_as::<_, (String, Vec<u8>)>(
-        "SELECT id, checksum FROM cratestack_migrations ORDER BY id",
+    let rows = sqlx::query_as::<_, (String, Vec<u8>, String)>(
+        "SELECT id, checksum, description FROM cratestack_migrations ORDER BY id",
     )
     .fetch_all(&mut *conn)
     .await
     .map_err(cratestack_error_from_sqlx)?;
 
-    let mut applied: std::collections::HashMap<String, Vec<u8>> = rows.into_iter().collect();
+    let mut applied: std::collections::HashMap<String, Vec<u8>> = std::collections::HashMap::new();
+    for (id, checksum, description) in rows {
+        // The baseline marker has no file in any binary; it is never "ahead".
+        if !is_baseline_row(&id, &description) {
+            applied.insert(id, checksum);
+        }
+    }
     let mut states: Vec<MigrationState> = migrations
         .iter()
         .map(|m| {
@@ -142,7 +165,7 @@ pub(crate) async fn status_on(
                 None => MigrationStatus::Pending,
             };
             MigrationState {
-                id: m.id.clone(),
+                id: m.id.to_owned(),
                 status,
             }
         })

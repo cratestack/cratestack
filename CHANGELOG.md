@@ -7,7 +7,7 @@
 **Behaviour change for `apply_pending` and `status`.**
 
 - **One apply at a time.** `apply_pending` holds a Postgres session advisory lock (`MIGRATION_LOCK_KEY`) for the whole apply, so concurrent runners wait and the second finds the first's work `Applied`; released on every exit path. Per-migration transactions (`up_pre` + `up` in one) are unchanged. It uses one extra pool connection while it runs.
-- **Newer database refused.** An applied id the binary does not ship makes `apply_pending` return `PreconditionFailed` with details code `migration_database_ahead` (`DATABASE_AHEAD_CODE`), and `status` reports it as the new `MigrationStatus::Ahead` (the enum gains a variant: an exhaustive `match` needs an arm). **Release note:** a database where an applied migration's file was later deleted is now refused too.
+- **Newer database refused.** An applied id the binary does not ship makes `apply_pending` return `PreconditionFailed` with details code `migration_database_ahead` (`DATABASE_AHEAD_CODE`), and `status` reports it as the new `MigrationStatus::Ahead` (the enum gains a variant: an exhaustive `match` needs an arm). **Release note:** a database where an applied migration's file was later deleted is now refused too. The baseline row `cratestack migrate baseline` records is exempt (`is_baseline_row`, `baseline_migration_id`; the CLI uses the same helpers).
 - `status` now returns the `Ahead` entries after the local ones, and `ensure_migrations_table` runs on the apply's locked connection.
 
 ## 0.23.1 (2026-12-05)

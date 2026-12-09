@@ -96,6 +96,41 @@ async fn migration_runner_lock_and_refusal_against_postgres() {
     );
     assert_lock_free(pool).await;
 
+    // A baseline marker has no file in the binary and is not "ahead".
+    reset(pool).await;
+    ensure_migrations_table(pool).await.expect("table");
+    sqlx::query(
+        "INSERT INTO cratestack_migrations (id, description, checksum) VALUES ($1, $2, $3)",
+    )
+    .bind(baseline_migration_id("20260101000000"))
+    .bind(format!(
+        "{BASELINE_DESCRIPTION_PREFIX} adopted 1 existing table(s)"
+    ))
+    .bind(&[0u8; 32][..])
+    .execute(pool)
+    .await
+    .expect("insert baseline");
+    let post = [migration(
+        "20260102000000_post",
+        "CREATE TABLE ml_pre (id INT);",
+    )];
+    let states = status(pool, &post).await.expect("status");
+    assert_eq!(states.len(), 1, "{states:?}");
+    assert_eq!(states[0].status, MigrationStatus::Pending);
+    assert_eq!(
+        apply_pending(pool, &post)
+            .await
+            .expect("post-baseline apply")
+            .len(),
+        1
+    );
+    // The same id without the description prefix is still ahead.
+    sqlx::query("UPDATE cratestack_migrations SET description = 'x' WHERE id LIKE '%_baseline'")
+        .execute(pool)
+        .await
+        .expect("update");
+    assert!(apply_pending(pool, &post).await.is_err());
+
     // A failing `up` rolls back `up_pre` with it and leaves no lock behind.
     reset(pool).await;
     let mut broken = migration("20260103000000_broken", "SELECT 1/0;");
