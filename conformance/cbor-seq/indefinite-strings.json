@@ -1,0 +1,14 @@
+{
+  "name": "indefinite-strings",
+  "description": "Indefinite-length byte string and text string, chunked.",
+  "input": "5f4101420203ff7f61616162ff",
+  "items": [
+    "5f4101420203ff",
+    "7f61616162ff"
+  ],
+  "kinds": [
+    "output",
+    "output"
+  ],
+  "pending": ""
+}

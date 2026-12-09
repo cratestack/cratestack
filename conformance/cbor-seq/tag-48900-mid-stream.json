@@ -1,0 +1,16 @@
+{
+  "name": "tag-48900-mid-stream",
+  "description": "Tag(48900) in the middle: framing does not stop at it, classification still flags it.",
+  "input": "01d9bf04a164636f6465617802",
+  "items": [
+    "01",
+    "d9bf04a164636f64656178",
+    "02"
+  ],
+  "kinds": [
+    "output",
+    "error",
+    "output"
+  ],
+  "pending": ""
+}

@@ -1,0 +1,14 @@
+{
+  "name": "tag-48900-terminal",
+  "description": "A failed stream ends in Tag(48900) carrying the error body, as its last item.",
+  "input": "01d9bf04a164636f64656178",
+  "items": [
+    "01",
+    "d9bf04a164636f64656178"
+  ],
+  "kinds": [
+    "output",
+    "error"
+  ],
+  "pending": ""
+}

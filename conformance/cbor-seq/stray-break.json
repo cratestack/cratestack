@@ -1,0 +1,6 @@
+{
+  "name": "stray-break",
+  "description": "A break byte outside an indefinite item.",
+  "input": "01ff",
+  "error": "malformed"
+}

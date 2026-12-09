@@ -1,0 +1,12 @@
+{
+  "name": "truncated-indefinite",
+  "description": "Indefinite array never closed.",
+  "input": "019f0102",
+  "items": [
+    "01"
+  ],
+  "kinds": [
+    "output"
+  ],
+  "pending": "9f0102"
+}
