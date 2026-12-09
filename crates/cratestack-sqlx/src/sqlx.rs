@@ -12,7 +12,8 @@
 //! **SemVer caveat:** `sqlx-core` documents itself as "not meant for general use"
 //! without SemVer guarantees. The surface re-exported here is the narrow subset
 //! the umbrella `sqlx` crate exposes, which was stable in practice across `0.8.x`
-//! and is now pinned at `=0.9.0`. That design paid off at the 0.8→0.9 boundary:
+//! and is now required at `~0.9` (built against the newest 0.9 patch release
+//! `Cargo.lock` resolves). That design paid off at the 0.8→0.9 boundary:
 //! upstream's `SqlSafeStr` bound and the `QueryBuilder` lifetime removal landed
 //! as *additions to this list* (`AssertSqlSafe`/`SqlSafeStr`/`SqlStr`) plus
 //! mechanical call-site edits, with no downstream `::cratestack::sqlx::…` path
