@@ -166,6 +166,15 @@ impl From<ClientError> for RuntimeErrorWire {
                 message: error.to_string(),
                 remote_body: None,
             },
+            // An application's own error crosses as `Remote`: its status,
+            // its code and its body's exact bytes.
+            ClientError::Domain(domain) => Self {
+                code: RuntimeErrorCode::Remote,
+                http_status: Some(domain.status().as_u16()),
+                remote_code: Some(domain.code().to_owned()),
+                remote_body: Some(domain.body_bytes().to_vec()),
+                message: domain.to_string(),
+            },
             // The challenges stay on the Rust side: the FFI error wire has
             // no slot for headers.
             ClientError::Remote {

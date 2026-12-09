@@ -65,19 +65,7 @@ where
         let error = codec
             .decode_response::<CratestackErrorResponse>(content_type, &response.body)
             .ok();
-        let message = error
-            .as_ref()
-            .map(|value| value.message.clone())
-            .unwrap_or_else(|| {
-                format!("unexpected error body for status {}", response.status_code)
-            });
-        Err(ClientError::Remote {
-            status: StatusCode::from_u16(response.status_code)
-                .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-            error: error.map(Box::new),
-            message,
-            challenges: www_authenticate(&response.headers),
-        })
+        Err(remote(response, error))
     }
 }
 
@@ -101,6 +89,17 @@ where
     let error = codec
         .decode_response::<CratestackErrorResponse>(content_type, &response.body)
         .ok();
+    remote(response, error)
+}
+
+/// The error a non-2xx answer is: a [`ClientError::Domain`] when the answer
+/// is an application's own error (the `Cratestack-Domain-Error` marker, or
+/// the `domainError` member of an envelope), a [`ClientError::Remote`]
+/// otherwise.
+fn remote(response: &RuntimeResponseWire, error: Option<CratestackErrorResponse>) -> ClientError {
+    if let Some(domain) = crate::domain_error::from_rest(response, error.as_ref()) {
+        return ClientError::Domain(domain);
+    }
     let message = error
         .as_ref()
         .map(|value| value.message.clone())
@@ -151,19 +150,7 @@ where
                 .decode_response::<CratestackErrorResponse>(content_type, &response.body)
                 .ok()
         };
-        let message = error
-            .as_ref()
-            .map(|value| value.message.clone())
-            .unwrap_or_else(|| {
-                format!("unexpected error body for status {}", response.status_code)
-            });
-        Err(ClientError::Remote {
-            status: StatusCode::from_u16(response.status_code)
-                .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-            error: error.map(Box::new),
-            message,
-            challenges: www_authenticate(&response.headers),
-        })
+        Err(remote(response, error))
     }
 }
 

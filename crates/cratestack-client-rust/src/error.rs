@@ -1,4 +1,4 @@
-use cratestack_core::{CratestackError, CratestackErrorResponse};
+use cratestack_core::{CratestackError, CratestackErrorResponse, DomainError};
 
 use crate::envelope_error::EnvelopeError;
 use crate::remote_refusal::Challenges;
@@ -98,6 +98,12 @@ pub enum ClientError {
         /// when there were none. [`ClientError::challenges`] reads it.
         challenges: Challenges,
     },
+    /// The server answered with an application's own error: its status,
+    /// code and body exactly as the application wrote them
+    /// ([`DomainError::status`], [`DomainError::code`], [`DomainError::body`]).
+    /// `Display` shows the status and the code, never the body.
+    #[error("remote domain error {0}")]
+    Domain(DomainError),
 }
 
 impl From<reqwest::Error> for ClientError {

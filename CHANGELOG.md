@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Domain errors: an application's own status and body, on every transport
+
+**Additive; no breaking change.** A host could not answer with an error CrateStack does not own: a status no variant names (410, 413, 502, 504), with a body its clients already parse. A gateway that proxies an upstream API lost the upstream's error body inside the envelope. See [docs/domain-errors.md](docs/domain-errors.md).
+
+- **New API:** `cratestack_core::DomainError` with `new(status, code, content_type, body)`, `json(status, code, body)`, `with_header(name, value)` and `into_error()`, all checked, failing with the `#[non_exhaustive]` `DomainErrorInvalid`. Also the `#[non_exhaustive]` variant `CratestackError::Domain(DomainError)`, `CratestackError::domain_error()`, `RpcErrorBody::domain_error()`, `CratestackErrorResponse::domain_error()`, `rpc_code_for_status(u16)` and the constants `DOMAIN_ERROR_HEADER`, `DOMAIN_ERROR_MEMBER` and `MAX_DOMAIN_ERROR_BODY_BYTES` (64 KiB).
+- **REST** answers the domain error's status, `Content-Type` and body byte for byte, with no envelope and no content negotiation, plus its extra headers and `cratestack-domain-error: <code>`. A browser reads that header only with `Access-Control-Expose-Headers: Cratestack-Domain-Error`.
+- **RPC unary, batch frames, stream and subscription terminal errors, MCP** carry it in the error body's `domainError` member (`{status, code, contentType, body}`). RPC unary also sends its status and extra headers. The RPC `code` is derived from the status.
+- **Clients:** Rust `ClientError::Domain` and `RpcClientError::Domain` (and over FFI `code: Remote` with the raw body in `remote_body`); TypeScript `CratestackDomainError` as `.domain` on every error class and `domainErrorOf(error)`; Dart `CratestackDomainError` as the `domainError` getter on `CratestackRestException`, `CratestackRpcException`, `RpcErrorBody` and `CratestackSubscriptionException`, and `CratestackRestException.rawBody`.
+- **Idempotency** records and replays a domain error like any other 4xx or 5xx. `Display`, `Debug` and `detail()` never show the body.
+- **Limits:** the body is UTF-8 text (one string reaches JSON and CBOR transports unchanged). Extra headers ride on REST and RPC unary only. The Rust client's `@stream` pump decodes no terminal error item, a domain error included.
+- **Changed:** the Dart `CratestackSubscriptionException` gains `domainError` and a `fromBody` factory; a socket `err` frame whose `code` is not a string now reads as `unknown` instead of throwing a `TypeError`, as SSE and cbor-seq already did.
+
 ## 0.23.1 (2026-12-05)
 
 ### Structured details on every error, on every transport (ADR 0025)

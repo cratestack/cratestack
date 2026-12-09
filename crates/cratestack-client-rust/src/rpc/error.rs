@@ -1,4 +1,4 @@
-use cratestack_core::{CratestackError, rpc::RpcErrorBody};
+use cratestack_core::{CratestackError, DomainError, rpc::RpcErrorBody};
 use reqwest::StatusCode;
 use serde::de::DeserializeOwned;
 
@@ -73,6 +73,11 @@ pub enum RpcClientError {
     Envelope(#[from] EnvelopeError),
     #[error("{0}")]
     Remote(RpcRemoteError),
+    /// RPC parity for [`ClientError::Domain`]: the error body carried an
+    /// application's own error in its `domainError` member, unary, in a
+    /// batch frame or as a subscription's error.
+    #[error("remote domain error {0}")]
+    Domain(DomainError),
 }
 
 /// Stable alias for the receiver shape that [`RpcClient::call_streaming`]
@@ -120,6 +125,7 @@ pub(crate) fn client_error_to_rpc(error: ClientError) -> RpcClientError {
         ClientError::EventTooLarge { limit } => RpcClientError::EventTooLarge { limit },
         ClientError::Envelope(error) => RpcClientError::Envelope(error),
         ClientError::State(message) => RpcClientError::InvalidResponse(message),
+        ClientError::Domain(domain) => RpcClientError::Domain(domain),
         ClientError::Remote {
             status,
             error,
@@ -180,11 +186,13 @@ where
                 details: None,
                 extra: Default::default(),
             });
-        Err(RpcClientError::Remote(RpcRemoteError {
-            status: StatusCode::from_u16(response.status_code)
-                .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-            body,
-            challenges: www_authenticate(&response.headers),
+        Err(crate::domain_error::rpc_or(body, |body| {
+            RpcClientError::Remote(RpcRemoteError {
+                status: StatusCode::from_u16(response.status_code)
+                    .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+                body,
+                challenges: www_authenticate(&response.headers),
+            })
         }))
     }
 }

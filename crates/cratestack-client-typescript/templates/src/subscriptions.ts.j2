@@ -26,6 +26,7 @@ import { openSse } from "./subscription-sse.js";
 import { openSealed, type OpenVia, type SubscriptionSeal } from "./subscription-sealed.js";
 
 import { parseStreamEndReason, type StreamEndReason } from "./subscription-end.js";
+import type { CratestackDomainError } from "./runtime.js";
 
 export type { OpenVia, SubscriptionSeal };
 export {
@@ -101,6 +102,10 @@ export class CratestackSubscriptionError extends Error {
     message: string,
     readonly details?: unknown,
     readonly status?: number,
+    /** The application's own error the server ended or refused the
+     *  subscription with (a server-side `DomainError`); `undefined` for any
+     *  other error. */
+    readonly domain?: CratestackDomainError,
   ) {
     super(message);
     this.name = "CratestackSubscriptionError";
@@ -113,6 +118,29 @@ export class CratestackSubscriptionError extends Error {
   get endReason(): StreamEndReason | undefined {
     return parseStreamEndReason(this.details);
   }
+}
+
+/** A server frame's `err` as a {@link CratestackSubscriptionError}, with the
+ *  application's own error from its `domainError` member when it has one. */
+export function frameError(
+  err: { code: string; message: string; details?: unknown },
+  status?: number,
+): CratestackSubscriptionError {
+  return new CratestackSubscriptionError(err.code, err.message, err.details, status, domainMember(err));
+}
+
+/** The `domainError` member of `err`, or `undefined` when it is absent or
+ *  malformed; a REST refusal marked with `Cratestack-Domain-Error` is read by
+ *  `./subscription-open` from its raw text instead. Never throws. */
+function domainMember(err: unknown): CratestackDomainError | undefined {
+  const member = typeof err === "object" && err !== null ? (err as Record<string, unknown>)["domainError"] : undefined;
+  if (typeof member !== "object" || member === null) return undefined;
+  const fields = member as Record<string, unknown>;
+  const status = typeof fields["status"] === "bigint" ? Number(fields["status"]) : fields["status"];
+  const { code, contentType, body } = fields;
+  if (typeof status !== "number" || !Number.isInteger(status) || status < 400 || status > 599) return undefined;
+  if (typeof code !== "string" || typeof contentType !== "string" || typeof body !== "string") return undefined;
+  return Object.freeze({ status, code, contentType, body });
 }
 
 /** One SSE event outgrew `maxEventBytes`; the stream was cancelled. */
