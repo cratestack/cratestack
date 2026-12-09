@@ -7,7 +7,9 @@
 
 mod cose_client_support;
 
-use cose_client_support::{AUDIENCE, Kind, client_envelope, runtime_with, serve, server_envelope};
+use cose_client_support::{
+    AUDIENCE, Kind, client_envelope, install_crypto_provider, runtime_with, serve, server_envelope,
+};
 use cratestack::axum::Router;
 use cratestack::axum::extract::Path;
 use cratestack::axum::http::{HeaderMap, StatusCode, header};
@@ -226,6 +228,7 @@ async fn post_charge(
         )
         .await
         .expect("sealed");
+    install_crypto_provider();
     let mut request = reqwest::Client::new()
         .post(format!("http://{addr}/v1/charges"))
         .body(sealed.body.clone());

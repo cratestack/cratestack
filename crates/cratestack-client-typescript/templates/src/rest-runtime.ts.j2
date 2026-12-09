@@ -220,11 +220,68 @@ function isErrorResponse(payload: unknown): payload is CratestackErrorResponse {
   );
 }
 
+/** The response header a REST answer names an application's own error in (a
+ *  server-side `DomainError`); its value is the error's code. A cross-origin
+ *  browser reads it only when the server exposes it
+ *  (`Access-Control-Expose-Headers: Cratestack-Domain-Error`). */
+export const DOMAIN_ERROR_HEADER = "cratestack-domain-error";
+
+/** An application's own error (a server-side `DomainError`): its HTTP
+ *  status, its stable code, and its body exactly as the application wrote
+ *  it. `body` is the text the server sent, never re-serialized: parse it by
+ *  `contentType`. */
+export interface CratestackDomainError {
+  readonly status: number;
+  readonly code: string;
+  readonly contentType: string;
+  readonly body: string;
+}
+
+/** The `domainError` member of a decoded error body, or `undefined` when
+ *  there is none or it is malformed. Never throws. */
+function domainMember(body: unknown): CratestackDomainError | undefined {
+  if (typeof body !== "object" || body === null) {
+    return undefined;
+  }
+  const member = (body as Record<string, unknown>)["domainError"];
+  if (typeof member !== "object" || member === null) {
+    return undefined;
+  }
+  const fields = member as Record<string, unknown>;
+  const raw = fields["status"];
+  const status = typeof raw === "bigint" ? Number(raw) : raw;
+  const { code, contentType, body: text } = fields;
+  if (
+    typeof status !== "number" || !Number.isInteger(status) || status < 400 || status > 599 ||
+    typeof code !== "string" || typeof contentType !== "string" || typeof text !== "string"
+  ) {
+    return undefined;
+  }
+  return Object.freeze({ status, code, contentType, body: text });
+}
+
+/** The domain error a REST answer is: the raw body of an answer marked with
+ *  {@link DOMAIN_ERROR_HEADER}, else the `domainError` member of an
+ *  envelope. */
+function domainAnswer(
+  response: Response,
+  payload: unknown,
+  text: string | undefined,
+): CratestackDomainError | undefined {
+  const code = response.headers?.get(DOMAIN_ERROR_HEADER);
+  if (code && text !== undefined) {
+    const contentType = response.headers.get("content-type") ?? "";
+    return Object.freeze({ status: response.status, code: code.trim(), contentType, body: text });
+  }
+  return domainMember(payload);
+}
+
 /** Thrown when the server answers with a non-2xx status. `payload` is the
  *  whole decoded body; the envelope's members are typed beside it: `body`
  *  (`code`, `message`, `details`), `extra` (every other member, as an
  *  `AuthProvider` refusal adds them) and `challenges` (the
- *  `WWW-Authenticate` value). */
+ *  `WWW-Authenticate` value). An application's own error is `domain`: its
+ *  status, code and body exactly as the application wrote it. */
 export class CratestackHttpError extends Error {
   readonly status: number;
   readonly response: Response;
@@ -240,8 +297,11 @@ export class CratestackHttpError extends Error {
    *  extra member `error` is `insufficient_user_authentication`, read from
    *  `details`; `undefined` for any other error. */
   readonly stepUp: StepUpRequired | undefined;
+  /** The application's own error this answer is (a server-side
+   *  `DomainError`); `undefined` for any other error. */
+  readonly domain: CratestackDomainError | undefined;
 
-  constructor(response: Response, payload: unknown) {
+  constructor(response: Response, payload: unknown, text?: string) {
     super(`CrateStack request failed with status ${response.status}`);
     this.name = "CratestackHttpError";
     this.status = response.status;
@@ -253,7 +313,14 @@ export class CratestackHttpError extends Error {
     this.extra = extraErrorMembers(this.body);
     this.challenges = challengesOf(response.headers);
     this.stepUp = readStepUp(this.status === 401, this.details, this.extra);
+    this.domain = domainAnswer(response, payload, text);
   }
+}
+
+/** The domain error of a {@link CratestackHttpError} (its `domain`);
+ *  `undefined` for anything else. */
+export function domainErrorOf(error: unknown): CratestackDomainError | undefined {
+  return error instanceof CratestackHttpError ? error.domain : undefined;
 }
 
 /** The step-up refusal of a {@link CratestackHttpError} (its `stepUp`);
@@ -362,8 +429,8 @@ export class CratestackRuntime {
         (contentType === "application/vnd.cratestack.compact+json" && compact === undefined)) throw new Error("invalid prepared media or selector");
 
     const response = await this.fetchFn(prepared.url, { method: prepared.method, headers, body: prepared.body, signal: signal ?? null });
-    const payload = await readResponsePayload(response, compact);
-    if (!response.ok) throw new CratestackHttpError(response, payload);
+    const { payload, text } = await readResponsePayload(response, compact);
+    if (!response.ok) throw new CratestackHttpError(response, payload, text);
     return payload as T;
   }
 
@@ -429,9 +496,9 @@ export class CratestackRuntime {
       // A `415` sends the op back to named bodies (see `./compact`).
       compact?.noteFailure(response.status);
     }
-    const payload = await readResponsePayload(response, compact);
+    const { payload, text } = await readResponsePayload(response, compact);
     if (!response.ok) {
-      throw new CratestackHttpError(response, payload);
+      throw new CratestackHttpError(response, payload, text);
     }
     return { value: payload as T, response };
   }
@@ -480,15 +547,21 @@ async function resolveHeaders(
   return headers;
 }
 
+/** The decoded body and, for an error, the text it was decoded from (a
+ *  domain error's body is read back from that text, never re-serialized). */
 async function readResponsePayload(
   response: Response,
   compact?: RestCompactCall,
-): Promise<unknown> {
+): Promise<{ payload: unknown; text: string | undefined }> {
   if (response.status === 204) {
-    return undefined;
+    return { payload: undefined, text: undefined };
   }
 
   const text = await response.text();
+  return { payload: decodePayload(response, text, compact), text };
+}
+
+function decodePayload(response: Response, text: string, compact?: RestCompactCall): unknown {
   if (text.length === 0) {
     return undefined;
   }

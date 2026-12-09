@@ -21,6 +21,7 @@ import { loadCodec, openStream } from "./subscription-open.js";
 import {
   CratestackEventTooLargeError,
   CratestackSubscriptionError,
+  frameError,
   DEFAULT_MAX_EVENT_BYTES,
   type Frame,
   type OpenVia,
@@ -91,7 +92,7 @@ export async function* openCborSeq(
           throw new CratestackSubscriptionError("invalid_response", "a subscription frame must be a CBOR map");
         }
         if (frame.err) {
-          throw new CratestackSubscriptionError(frame.err.code, frame.err.message, frame.err.details);
+          throw frameError(frame.err);
         }
         if (!ready && !frame.ready) {
           throw new CratestackSubscriptionError("invalid_response", "a subscription must start with a `ready` frame");

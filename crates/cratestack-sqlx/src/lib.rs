@@ -1,5 +1,7 @@
 pub mod sqlx;
 
+mod tls_backend;
+
 mod advisory;
 mod audit;
 pub mod backplane;
