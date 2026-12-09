@@ -160,6 +160,17 @@ pub async fn serve(router: Router) -> SocketAddr {
     addr
 }
 
+/// Installs ring as the process's rustls provider, once. `reqwest`'s
+/// `rustls-no-provider` feature panics on the first `Client` built without
+/// one, even for plain `http://`, so every client and the proxy call this
+/// first: whichever test of a binary runs first must not find it missing.
+pub fn install_crypto_provider() {
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}
+
 /// A signing client for `addr`; the caller wraps it in the generated `Client`.
 pub fn runtime(addr: SocketAddr, envelope: ClientEnvelope) -> CratestackClient {
     runtime_at(addr, "", envelope)
@@ -172,10 +183,7 @@ pub fn runtime_with<C: cratestack_client_rust::HttpClientCodec>(
     codec: C,
     envelope: ClientEnvelope,
 ) -> CratestackClient<C> {
-    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
-    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
-    #[allow(deprecated)]
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    install_crypto_provider();
     let base = reqwest::Url::parse(&format!("http://{addr}")).unwrap();
     CratestackClient::new(ClientConfig::new(base), codec)
         .with_envelope(envelope)
@@ -191,10 +199,7 @@ pub fn runtime_subscribing(
     envelope: ClientEnvelope,
     transport: cratestack_client_rust::SubscriptionTransport,
 ) -> CratestackClient {
-    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
-    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
-    #[allow(deprecated)]
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    install_crypto_provider();
     let base = reqwest::Url::parse(&format!("http://{addr}")).unwrap();
     CratestackClient::new(
         ClientConfig::new(base).with_subscription_transport(transport),
@@ -206,12 +211,7 @@ pub fn runtime_subscribing(
 
 /// A signing client for `addr` whose base URL carries `path` (a mount).
 pub fn runtime_at(addr: SocketAddr, path: &str, envelope: ClientEnvelope) -> CratestackClient {
-    // `reqwest`'s `rustls-no-provider` feature needs a provider installed
-    // before the first `Client` is built, even for plain `http://`.
-    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
-    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
-    #[allow(deprecated)]
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    install_crypto_provider();
     let base = reqwest::Url::parse(&format!("http://{addr}{path}")).unwrap();
     CratestackClient::new(ClientConfig::new(base), CborCodec)
         .with_envelope(envelope)
@@ -221,10 +221,7 @@ pub fn runtime_at(addr: SocketAddr, path: &str, envelope: ClientEnvelope) -> Cra
 /// A signing client for `addr` that goes through a caller-supplied
 /// `reqwest::Client`, which follows redirects (reqwest's default policy).
 pub fn runtime_following_redirects(addr: SocketAddr, envelope: ClientEnvelope) -> CratestackClient {
-    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
-    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
-    #[allow(deprecated)]
-    let _ = rustls::crypto::ring::default_provider().install_default();
+    install_crypto_provider();
     let base = reqwest::Url::parse(&format!("http://{addr}")).unwrap();
     CratestackClient::with_http_client(ClientConfig::new(base), CborCodec, reqwest::Client::new())
         .with_envelope(envelope)
