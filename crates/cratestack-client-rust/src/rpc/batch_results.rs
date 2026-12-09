@@ -57,9 +57,9 @@ impl<C: HttpClientCodec> BatchResults<C> {
     /// - `Err(RpcClientError::InvalidResponse(_))` — the server
     ///   omitted this frame entirely or the frame had neither
     ///   `output` nor `error` set.
-    pub fn take<O>(&mut self, handle: BatchHandle<O>) -> Result<O, RpcClientError>
+    pub fn take<O, W>(&mut self, handle: BatchHandle<O, W>) -> Result<O, RpcClientError>
     where
-        O: serde::de::DeserializeOwned,
+        W: serde::de::DeserializeOwned + Into<O>,
     {
         if let Some(error) = self.encode_errors.remove(&handle.id) {
             return Err(RpcClientError::Codec(error));
@@ -71,12 +71,16 @@ impl<C: HttpClientCodec> BatchResults<C> {
             ))
         })?;
         match (frame.output, frame.error) {
-            (Some(output), None) => self.decode_output(&output).map_err(|error| {
-                RpcClientError::Codec(CratestackError::Codec(format!(
-                    "decode batch output for id {}: {error}",
-                    handle.id,
-                )))
-            }),
+            (Some(output), None) => {
+                self.decode_output::<W>(&output)
+                    .map(Into::into)
+                    .map_err(|error| {
+                        RpcClientError::Codec(CratestackError::Codec(format!(
+                            "decode batch output for id {}: {error}",
+                            handle.id,
+                        )))
+                    })
+            }
             (None, Some(body)) => Err(RpcClientError::Remote(RpcRemoteError {
                 status: http_status_for_rpc_code(&body.code),
                 body,
