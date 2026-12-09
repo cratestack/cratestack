@@ -116,6 +116,11 @@ Models with `@@audit` write before/after snapshots into a `cratestack_audit` tab
 
 The crate exports `Migration`, `MigrationState`, `MigrationStatus`, `MIGRATIONS_TABLE_DDL`, `apply_pending`, `ensure_migrations_table`, and `status` for working with a `cratestack_migrations` table.
 
+`apply_pending` is safe to run from several replicas at once and from a binary older than the database:
+
+- **Concurrency: it waits.** The whole apply holds a Postgres session advisory lock (`MIGRATION_LOCK_KEY`, `pg_advisory_lock`, visible in `pg_locks` with `locktype = 'advisory'`). A second runner blocks until the first finishes, then sees its migrations as `Applied`, so each migration runs once. There is no timeout. The lock is taken on a connection that is closed at the end, so it is released on success, error, panic and a dropped future. It needs one extra pool connection while it runs. Each migration still runs in its own transaction, `up_pre` then `up`; the lock sits around those transactions and does not merge them.
+- **A newer database is refused.** If `cratestack_migrations` holds an id the slice does not contain, `apply_pending` applies nothing and returns `PreconditionFailed` whose details carry `code` `migration_database_ahead` (`DATABASE_AHEAD_CODE`) and the ids in `unknown_ids`. `status` reports each such id as `MigrationStatus::Ahead`, after the local migrations. This also refuses a database whose applied migration file was deleted.
+
 ## Decimal Backend
 
 `cratestack-sqlx` follows the workspace `decimal-rust-decimal` / `decimal-bigdecimal` feature flags; generated columns of type `Decimal` use the selected backend.

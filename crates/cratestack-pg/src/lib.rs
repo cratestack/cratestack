@@ -234,8 +234,8 @@ pub use cratestack_sqlx::{
 };
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
-    MIGRATIONS_TABLE_DDL, Migration, MigrationState, MigrationStatus, apply_pending,
-    ensure_migrations_table, status,
+    DATABASE_AHEAD_CODE, MIGRATION_LOCK_KEY, MIGRATIONS_TABLE_DDL, Migration, MigrationState,
+    MigrationStatus, apply_pending, ensure_migrations_table, status,
 };
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{

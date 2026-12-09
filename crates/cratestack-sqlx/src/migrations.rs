@@ -1,9 +1,21 @@
 //! Forward-only migration runner with a checksum guard against drift.
 //! Banks write migrations by hand (the contract under regulation is "the
 //! change is reviewable as a SQL diff").
+//!
+//! # Concurrency and newer databases
+//!
+//! [`apply_pending`] holds a Postgres **session** advisory lock
+//! ([`MIGRATION_LOCK_KEY`]) for the whole apply, so concurrent appliers
+//! **wait** and the second one then sees the first one's work as `Applied`.
+//! It refuses (typed, code [`DATABASE_AHEAD_CODE`]) when the database
+//! records a migration this binary does not ship.
 
 use crate::{cratestack_error_from_sqlx, sqlx};
 use cratestack_core::CratestackError;
+mod apply;
+
+pub use apply::{DATABASE_AHEAD_CODE, MIGRATION_LOCK_KEY, apply_pending};
+
 use sha2::{Digest, Sha256};
 
 pub const MIGRATIONS_TABLE_DDL: &str = r#"
@@ -64,6 +76,11 @@ pub enum MigrationStatus {
     Pending,
     Applied,
     ChecksumMismatch,
+    /// Recorded in `cratestack_migrations` but not shipped by this binary:
+    /// the database is ahead of it (a newer build already ran, or an
+    /// applied migration's file was deleted). Never produced for an id in
+    /// the local slice. [`apply_pending`] refuses while any exist.
+    Ahead,
 }
 
 #[derive(Debug, Clone)]
@@ -73,121 +90,71 @@ pub struct MigrationState {
 }
 
 pub async fn ensure_migrations_table(pool: &sqlx::PgPool) -> Result<(), CratestackError> {
+    let mut conn = pool.acquire().await.map_err(cratestack_error_from_sqlx)?;
+    ensure_on(&mut conn).await
+}
+
+pub(crate) async fn ensure_on(conn: &mut sqlx::PgConnection) -> Result<(), CratestackError> {
     // `raw_sql` sends the whole DDL block as one round-trip over PG's
     // simple-query protocol, which understands `;`-separated statements
     // (and dollar-quoting) natively — no client-side splitting needed.
     sqlx::raw_sql(MIGRATIONS_TABLE_DDL)
-        .execute(pool)
+        .execute(conn)
         .await
         .map_err(cratestack_error_from_sqlx)?;
     Ok(())
 }
 
 /// Inspect each migration in `migrations` against `cratestack_migrations`
-/// and report which are pending / applied / drifted. Use before `apply` to
-/// surface drift to the operator without changing state.
+/// and report which are pending / applied / drifted, followed by one
+/// [`MigrationStatus::Ahead`] entry per applied id the slice does not
+/// contain. Takes no lock and changes no state apart from creating the
+/// tracking table.
 pub async fn status(
     pool: &sqlx::PgPool,
     migrations: &[Migration],
 ) -> Result<Vec<MigrationState>, CratestackError> {
-    ensure_migrations_table(pool).await?;
+    let mut conn = pool.acquire().await.map_err(cratestack_error_from_sqlx)?;
+    status_on(&mut conn, migrations).await
+}
+
+pub(crate) async fn status_on(
+    conn: &mut sqlx::PgConnection,
+    migrations: &[Migration],
+) -> Result<Vec<MigrationState>, CratestackError> {
+    ensure_on(conn).await?;
     let rows = sqlx::query_as::<_, (String, Vec<u8>)>(
         "SELECT id, checksum FROM cratestack_migrations ORDER BY id",
     )
-    .fetch_all(pool)
+    .fetch_all(&mut *conn)
     .await
     .map_err(cratestack_error_from_sqlx)?;
 
-    let mut applied: std::collections::HashMap<String, Vec<u8>> = std::collections::HashMap::new();
-    for (id, checksum) in rows {
-        applied.insert(id, checksum);
-    }
-
-    Ok(migrations
+    let mut applied: std::collections::HashMap<String, Vec<u8>> = rows.into_iter().collect();
+    let mut states: Vec<MigrationState> = migrations
         .iter()
         .map(|m| {
-            let id = m.id.clone();
-            match applied.get(&id) {
-                Some(stored) if stored.as_slice() == m.checksum().as_slice() => MigrationState {
-                    id,
-                    status: MigrationStatus::Applied,
-                },
-                Some(_) => MigrationState {
-                    id,
-                    status: MigrationStatus::ChecksumMismatch,
-                },
-                None => MigrationState {
-                    id,
-                    status: MigrationStatus::Pending,
-                },
+            let status = match applied.remove(&m.id) {
+                Some(stored) if stored.as_slice() == m.checksum().as_slice() => {
+                    MigrationStatus::Applied
+                }
+                Some(_) => MigrationStatus::ChecksumMismatch,
+                None => MigrationStatus::Pending,
+            };
+            MigrationState {
+                id: m.id.clone(),
+                status,
             }
         })
-        .collect())
-}
-
-/// Apply every pending migration in the input slice in order. Each
-/// runs in its own transaction — [`Migration::up_pre`] then
-/// [`Migration::up`], both inside it — and checksum drift aborts the
-/// whole apply (banks treat drift as a release-process failure for
-/// humans, not a silent overwrite).
-pub async fn apply_pending(
-    pool: &sqlx::PgPool,
-    migrations: &[Migration],
-) -> Result<Vec<String>, CratestackError> {
-    let states = status(pool, migrations).await?;
-    for (state, migration) in states.iter().zip(migrations) {
-        if state.status == MigrationStatus::ChecksumMismatch {
-            return Err(CratestackError::Internal(format!(
-                "migration `{}` is recorded as applied but its SQL has changed; \
-                 resolve drift before continuing",
-                migration.id
-            )));
-        }
-    }
-
-    let mut applied = Vec::new();
-    for (state, migration) in states.iter().zip(migrations) {
-        if state.status != MigrationStatus::Pending {
-            continue;
-        }
-        let mut tx = pool.begin().await.map_err(cratestack_error_from_sqlx)?;
-        // `up.pre.sql` first, in this same transaction. Its purpose is to
-        // make `up`'s blocking statement succeed, so a commit boundary
-        // between them would defeat it: that window is exactly when a
-        // concurrent INSERT could reintroduce the NULL a backfill just
-        // removed. Both halves land or neither does.
-        if let Some(up_pre) = &migration.up_pre {
-            sqlx::raw_sql(sqlx::AssertSqlSafe(up_pre.clone()))
-                .execute(&mut *tx)
-                .await
-                .map_err(cratestack_error_from_sqlx)?;
-        }
-        // `raw_sql` sends the whole `up` script as one batch over PG's
-        // simple-query protocol inside this transaction, so a mid-script
-        // failure can't leave partial state (and dollar-quoted PL/pgSQL
-        // bodies survive intact — no client-side `;` splitting, which
-        // would cut inside a `$$...$$` block).
-        // `AssertSqlSafe`: `migration.up` *is* SQL by construction — the text
-        // of a migration file the operator ships. There is no bind-parameter
-        // alternative for a DDL batch (sqlx 0.9's `SqlSafeStr` bound).
-        sqlx::raw_sql(sqlx::AssertSqlSafe(migration.up.clone()))
-            .execute(&mut *tx)
-            .await
-            .map_err(cratestack_error_from_sqlx)?;
-        sqlx::query(
-            "INSERT INTO cratestack_migrations (id, description, checksum) VALUES ($1, $2, $3)",
-        )
-        .bind(&migration.id)
-        .bind(&migration.description)
-        .bind(migration.checksum().as_slice())
-        .execute(&mut *tx)
-        .await
-        .map_err(cratestack_error_from_sqlx)?;
-        tx.commit().await.map_err(cratestack_error_from_sqlx)?;
-        applied.push(migration.id.clone());
-    }
-
-    Ok(applied)
+        .collect();
+    // Whatever is left was applied by something this binary does not ship.
+    let mut ahead: Vec<String> = applied.into_keys().collect();
+    ahead.sort();
+    states.extend(ahead.into_iter().map(|id| MigrationState {
+        id,
+        status: MigrationStatus::Ahead,
+    }));
+    Ok(states)
 }
 
 #[cfg(test)]
