@@ -50,6 +50,10 @@ where
     C: CratestackCodec,
     T: Serialize,
 {
+    // A domain error's body has one encoding, its own.
+    if let Some(response) = crate::domain_error::answer_result(&result) {
+        return response;
+    }
     match result {
         Ok(value) => encode_codec_response(codec, success_status, &value)
             .unwrap_or_else(fallback_error_response),

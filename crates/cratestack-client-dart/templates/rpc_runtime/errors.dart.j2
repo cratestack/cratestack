@@ -34,6 +34,11 @@ class RpcErrorBody {
       extra: _cratestackExtraErrorMembers(map),
     );
   }
+
+  /// The application's own error this body carries in its `domainError`
+  /// member (a server-side `DomainError`), unary, in a batch frame or as a
+  /// stream's final error; `null` for any other error.
+  CratestackDomainError? get domainError => _cratestackDomainMember(extra);
 }
 
 /// Thrown by an RPC adapter when a remote call fails with an
@@ -88,6 +93,10 @@ class CratestackRpcException implements Exception {
         details,
         extra,
       );
+
+  /// [RpcErrorBody.domainError]: the application's own error, its body exactly
+  /// as sent. `null` for any other error.
+  CratestackDomainError? get domainError => body.domainError;
 
   @override
   String toString() =>

@@ -34,11 +34,13 @@ where
     let status = error.status_code();
     let response = encode_rpc_value_response(codec, headers, status, body);
     let response = crate::auth_challenge::attach(response, error.auth_challenges());
+    let response = crate::domain_error::attach_headers(response, error.domain_error());
     crate::idempotency::with_tag(crate::idempotency::unrecorded_tag(error), response)
 }
 
 /// Post-process a handler-emitted response. Success responses pass
-/// through unchanged. Non-2xx responses are buffered, their bodies
+/// through unchanged. A domain error's answer becomes the RPC body that
+/// carries it (`crate::domain_error`). Other non-2xx responses are buffered, their bodies
 /// decoded as [`cratestack_core::CratestackErrorResponse`] (the REST shape
 /// the existing axum handlers emit), translated to [`RpcErrorBody`]
 /// with the gRPC-style code, and re-encoded with the same HTTP status.
@@ -55,6 +57,11 @@ where
 {
     if response.status().is_success() {
         return response;
+    }
+    // A domain error's body is the application's, not CrateStack's REST
+    // envelope: it travels whole in the RPC body's `domainError` member.
+    if let Some(domain) = crate::domain_error::answered_by(&response) {
+        return encode_rpc_error(codec, headers, &domain.into_error());
     }
     // The re-encoded response keeps the idempotency layer's do-not-record
     // tag (`crate::idempotency::unrecorded`).

@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+### Domain errors: an application's own status and body, on every transport
+
+**Additive; no breaking change.** A host could not answer with an error CrateStack does not own: a status no variant names (410, 413, 502, 504), with a body its clients already parse. A gateway that proxies an upstream API lost the upstream's error body inside the envelope. See [docs/domain-errors.md](docs/domain-errors.md).
+
+- **New API:** `cratestack_core::DomainError` with `new(status, code, content_type, body)`, `json(status, code, body)`, `with_header(name, value)` and `into_error()`, all checked, failing with the `#[non_exhaustive]` `DomainErrorInvalid`. Also the `#[non_exhaustive]` variant `CratestackError::Domain(DomainError)`, `CratestackError::domain_error()`, `RpcErrorBody::domain_error()`, `CratestackErrorResponse::domain_error()`, `rpc_code_for_status(u16)` and the constants `DOMAIN_ERROR_HEADER`, `DOMAIN_ERROR_MEMBER` and `MAX_DOMAIN_ERROR_BODY_BYTES` (64 KiB).
+- **REST** answers the domain error's status, `Content-Type` and body byte for byte, with no envelope and no content negotiation, plus its extra headers and `cratestack-domain-error: <code>`. A browser reads that header only with `Access-Control-Expose-Headers: Cratestack-Domain-Error`.
+- **RPC unary, batch frames, stream and subscription terminal errors, a refused subscription open (REST or RPC), MCP** carry it in the error body's `domainError` member (`{status, code, contentType, body}`). RPC unary also sends its status and extra headers. The RPC `code` is derived from the status.
+- **Clients:** Rust `ClientError::Domain` and `RpcClientError::Domain` (and over FFI `code: Remote` with the raw body in `remote_body`); TypeScript `CratestackDomainError` as `.domain` on `CratestackHttpError`, `CratestackRpcError`, `CratestackRpcStreamError` and `CratestackSubscriptionError`, and `domainErrorOf(error)` for the REST and RPC call errors; Dart `CratestackDomainError` as the `domainError` getter on `CratestackRestException`, `CratestackRpcException`, `RpcErrorBody` and `CratestackSubscriptionException`, and `CratestackRestException.rawBody`.
+- **Idempotency** records and replays a domain error like any other 4xx or 5xx. `Display`, `Debug` and `detail()` never show the body.
+- **Limits:** the body is UTF-8 text (one string reaches JSON and CBOR transports unchanged). Extra headers ride on REST and RPC unary only. The Rust client's `@stream` pump decodes no terminal error item, a domain error included.
+- **Changed:** the Dart `CratestackSubscriptionException` gains `domainError` and a `fromBody` factory; a socket `err` frame whose `code` is not a string now reads as `unknown` instead of throwing a `TypeError`, as SSE and cbor-seq already did.
+### Choose sqlx's TLS backend: `tls-ring` or `tls-aws-lc-rs`
+
+**Breaking for `default-features = false` consumers of the Postgres crates; no change with default features.** sqlx connected to Postgres through rustls with `ring`, chosen in the workspace's own `sqlx-core` entry, so no consumer could take it away (Cargo features add up). A service whose rustls runs on `aws-lc-rs` (rustls' own default provider) linked both, and a build meant to carry one provider (a FIPS one, cratestack#334) could not.
+
+- **New features** on `cratestack-sqlx`: `tls-ring` (default, what every build had) and `tls-aws-lc-rs`. `cratestack-pg`, `cratestack-service`, `cratestack-outbox` and the unpublished `cratestack-sync` (under `server`) forward both, `tls-ring` by default; `cratestack-studio` and `cratestack-cli` keep `ring`.
+- **With `tls-aws-lc-rs` alone,** `ring` is not in `cratestack-sqlx`'s graph (`.ci/feature-matrix.sh` step 8 checks it). Through `cratestack-pg`, `cratestack-client-rust` still links `ring` for its fallback provider: making that a choice too is the rest of cratestack#334, and `crypto-aws-lc-rs` still refuses to compile until then.
+- **Migrating:** a `default-features = false` dependency with `postgres` adds `tls-ring` (as before) or `tls-aws-lc-rs`. Neither is a `compile_error!` naming both, never a build whose sqlx silently has no TLS (it would connect in plain text under `sslmode=prefer`). Both on compiles; sqlx then uses `ring`.
+
+### `sqlx` is required at `~0.9`, not `=0.9.0`
+
+**No API change.** `sqlx-core`, `sqlx-postgres` and the `sqlx` anchor `cratestack-sqlx` keeps for pgvector were pinned to exactly `0.9.0`. Every graph that held CrateStack was held on 0.9.0 with it, sqlx's own patch releases included: sqlx 0.9.1 is the first that takes `libsqlite3-sys` 0.39, the release that bundles the patched SQLite of RUSTSEC-2026-0459, so an application that also uses `sqlx` with SQLite could not take the fix while it depended on CrateStack.
+
+- **Now:** all three are `~0.9` (`>=0.9.0, <0.10.0`) and move together. Each 0.9 patch release of sqlx pins its split crates exactly (`sqlx` 0.9.1 requires `sqlx-core = "=0.9.1"`), so a graph still resolves one copy, and the pgvector two-copies break the exact pins guarded against cannot come back within 0.9.
+- **`Cargo.lock`** moves to sqlx 0.9.1, so CI builds the `cratestack::sqlx` shim against the newest patch release. A consumer's own lock can stay on 0.9.0.
+- A 0.10 is still a deliberate upgrade: the shim re-exports `sqlx-core`, which promises no SemVer, and the next minor is adapted there first.
+
+### `serde_json` 1.0.157 in `Cargo.lock`
+
+**No API change.** `cargo deny check` failed on `main` with RUSTSEC-2026-0649, -0650 and -0659 against `serde_json` 1.0.154; the lock now resolves 1.0.157, which fixes all three. Consumers resolve their own `serde_json`: `cargo update -p serde_json` takes the fix.
+
+### rustls 0.23.48's deprecation of `ring`'s provider no longer fails the build
+
+**No behaviour change.** rustls 0.23.48 marks `rustls::crypto::ring::default_provider` deprecated (ring has no post-quantum key exchange), and `-D warnings` turned each of its 23 calls into a clippy error, `main`'s included. Each call keeps `ring`, chosen on purpose (cratestack#440: no C toolchain for musl builds), under a local `#[allow(deprecated)]` that says so. Moving the clients to `aws-lc-rs` is cratestack#334's work, not this fix.
+
 ### Rust client: a bare `Bytes` procedure return reads a byte string or an integer array (#1427, reader stage)
 
 **Additive; no breaking change, and no wire change yet.** A procedure that returns a bare `Bytes`, `Bytes?`, `Bytes[]` or a `@stream` of `Bytes` still goes out as an integer array. This release only teaches the generated Rust client to read either form, so a later server release can switch the writer to a CBOR byte string without breaking clients on this version. Upgrade clients before that server release.

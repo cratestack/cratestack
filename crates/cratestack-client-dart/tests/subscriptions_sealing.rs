@@ -104,12 +104,19 @@ fn an_unsigned_refusal_is_never_read_for_a_code_and_an_opened_one_is() {
         "the body is read only after the unsigned branch"
     );
     assert!(refusal.contains("code: 'unsigned_refusal',"));
-    // A body whose `code` is not a string is not a `TypeError`.
-    assert!(refusal.contains("code: code is String ? code : 'unknown',"));
+    // A body whose `code` is not a string is not a `TypeError`: the refusal
+    // and the frame error both read it through the lenient `fromBody`.
+    let from_body = &runtime[runtime
+        .find("factory CratestackSubscriptionException.fromBody(")
+        .expect("the lenient reader")..];
+    let from_body = &from_body[..from_body.find("\n  }\n").expect("its end")];
+    assert!(from_body.contains("code: code is String ? code : 'unknown',"));
+    assert!(!from_body.contains("as String?"), "{from_body}");
     let end = refusal
         .find("/// A terminal `err` frame")
         .expect("the frame error");
     assert!(!refusal[..end].contains("as String?"), "{refusal}");
+    assert!(refusal[..end].contains("CratestackSubscriptionException.fromBody("));
     let frame_error = &refusal[end..];
-    assert!(frame_error.contains("code: code is String ? code : 'unknown',"));
+    assert!(frame_error.contains("CratestackSubscriptionException.fromBody(error);"));
 }

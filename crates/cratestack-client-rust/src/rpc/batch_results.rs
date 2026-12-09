@@ -81,10 +81,12 @@ impl<C: HttpClientCodec> BatchResults<C> {
                         )))
                     })
             }
-            (None, Some(body)) => Err(RpcClientError::Remote(RpcRemoteError {
-                status: http_status_for_rpc_code(&body.code),
-                body,
-                challenges: Challenges::default(),
+            (None, Some(body)) => Err(crate::domain_error::rpc_or(body, |body| {
+                RpcClientError::Remote(RpcRemoteError {
+                    status: http_status_for_rpc_code(&body.code),
+                    body,
+                    challenges: Challenges::default(),
+                })
             })),
             (Some(_), Some(_)) | (None, None) => Err(RpcClientError::InvalidResponse(format!(
                 "batch frame {} has both `output` and `error` set, or neither",
