@@ -52,4 +52,31 @@ mod tests {
         let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(body["code"], "unauthenticated");
     }
+
+    /// A domain error refusing a subscription open keeps its status and
+    /// rides in the JSON body's `domainError` member: the subscribe endpoint
+    /// has one encoding, so the application's raw body is not sent as is.
+    #[tokio::test]
+    async fn a_domain_refusal_keeps_its_status_and_member() {
+        let error = cratestack_core::DomainError::json(410, "ORDER_GONE", r#"{"order":"o-1"}"#)
+            .expect("a valid domain error")
+            .into_error();
+        let response = encode_subscribe_error(&error);
+        assert_eq!(response.status(), StatusCode::GONE);
+        assert_eq!(response.headers()[header::CONTENT_TYPE], "application/json");
+        assert!(
+            response
+                .headers()
+                .get(cratestack_core::DOMAIN_ERROR_HEADER)
+                .is_none()
+        );
+        let body = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let body: serde_json::Value = serde_json::from_slice(&body).unwrap();
+        assert_eq!(body["code"], "not_found");
+        let member = &body[cratestack_core::DOMAIN_ERROR_MEMBER];
+        assert_eq!(member["status"], 410);
+        assert_eq!(member["code"], "ORDER_GONE");
+        assert_eq!(member["contentType"], "application/json");
+        assert_eq!(member["body"], r#"{"order":"o-1"}"#);
+    }
 }

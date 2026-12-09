@@ -66,6 +66,9 @@ async fn spawn() -> (
     let server = tokio::spawn(async move {
         cratestack::axum::serve(listener, router).await.unwrap();
     });
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let base_url = reqwest::Url::parse(&format!("http://{addr}")).unwrap();
     let runtime = CratestackClient::new(ClientConfig::new(base_url), CborCodec);

@@ -81,6 +81,9 @@ async fn spawn<C: CratestackCodec>(
 }
 
 async fn post(addr: std::net::SocketAddr, path: &str, mime: &str, body: Vec<u8>) -> (u16, Vec<u8>) {
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let response = reqwest::Client::new()
         .post(format!("http://{addr}{path}"))

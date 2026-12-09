@@ -117,7 +117,9 @@ cratestack-policy = { workspace = true, default-features = false }
 # (`cratestack-migrate`'s snapshot) and the runtime applier agree on
 # what's already there. See the PR description for the snapshot-only
 # vs. snapshot+synthetic-row design call.
-cratestack-sqlx.workspace = true
+# `tls-ring`: the TLS backend sqlx connects with (U2, cratestack#334), as
+# before the choice existed. An application, so it picks one itself.
+cratestack-sqlx = { workspace = true, features = ["tls-ring"] }
 # `default-features = false` + explicit forward above — same as
 # `cratestack-client-dart`/`-typescript`/`-mock-wiremock`. Note this only
 # controls `cratestack-studio`'s own `decimal-rust-decimal`/

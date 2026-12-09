@@ -89,11 +89,14 @@ impl AuthRefusal {
 
     /// Adds a top-level envelope member. A name in
     /// [`RESERVED_ENVELOPE_MEMBERS`] is ignored: a refusal cannot replace
-    /// the framework's `code`, `message` or `details` this way.
+    /// the framework's `code`, `message` or `details` this way. Nor can it
+    /// set [`DOMAIN_ERROR_MEMBER`](super::DOMAIN_ERROR_MEMBER), which a
+    /// client reads as a domain error.
     #[must_use]
     pub fn with_member(mut self, name: impl Into<String>, value: Value) -> Self {
         let name = name.into();
-        if !RESERVED_ENVELOPE_MEMBERS.contains(&name.as_str()) {
+        if !RESERVED_ENVELOPE_MEMBERS.contains(&name.as_str()) && name != super::DOMAIN_ERROR_MEMBER
+        {
             self.body.members.insert(name, value);
         }
         self

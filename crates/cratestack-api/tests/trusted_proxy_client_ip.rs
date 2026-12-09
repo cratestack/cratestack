@@ -347,6 +347,9 @@ async fn connect_info_from_a_real_tcp_listener_reaches_the_dispatch_path() {
     // request that never negotiates TLS — `let _ =` because installing
     // twice (e.g. if another test in this binary already did) errors,
     // which is fine to ignore here.
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 
     let app = router().layer(cratestack::axum::Extension(
