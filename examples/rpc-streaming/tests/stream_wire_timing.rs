@@ -55,6 +55,9 @@ async fn item_n_arrives_over_the_wire_before_server_produces_item_n_plus_1() {
     // `reqwest::Client` directly rather than going through
     // `CratestackClient::new` (which installs one itself), so it needs its
     // own call.
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let client = reqwest::Client::new();
     let response = client
