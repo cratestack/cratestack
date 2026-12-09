@@ -44,6 +44,9 @@ async fn get_view(data: RpcFrameValue) -> serde_json::Value {
     let address = listener.local_addr().expect("address");
     let server =
         tokio::spawn(async move { cratestack::axum::serve(listener, app).await.expect("serve") });
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let base_url = reqwest::Url::parse(&format!("http://{address}")).expect("url");
     let client = cratestack_schema::client::Client::new(CratestackClient::new(

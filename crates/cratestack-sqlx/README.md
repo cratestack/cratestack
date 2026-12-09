@@ -120,6 +120,8 @@ The crate exports `Migration`, `MigrationState`, `MigrationStatus`, `MIGRATIONS_
 
 `cratestack-sqlx` follows the workspace `decimal-rust-decimal` / `decimal-bigdecimal` feature flags; generated columns of type `Decimal` use the selected backend.
 
+`tls-ring` (default) or `tls-aws-lc-rs` picks the TLS backend sqlx connects to Postgres with. One of them must be on: with neither the crate refuses to compile, since sqlx without TLS would connect in plain text under `sslmode=prefer`. Both on is allowed (sqlx then uses `ring`). `tls-aws-lc-rs` alone keeps `ring` out of this crate's graph.
+
 ## See Also
 
 - [Transaction Isolation guide](https://cratestack.dev/guides/transaction-isolation)

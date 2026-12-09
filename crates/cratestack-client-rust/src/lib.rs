@@ -2,6 +2,7 @@ mod auth;
 mod client;
 mod codec;
 mod config;
+mod domain_error;
 #[cfg(feature = "cose")]
 mod envelope;
 mod envelope_error;
