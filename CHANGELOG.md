@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Database errors: the driver message is out of `Display` and `Debug` (#1445)
+
+**Behaviour change (log text only).** `CratestackError::DatabaseTyped` and `DbErrorInfo` no longer print the driver's message in `Display` or `Debug`: it can quote row values, or carry a URL and password. `Display` is now `database: sqlstate 23505, constraint k, table t` (the parts the server named); `Debug` shows `detail` as `<redacted>`. The message is reachable only through `CratestackError::db_message()`, `detail()` or the `DbErrorInfo::detail` field. `db_table()`, `db_column()` and `db_schema()` were already exposed; SQLite reports no table, so `db_table()` is `None` there. `ConflictTyped` is unchanged: its message is the public 409 message.
+
 ## 0.23.1 (2026-12-05)
 
 ### Structured details on every error, on every transport (ADR 0025)

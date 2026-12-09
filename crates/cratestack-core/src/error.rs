@@ -103,9 +103,12 @@ pub enum CratestackError {
     /// [`CratestackError::db_schema`] to access the typed fields without
     /// matching on this variant directly.
     ///
-    /// `Display` prints the server's message, which can quote row values.
-    /// When logs must not carry them, log the accessors above, not `Display`.
-    #[error("database: {}", .0.detail)]
+    /// `Display` and `Debug` are redacted: they carry the SQLSTATE,
+    /// constraint and table, never the driver's message (it can quote row
+    /// values, or a URL and password for a connection error). The message
+    /// is reachable only through [`CratestackError::db_message`] or
+    /// [`CratestackError::detail`].
+    #[error("database: {0}")]
     DatabaseTyped(DbErrorInfo),
     #[error("internal: {0}")]
     Internal(String),
@@ -344,10 +347,9 @@ impl CratestackError {
     /// The server's own message text for a typed database error, if any.
     ///
     /// Operator-only: for a `ConflictTyped` it is also the public conflict
-    /// message. `Display` still prints it for `DatabaseTyped`, so when logs
-    /// must not carry row values, log the SQLSTATE, constraint, table,
-    /// column and schema accessors instead of `Display`, and read this only
-    /// where the message is wanted on purpose.
+    /// message. `Display` and `Debug` of a `DatabaseTyped` do not print it
+    /// (they carry the SQLSTATE, constraint and table), so this is the one
+    /// explicit way to read it; call it only where the message is wanted.
     pub fn db_message(&self) -> Option<&str> {
         self.db_info()
             .map(|info| info.detail.as_str())

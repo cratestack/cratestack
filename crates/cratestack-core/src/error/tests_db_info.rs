@@ -55,14 +55,25 @@ fn new_info_has_only_the_detail_and_empty_detail_is_no_message() {
     );
 }
 
-/// `Display` keeps printing the server detail; the accessors, not `Display`,
-/// are the log-safe path.
+/// `Display` and `Debug` carry the SQLSTATE, constraint and table, never the
+/// driver message; `db_message()` is the explicit way to it.
 #[test]
-fn display_is_unchanged() {
-    assert_eq!(
-        CratestackError::DatabaseTyped(full()).to_string(),
-        "database: new row violates check constraint",
-    );
+fn display_and_debug_redact_the_driver_message() {
+    let err = CratestackError::DatabaseTyped(full());
+    let msg = "new row violates check constraint";
+    assert_eq!(err.db_message(), Some(msg));
+    for text in [err.to_string(), format!("{err:?}"), format!("{:?}", full())] {
+        assert!(!text.contains(msg), "{text}");
+    }
+    assert!(err.to_string().starts_with("database: sqlstate "));
+    assert!(format!("{err:?}").contains("<redacted>"));
+}
+
+#[test]
+fn display_without_fields_is_generic() {
+    let err = CratestackError::DatabaseTyped(DbErrorInfo::new("secret://u:pw@h"));
+    assert_eq!(err.to_string(), "database: error");
+    assert!(!format!("{err:?}").contains("pw"));
 }
 
 /// A value serialized before the table/column/schema fields existed still
