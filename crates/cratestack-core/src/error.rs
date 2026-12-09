@@ -15,6 +15,7 @@ mod auth_refusal_claim;
 mod cuid_check;
 mod db_info;
 mod detailed;
+mod domain;
 mod response;
 mod stream_end;
 // Doctest-only: `AbortOwnership::Claimed` cannot be forged from outside.
@@ -32,12 +33,18 @@ mod tests_auth_refusal_claim;
 mod tests_db_info;
 #[cfg(test)]
 mod tests_detailed;
+#[cfg(test)]
+mod tests_domain;
 
 pub use aborted::{AbortOwnership, TransactionAbort};
 pub use auth_refusal::{AuthRefusal, AuthRefusalKind, RESERVED_ENVELOPE_MEMBERS};
 pub use cuid_check::parse_cuid;
 pub use db_info::DbErrorInfo;
 pub use detailed::{ErrorDetails, MAX_ERROR_DETAILS_BYTES};
+pub use domain::{
+    DOMAIN_ERROR_HEADER, DOMAIN_ERROR_MEMBER, DomainError, DomainErrorInvalid,
+    MAX_DOMAIN_ERROR_BODY_BYTES,
+};
 pub use response::CratestackErrorResponse;
 pub(crate) use response::visible_extra_members;
 pub use stream_end::{StreamEndNotice, StreamEndReason};
@@ -153,6 +160,11 @@ pub enum CratestackError {
     /// code and public message; match on [`CratestackError::peel`].
     #[error("{}", .0.inner())]
     Detailed(ErrorDetails),
+    /// An application's own error, answered with its own status and body
+    /// (REST) or carried whole in the error body (RPC). Built by
+    /// [`DomainError::into_error`]. `Display` and `Debug` never print the body.
+    #[error("domain error {0}")]
+    Domain(DomainError),
 }
 
 impl From<StreamEndNotice> for CratestackError {
@@ -187,6 +199,7 @@ impl CratestackError {
             Self::StreamEnded(end) if end.reason.is_unavailable() => "UNAVAILABLE",
             Self::StreamEnded(_) => "UNAUTHORIZED",
             Self::Detailed(wrapped) => wrapped.inner().code(),
+            Self::Domain(_) => "DOMAIN_ERROR",
         }
     }
 
@@ -218,6 +231,7 @@ impl CratestackError {
             }
             Self::StreamEnded(_) => StatusCode::UNAUTHORIZED,
             Self::Detailed(wrapped) => wrapped.inner().status_code(),
+            Self::Domain(domain) => domain.status(),
         }
     }
 
@@ -251,6 +265,7 @@ impl CratestackError {
             Self::AuthRefused(refusal) => Cow::Borrowed(refusal.message()),
             Self::StreamEnded(end) => Cow::Borrowed(end.message.as_str()),
             Self::Detailed(wrapped) => wrapped.inner().public_message(),
+            Self::Domain(domain) => Cow::Borrowed(domain.public_message()),
         }
     }
 
@@ -292,6 +307,8 @@ impl CratestackError {
             Self::AuthRefused(refusal) => Some(refusal.message()).filter(|m| !m.is_empty()),
             Self::StreamEnded(end) => Some(end.message.as_str()).filter(|m| !m.is_empty()),
             Self::Detailed(wrapped) => wrapped.inner().detail(),
+            // The code only: the body is the client's, not the operator's log.
+            Self::Domain(domain) => Some(domain.code()),
         }
     }
 

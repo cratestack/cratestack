@@ -379,7 +379,7 @@ test-ci-db *args='':
 # every existing gate (compiles clean, no `rust_decimal` in the graph)
 # while being silently broken at runtime.
 test-ci-db-decimal-bigdecimal *args='':
-	CRATESTACK_USE_TESTCONTAINERS=1 cargo test -p cratestack-pg --no-default-features --features postgres,decimal-bigdecimal --test decimal_bigdecimal_backend {{args}}
+	CRATESTACK_USE_TESTCONTAINERS=1 cargo test -p cratestack-pg --no-default-features --features postgres,tls-ring,decimal-bigdecimal --test decimal_bigdecimal_backend {{args}}
 
 # Shard addendum: MCP's database-enforced policy — a delegated
 # `@authorize(...)` denial and an `@@allow`-hidden row reached through a
@@ -1253,6 +1253,11 @@ verify-dart:
 	    cp "crates/cratestack-client-dart/tests/fixtures/step_up_${transport}_test.dart" "$pkg/test/"
 	    echo "=== flutter test (step-up refusal + retryAfterStepUp): $pkg ==="
 	    (lib="$(native_cbor_vendored_lib_for "$pkg")" && cd "$pkg" && CRATESTACK_CBOR_NATIVE_LIB="$lib" flutter test "test/step_up_${transport}_test.dart")
+	    # An application's own error (`DomainError`): REST raw and marked, RPC
+	    # in the `domainError` member, typed as `domainError` on both.
+	    cp "crates/cratestack-client-dart/tests/fixtures/domain_error_${transport}_test.dart" "$pkg/test/"
+	    echo "=== flutter test (domain error passthrough): $pkg ==="
+	    (lib="$(native_cbor_vendored_lib_for "$pkg")" && cd "$pkg" && CRATESTACK_CBOR_NATIVE_LIB="$lib" flutter test "test/domain_error_${transport}_test.dart")
 	  fi
 	done
 

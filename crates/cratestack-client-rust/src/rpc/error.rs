@@ -1,4 +1,4 @@
-use cratestack_core::{CratestackError, rpc::RpcErrorBody};
+use cratestack_core::{CratestackError, DomainError, rpc::RpcErrorBody};
 use reqwest::StatusCode;
 use serde::de::DeserializeOwned;
 
@@ -7,6 +7,10 @@ use crate::envelope_error::EnvelopeError;
 use crate::error::{ClientError, TransportError};
 use crate::remote_refusal::{Challenges, www_authenticate};
 use crate::runtime::wire::RuntimeResponseWire;
+
+// The code-to-status map, in its own file for the 200-line ceiling.
+mod status;
+pub(crate) use status::http_status_for_rpc_code;
 
 /// Error variant produced by the RPC client when a remote call fails with
 /// an `RpcErrorBody` payload. Distinct from the REST `ClientError::Remote`
@@ -73,6 +77,11 @@ pub enum RpcClientError {
     Envelope(#[from] EnvelopeError),
     #[error("{0}")]
     Remote(RpcRemoteError),
+    /// RPC parity for [`ClientError::Domain`]: the error body carried an
+    /// application's own error in its `domainError` member, unary, in a
+    /// batch frame or as a subscription's error.
+    #[error("remote domain error {0}")]
+    Domain(DomainError),
 }
 
 /// Stable alias for the receiver shape that [`RpcClient::call_streaming`]
@@ -82,31 +91,6 @@ pub enum RpcClientError {
 /// downstream users have a typedef they can store in struct fields,
 /// function returns, etc. without leaking the implementation detail.
 pub type RpcStream<O> = tokio::sync::mpsc::Receiver<Result<O, RpcClientError>>;
-
-/// Map a gRPC-style `RpcErrorBody.code` back to a sensible HTTP status.
-/// Inverse of `cratestack_core::rpc::rpc_code`. Used for batch error
-/// frames — the wire frame doesn't carry an HTTP status (the outer
-/// `/rpc/batch` response is always 200), so we synthesize one from the
-/// code for consistency with the unary `RpcRemoteError` shape.
-pub(crate) fn http_status_for_rpc_code(code: &str) -> StatusCode {
-    match code {
-        "invalid_argument" => StatusCode::BAD_REQUEST,
-        "unauthenticated" => StatusCode::UNAUTHORIZED,
-        "permission_denied" => StatusCode::FORBIDDEN,
-        "not_found" => StatusCode::NOT_FOUND,
-        "conflict" => StatusCode::CONFLICT,
-        // An `@isolation` procedure that ran out of retries: 409 on the
-        // wire, like `conflict`, but its own code (GHSA-r67q-4qqq-g9gm).
-        "aborted" => StatusCode::CONFLICT,
-        "failed_precondition" => StatusCode::PRECONDITION_FAILED,
-        // cratestack#846: emitted by `RateLimitLayer` on a throttled
-        // request. Without this arm a batched throttle would surface to
-        // the caller as a synthetic 500, hiding the one status a client's
-        // backoff logic actually keys on.
-        "resource_exhausted" => StatusCode::TOO_MANY_REQUESTS,
-        _ => StatusCode::INTERNAL_SERVER_ERROR,
-    }
-}
 
 pub(crate) fn client_error_to_rpc(error: ClientError) -> RpcClientError {
     match error {
@@ -120,6 +104,7 @@ pub(crate) fn client_error_to_rpc(error: ClientError) -> RpcClientError {
         ClientError::EventTooLarge { limit } => RpcClientError::EventTooLarge { limit },
         ClientError::Envelope(error) => RpcClientError::Envelope(error),
         ClientError::State(message) => RpcClientError::InvalidResponse(message),
+        ClientError::Domain(domain) => RpcClientError::Domain(domain),
         ClientError::Remote {
             status,
             error,
@@ -180,11 +165,13 @@ where
                 details: None,
                 extra: Default::default(),
             });
-        Err(RpcClientError::Remote(RpcRemoteError {
-            status: StatusCode::from_u16(response.status_code)
-                .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
-            body,
-            challenges: www_authenticate(&response.headers),
+        Err(crate::domain_error::rpc_or(body, |body| {
+            RpcClientError::Remote(RpcRemoteError {
+                status: StatusCode::from_u16(response.status_code)
+                    .unwrap_or(StatusCode::INTERNAL_SERVER_ERROR),
+                body,
+                challenges: www_authenticate(&response.headers),
+            })
         }))
     }
 }

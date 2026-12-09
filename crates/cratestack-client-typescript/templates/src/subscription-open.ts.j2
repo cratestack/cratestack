@@ -9,7 +9,7 @@
 // tags the second kind, and its body is never read: it is reported as `unsigned_refusal`, with the
 // status, so it can never pass for a server error code.
 
-import { CratestackSubscriptionError, resolveUrl, type OpenVia, type SubscriptionHost, type SubscriptionTarget } from "./subscriptions.js";
+import { CratestackSubscriptionError, frameError, resolveUrl, type OpenVia, type SubscriptionHost, type SubscriptionTarget } from "./subscriptions.js";
 
 /** The tag `createSealedSubscriptions` puts on a refusal it did not open (a registered symbol). */
 const UNSIGNED_REFUSAL = Symbol.for("cratestack.unsignedRefusal");
@@ -89,6 +89,14 @@ async function refusal(response: Response, via: OpenVia): Promise<CratestackSubs
       response.status,
     );
   }
+  const domainCode = response.headers.get("cratestack-domain-error");
+  if (domainCode) {
+    // An application's own error, answered raw: its body is the text as sent.
+    const text = await response.text().catch(() => "");
+    const contentType = response.headers.get("Content-Type") ?? "";
+    const domain = Object.freeze({ status: response.status, code: domainCode.trim(), contentType, body: text });
+    return new CratestackSubscriptionError(domain.code, response.statusText, undefined, response.status, domain);
+  }
   let body: { code?: string; message?: string; details?: unknown } = {};
   if ((response.headers.get("Content-Type") ?? "").split(";")[0]?.trim().toLowerCase() === "application/cbor") {
     try {
@@ -100,5 +108,5 @@ async function refusal(response: Response, via: OpenVia): Promise<CratestackSubs
   } else {
     body = (await response.json().catch(() => ({}))) as typeof body;
   }
-  return new CratestackSubscriptionError(body.code ?? "unknown", body.message ?? response.statusText, body.details, response.status);
+  return frameError({ ...body, code: body.code ?? "unknown", message: body.message ?? response.statusText }, response.status);
 }

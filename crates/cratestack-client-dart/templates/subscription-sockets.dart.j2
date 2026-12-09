@@ -448,11 +448,5 @@ Stream<Object?> cratestackItems({
 }
 
 /// An `err` frame's body as the exception every binding throws.
-CratestackSubscriptionException cratestackSubscriptionError(Object? err) {
-  final map = cratestackAsValueMap(err);
-  return CratestackSubscriptionException(
-    code: map['code'] as String? ?? 'unknown',
-    message: map['message'] as String? ?? '',
-    details: map['details'],
-  );
-}
+CratestackSubscriptionException cratestackSubscriptionError(Object? err) =>
+    CratestackSubscriptionException.fromBody(err);

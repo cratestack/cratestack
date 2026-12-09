@@ -92,7 +92,9 @@ cratestack-sql.workspace = true
 # boundary as the same concrete types. `cratestack-studio` is a `tool` in
 # `docs/adr/layers.toml` (may depend on anything), and `cratestack-sqlx`
 # is `L2`, so this doesn't create a layering violation.
-cratestack-sqlx.workspace = true
+# `tls-ring`: the TLS backend sqlx connects with (U2, cratestack#334), as
+# before the choice existed. An application, so it picks one itself.
+cratestack-sqlx = { workspace = true, features = ["tls-ring"] }
 flate2 = "1"
 tar = "0.4"
 regex.workspace = true

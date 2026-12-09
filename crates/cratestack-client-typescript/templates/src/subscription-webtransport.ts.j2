@@ -5,7 +5,7 @@
 // set headers on the handshake. A session that never opens throws `SocketUnreachable`, which
 // `"auto"` reads as "fall back"; a refusal throws `CratestackSubscriptionError` and is final.
 
-import { CratestackSubscriptionError, type Frame, type SubscriptionHost, type SubscriptionTarget } from "./subscriptions.js";
+import { CratestackSubscriptionError, frameError, type Frame, type SubscriptionHost, type SubscriptionTarget } from "./subscriptions.js";
 import {
   headerRecord,
   LINGER_MS,
@@ -86,7 +86,7 @@ class WtSession {
     }
     const first = await Promise.race([control.next(), timeout]);
     const frame = first.value as ServerFrame | undefined;
-    if (frame?.err) throw new CratestackSubscriptionError(frame.err.code, frame.err.message, frame.err.details);
+    if (frame?.err) throw frameError(frame.err);
     if (!frame?.ready) throw new SocketUnreachable("WebTransport session did not become ready");
     return transport;
   }
@@ -134,7 +134,7 @@ export async function* openWebTransportSubscription(
     const id = wtIds++;
     await writeFrame(stream.writable, { id, op: target.opId, input: target.input }, true);
     for await (const frame of ndjson(stream.readable, cancel)) {
-      if (frame.err) throw new CratestackSubscriptionError(frame.err.code, frame.err.message, frame.err.details);
+      if (frame.err) throw frameError(frame.err);
       if (frame.end) return;
       yield frame.ready ? { kind: "ready" } : { kind: "item", value: frame.next };
     }

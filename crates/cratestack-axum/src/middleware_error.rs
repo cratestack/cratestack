@@ -104,7 +104,10 @@ pub(crate) fn middleware_error_response_with_status(
     let challenges = crate::auth_challenge::challenges_of(&error);
     let response = if is_rpc_path(path) {
         let body = RpcErrorBody::from_cratestack(&error);
-        encode_with_status(&codec, headers, status, &body)
+        let response = encode_with_status(&codec, headers, status, &body);
+        crate::domain_error::attach_headers(response, error.domain_error())
+    } else if let Some(response) = crate::domain_error::answer(&error) {
+        response
     } else {
         encode_with_status(&codec, headers, status, &error.into_response())
     };
