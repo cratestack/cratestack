@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- **TypeScript: `sealedFetch` / `createSealedFetch` refuse a sealed `GET` or `HEAD` locally (#1407).** The sealed COSE body would ride a `GET`, which `fetch` refuses with a `TypeError` in browsers and Node, so a sealed REST read could never be sent. It now rejects with a `CoseFailure("misuse", ..)` before sealing or any `fetch`, naming the route and pointing at the RPC transport. The wire format is unchanged (the server still expects the body), so a body-less sealed REST read form remains open work. The unit tests now include a `fetch` stub that rejects a body on `GET`.
+
 ## 0.23.1 (2026-12-05)
 
 ### Structured details on every error, on every transport (ADR 0025)
