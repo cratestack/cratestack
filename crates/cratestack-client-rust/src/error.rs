@@ -119,6 +119,9 @@ mod tests {
         // `reqwest`'s `rustls-no-provider` feature requires a crypto
         // provider installed before the first `Client` is built (#440) —
         // mirrors `client/core.rs`'s `ensure_crypto_provider`.
+        // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+        // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+        #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
 
         reqwest::Client::new()
