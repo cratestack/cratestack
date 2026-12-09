@@ -1021,6 +1021,71 @@ Future<T> retryAfterStepUp<T>(
   return call();
 }
 
+// -----------------------------------------------------------------------------
+// An application's own error (a server-side `DomainError`)
+//
+// A service built on CrateStack can answer with its own status and its own
+// error body. REST sends that body raw, marked with the
+// `cratestack-domain-error` header (its value is the error's code); the RPC
+// binding, a batch frame and a stream's final error carry it in the
+// `domainError` member of their error body. Either way the exception's
+// `domainError` getter reads it, with the body exactly as the server sent it.
+// -----------------------------------------------------------------------------
+
+/// The response header that marks a REST answer as an application's own error.
+const String cratestackDomainErrorHeader = 'cratestack-domain-error';
+
+/// An application's own error: its HTTP status, its stable code, and its body
+/// exactly as the application wrote it. [body] is the text the server sent,
+/// never re-encoded: parse it by [contentType].
+class CratestackDomainError {
+  const CratestackDomainError({
+    required this.status,
+    required this.code,
+    required this.contentType,
+    required this.body,
+  });
+
+  final int status;
+  final String code;
+  final String contentType;
+  final String body;
+
+  // Never the body: it can carry what a log should not.
+  @override
+  String toString() => 'CratestackDomainError(status=$status, code=$code)';
+}
+
+/// The `domainError` member of a decoded error body, or `null` when there is
+/// none or it is malformed. Never throws.
+CratestackDomainError? _cratestackDomainMember(Object? body) {
+  if (body is! Map) {
+    return null;
+  }
+  final member = body['domainError'];
+  if (member is! Map) {
+    return null;
+  }
+  final status = member['status'];
+  final code = member['code'];
+  final contentType = member['contentType'];
+  final text = member['body'];
+  if (status is! int ||
+      status < 400 ||
+      status > 599 ||
+      code is! String ||
+      contentType is! String ||
+      text is! String) {
+    return null;
+  }
+  return CratestackDomainError(
+    status: status,
+    code: code,
+    contentType: contentType,
+    body: text,
+  );
+}
+
 Object cratestackRequireWireValue(String ownerName, String fieldName, Object? value) {
   if (value == null) {
     throw FormatException('Missing required field $ownerName.$fieldName');
@@ -1199,16 +1264,22 @@ abstract interface class CratestackClientAdapter {
 /// The envelope's members are typed by the getters: [code], [message],
 /// [details], [extra] (every other member, as an `AuthProvider` refusal adds
 /// them, cratestack#1208) and [challenges] (the `WWW-Authenticate` value).
-/// [body] still holds the whole decoded body.
+/// [body] still holds the whole decoded body. An application's own error is
+/// [domainError], its body exactly as sent.
 class CratestackRestException implements Exception {
   const CratestackRestException({
     required this.status,
     this.body,
     this.headers = const <String, String>{},
+    this.rawBody,
   });
 
   final int status;
   final Object? body;
+
+  /// The answer's body bytes as received, before any decoding; `null` when
+  /// the exception was built without them.
+  final List<int>? rawBody;
 
   /// The answer's headers, names lower-cased (a repeated header joined with
   /// `, `).
@@ -1237,6 +1308,28 @@ class CratestackRestException implements Exception {
   /// [details]. `null` for any other error; reading never throws.
   StepUpRequired? get stepUp => _cratestackStepUp(status == 401, details, extra);
 
+  /// The application's own error this answer is (a server-side
+  /// `DomainError`): an answer marked with [cratestackDomainErrorHeader], its
+  /// body the raw text, or an envelope's `domainError` member. `null` for any
+  /// other error; reading never throws.
+  CratestackDomainError? get domainError {
+    final code = headers[cratestackDomainErrorHeader];
+    final raw = rawBody;
+    if (code != null && raw != null) {
+      try {
+        return CratestackDomainError(
+          status: status,
+          code: code.trim(),
+          contentType: headers['content-type'] ?? '',
+          body: utf8.decode(raw),
+        );
+      } on FormatException {
+        return null;
+      }
+    }
+    return _cratestackDomainMember(body);
+  }
+
   Object? _envelopeMember(String name) {
     final body = this.body;
     if (body is! Map) {
@@ -1247,7 +1340,13 @@ class CratestackRestException implements Exception {
   }
 
   @override
-  String toString() => 'CratestackRestException(status=$status, body=$body)';
+  String toString() {
+    // A domain error's body is the application's: its code only.
+    final domain = domainError;
+    return domain == null
+        ? 'CratestackRestException(status=$status, body=$body)'
+        : 'CratestackRestException(status=$status, domainError=${domain.code})';
+  }
 }
 
 /// What [retryAfterStepUp] reads: the step-up refusal of a
@@ -1485,6 +1584,7 @@ class CratestackHttpAdapter implements CratestackClientAdapter {
         status: response.status,
         body: await _decodeErrorBody(bytes, contentType),
         headers: response.headers,
+        rawBody: bytes,
       );
     }
     if (plan != null && bytes.isNotEmpty && plan.matches(contentType)) {

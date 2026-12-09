@@ -8,9 +8,13 @@ use serde::de::DeserializeOwned;
 use crate::error::ClientError;
 use crate::remote_refusal::Challenges;
 
-/// An `err` frame as a `ClientError::Remote`, with the HTTP status its code
+/// An `err` frame as a `ClientError::Domain` when it carries an application's
+/// own error, else as a `ClientError::Remote`, with the HTTP status its code
 /// stands for, so it reads like a refusal of a unary call.
 pub fn rpc_error_to_client(body: RpcErrorBody) -> ClientError {
+    if let Some(domain) = body.domain_error() {
+        return ClientError::Domain(domain);
+    }
     let status = match body.code.as_str() {
         "invalid_argument" => StatusCode::BAD_REQUEST,
         "unauthenticated" => StatusCode::UNAUTHORIZED,

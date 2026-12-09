@@ -170,7 +170,7 @@ bytes = "1"
 # `"0.13"`, not a bare `"0"` — same 0.x-minor-is-a-major reasoning as `axum`
 # above. chumsky is the `.cstack` parser's combinator core, so an unattended
 # 0.14 would rewrite parser behaviour, not just recompile it.
-chumsky = "0.13"
+chumsky = "0.14"
 # The COSE enrolment challenges (`build_cose_enroll_response`/
 # `parse_cose_enroll_response`), in `cratestack-cose`'s `auth` feature since
 # cratestack#1005 moved them out of `cratestack-auth`. Also
@@ -482,7 +482,7 @@ serde_path_to_error = "0.1"
 # Never enable `arbitrary-precision`: it would switch `serde_json` itself
 # to arbitrary-precision numbers across the whole test build and change
 # the very output under test.
-jsonschema = { version = "0.61", default-features = false }
+jsonschema = { version = "0.64", default-features = false }
 serde_urlencoded = "0.7.1"
 http = "1"
 # `cratestack-mcp`'s Streamable HTTP guard (cratestack#1039) buffers a request
@@ -502,8 +502,14 @@ serde = { version = "1.0.228", features = ["derive"] }
 # rationale — this is what keeps it compatible with the sqlx-core/
 # sqlx-postgres-direct shim `cratestack-sqlx` already uses).
 pgvector = { version = "0.4", default-features = false, features = ["sqlx"] }
-sqlx-core = { version = "=0.9.0", default-features = false, features = ["migrate", "any", "_rt-tokio", "_tls-rustls-ring-webpki"] }
-sqlx-postgres = { version = "=0.9.0", default-features = false, features = ["uuid", "json", "migrate", "any", "offline"] }
+# `~0.9`, not an exact pin: `cratestack-sqlx/Cargo.toml` (its `sqlx` anchor)
+# says why, and all three move together. No TLS backend here:
+# `cratestack-sqlx` picks one with its `tls-ring` (the default) or
+# `tls-aws-lc-rs` feature, and the facades forward them. A backend named in
+# this inherited entry could not be taken away by a consumer: Cargo features
+# are additive (cratestack#334).
+sqlx-core = { version = "~0.9", default-features = false, features = ["migrate", "any", "_rt-tokio"] }
+sqlx-postgres = { version = "~0.9", default-features = false, features = ["uuid", "json", "migrate", "any", "offline"] }
 semver = "1"
 syn = { version = "3.0.4", features = ["full"] }
 thiserror = "2.0.17"

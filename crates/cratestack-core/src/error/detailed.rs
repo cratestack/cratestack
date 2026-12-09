@@ -12,8 +12,9 @@
 //!
 //! Details are public. [`CratestackError::with_details`] ignores them on
 //! the errors whose payload is operator-only (`Internal`, `Database*`,
-//! `Codec`) or whose details the framework owns (`TransactionAborted`,
-//! `StreamEnded`), and drops details larger than
+//! `Codec`), whose details the framework owns (`TransactionAborted`,
+//! `StreamEnded`) or whose whole body the application owns (`Domain`), and
+//! drops details larger than
 //! [`MAX_ERROR_DETAILS_BYTES`]. An error without details encodes as it
 //! always did. A host's own stable code goes in `details`, for instance
 //! `json!({"code": "quota_exceeded"})`: the top-level `code` stays the
@@ -84,7 +85,8 @@ impl CratestackError {
             | Self::DatabaseTyped(_)
             | Self::Codec(_)
             | Self::TransactionAborted(_)
-            | Self::StreamEnded(_) => base,
+            | Self::StreamEnded(_)
+            | Self::Domain(_) => base,
             other => Self::Detailed(ErrorDetails {
                 inner: Box::new(other),
                 details,
