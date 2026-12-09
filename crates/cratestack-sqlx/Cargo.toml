@@ -24,7 +24,16 @@ workspace = true
 # `sqlx-core`/`sqlx-postgres` forwards below may be active simultaneously
 # with no conflict — each just adds an `Encode`/`Type` impl this crate can
 # choose to use, it doesn't have to be the *only* one.
-default = ["decimal-rust-decimal"]
+default = ["decimal-rust-decimal", "tls-ring"]
+# The TLS backend sqlx connects to Postgres with (meta-whatsapp-rs roadmap
+# U2, cratestack#334's second step). One must be on: without either,
+# `sslmode=prefer` (the default) would connect in plain text, so the crate
+# refuses to compile instead (`src/tls_backend.rs`). Both on is allowed, as
+# Cargo features add up across a graph; sqlx then uses `ring`.
+# `tls-aws-lc-rs` alone keeps `ring` out of this crate's graph: the provider
+# rustls already uses where it is the process default.
+tls-ring = ["sqlx-core/_tls-rustls-ring-webpki"]
+tls-aws-lc-rs = ["sqlx-core/_tls-rustls-aws-lc-rs"]
 decimal-rust-decimal = [
     "cratestack-core/decimal-rust-decimal",
     "cratestack-sql/decimal-rust-decimal",

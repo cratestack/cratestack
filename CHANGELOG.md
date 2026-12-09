@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Choose sqlx's TLS backend: `tls-ring` or `tls-aws-lc-rs`
+
+**Breaking for `default-features = false` consumers of the Postgres crates; no change with default features.** sqlx connected to Postgres through rustls with `ring`, chosen in the workspace's own `sqlx-core` entry, so no consumer could take it away (Cargo features add up). A service whose rustls runs on `aws-lc-rs` (rustls' own default provider) linked both, and a build meant to carry one provider (a FIPS one, cratestack#334) could not.
+
+- **New features** on `cratestack-sqlx`: `tls-ring` (default, what every build had) and `tls-aws-lc-rs`. `cratestack-pg`, `cratestack-service`, `cratestack-outbox` and the unpublished `cratestack-sync` (under `server`) forward both, `tls-ring` by default; `cratestack-studio` and `cratestack-cli` keep `ring`.
+- **With `tls-aws-lc-rs` alone,** `ring` is not in `cratestack-sqlx`'s graph (`.ci/feature-matrix.sh` step 8 checks it). Through `cratestack-pg`, `cratestack-client-rust` still links `ring` for its fallback provider: making that a choice too is the rest of cratestack#334, and `crypto-aws-lc-rs` still refuses to compile until then.
+- **Migrating:** a `default-features = false` dependency with `postgres` adds `tls-ring` (as before) or `tls-aws-lc-rs`. Neither is a `compile_error!` naming both, never a build whose sqlx silently has no TLS (it would connect in plain text under `sslmode=prefer`). Both on compiles; sqlx then uses `ring`.
+
 ### `sqlx` is required at `~0.9`, not `=0.9.0`
 
 **No API change.** `sqlx-core`, `sqlx-postgres` and the `sqlx` anchor `cratestack-sqlx` keeps for pgvector were pinned to exactly `0.9.0`. Every graph that held CrateStack was held on 0.9.0 with it, sqlx's own patch releases included: sqlx 0.9.1 is the first that takes `libsqlite3-sys` 0.39, the release that bundles the patched SQLite of RUSTSEC-2026-0459, so an application that also uses `sqlx` with SQLite could not take the fix while it depended on CrateStack.
