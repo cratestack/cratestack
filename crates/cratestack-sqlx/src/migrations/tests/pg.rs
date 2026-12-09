@@ -15,7 +15,10 @@ async fn reset(pool: &PgPool) {
 }
 
 async fn count(pool: &PgPool, sql: &'static str) -> i64 {
-    sqlx::query_scalar(sql).fetch_one(pool).await.expect("count")
+    sqlx::query_scalar(sql)
+        .fetch_one(pool)
+        .await
+        .expect("count")
 }
 
 /// The lock is free: nothing holds [`MIGRATION_LOCK_KEY`].
@@ -51,29 +54,46 @@ async fn migration_runner_lock_and_refusal_against_postgres() {
     let (a, b) = tokio::join!(apply_pending(pool, &slow), apply_pending(pool, &slow));
     let (a, b) = (a.expect("first apply"), b.expect("second apply"));
     assert_eq!(a.len() + b.len(), 1, "applied once in total: {a:?} {b:?}");
-    assert_eq!(count(pool, "SELECT COUNT(*) FROM cratestack_migrations").await, 1);
+    assert_eq!(
+        count(pool, "SELECT COUNT(*) FROM cratestack_migrations").await,
+        1
+    );
     assert_lock_free(pool).await;
 
     // The database is ahead: an applied id this binary does not ship.
-    sqlx::query("INSERT INTO cratestack_migrations (id, description, checksum) VALUES ($1, 'x', $2)")
-        .bind("20300101000000_from_the_future")
-        .bind(&[0u8; 32][..])
-        .execute(pool)
-        .await
-        .expect("insert");
+    sqlx::query(
+        "INSERT INTO cratestack_migrations (id, description, checksum) VALUES ($1, 'x', $2)",
+    )
+    .bind("20300101000000_from_the_future")
+    .bind(&[0u8; 32][..])
+    .execute(pool)
+    .await
+    .expect("insert");
     let states = status(pool, &slow).await.expect("status");
     assert_eq!(states[0].status, MigrationStatus::Applied);
     assert_eq!(states[1].id, "20300101000000_from_the_future");
     assert_eq!(states[1].status, MigrationStatus::Ahead);
     let mut more = slow.clone();
-    more.push(migration("20260102000000_two", "CREATE TABLE ml_pre (id INT);"));
+    more.push(migration(
+        "20260102000000_two",
+        "CREATE TABLE ml_pre (id INT);",
+    ));
     let error = apply_pending(pool, &more).await.expect_err("must refuse");
     assert_eq!(
-        error.public_details().and_then(|d| d["code"].as_str().map(str::to_owned)),
+        error
+            .public_details()
+            .and_then(|d| d["code"].as_str().map(str::to_owned)),
         Some(DATABASE_AHEAD_CODE.to_owned()),
         "{error:?}"
     );
-    assert_eq!(count(pool, "SELECT COUNT(*) FROM pg_tables WHERE tablename = 'ml_pre'").await, 0);
+    assert_eq!(
+        count(
+            pool,
+            "SELECT COUNT(*) FROM pg_tables WHERE tablename = 'ml_pre'"
+        )
+        .await,
+        0
+    );
     assert_lock_free(pool).await;
 
     // A failing `up` rolls back `up_pre` with it and leaves no lock behind.
@@ -81,13 +101,26 @@ async fn migration_runner_lock_and_refusal_against_postgres() {
     let mut broken = migration("20260103000000_broken", "SELECT 1/0;");
     broken.up_pre = Some("CREATE TABLE ml_pre (id INT);".to_owned());
     apply_pending(pool, &[broken]).await.expect_err("up fails");
-    assert_eq!(count(pool, "SELECT COUNT(*) FROM pg_tables WHERE tablename = 'ml_pre'").await, 0);
+    assert_eq!(
+        count(
+            pool,
+            "SELECT COUNT(*) FROM pg_tables WHERE tablename = 'ml_pre'"
+        )
+        .await,
+        0
+    );
     assert_lock_free(pool).await;
-    let fixed = [migration("20260103000000_broken", "CREATE TABLE ml_pre (id INT);")];
-    let retry = tokio::time::timeout(std::time::Duration::from_secs(10), apply_pending(pool, &fixed))
-        .await
-        .expect("the retry hung on a leaked lock")
-        .expect("retry");
+    let fixed = [migration(
+        "20260103000000_broken",
+        "CREATE TABLE ml_pre (id INT);",
+    )];
+    let retry = tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        apply_pending(pool, &fixed),
+    )
+    .await
+    .expect("the retry hung on a leaked lock")
+    .expect("retry");
     assert_eq!(retry.len(), 1);
     reset(pool).await;
 }
