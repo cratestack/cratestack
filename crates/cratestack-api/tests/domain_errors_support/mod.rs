@@ -52,6 +52,9 @@ pub async fn serve(router: cratestack::axum::Router) -> std::net::SocketAddr {
     tokio::spawn(async move {
         cratestack::axum::serve(listener, router).await.unwrap();
     });
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     addr
 }
