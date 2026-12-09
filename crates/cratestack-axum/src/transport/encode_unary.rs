@@ -65,6 +65,10 @@ where
     TTransport: HttpTransport,
     TValue: Serialize,
 {
+    // Before negotiation: a domain error's body has one encoding, its own.
+    if let Some(response) = crate::domain_error::answer_result(&result) {
+        return response;
+    }
     let content_type =
         match select_transport_response_content_type(transport, headers, capabilities) {
             Ok(content_type) => content_type,

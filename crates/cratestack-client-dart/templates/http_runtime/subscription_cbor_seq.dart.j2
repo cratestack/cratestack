@@ -184,34 +184,40 @@ Future<CratestackSubscriptionException> _cratestackSubscriptionRefusal(
     );
   }
   final bytes = await response.bytes();
-  var map = const <String, Object?>{};
+  // An application's own error is answered raw, marked by its code.
+  final domainCode = response.headers[cratestackDomainErrorHeader];
+  if (domainCode != null) {
+    try {
+      final domain = CratestackDomainError(
+        status: response.status,
+        code: domainCode.trim(),
+        contentType: response.headers['content-type'] ?? '',
+        body: utf8.decode(bytes),
+      );
+      return CratestackSubscriptionException(
+        code: domain.code,
+        message: 'HTTP ${response.status}',
+        status: response.status,
+        domainError: domain,
+      );
+    } on FormatException {
+      // Not UTF-8: not a domain error after all; read it as any refusal.
+    }
+  }
+  Object? body;
   try {
     final type = (response.headers['content-type'] ?? '').split(';').first.trim().toLowerCase();
-    final body = type == 'application/cbor' ? await _decodeCbor(bytes) : jsonDecode(utf8.decode(bytes));
-    if (body is Map) {
-      map = cratestackAsValueMap(body);
-    }
+    body = type == 'application/cbor' ? await _decodeCbor(bytes) : jsonDecode(utf8.decode(bytes));
   } on Object {
-    map = const <String, Object?>{};
+    body = null;
   }
-  final code = map['code'];
-  final message = map['message'];
-  return CratestackSubscriptionException(
-    code: code is String ? code : 'unknown',
-    message: message is String ? message : 'HTTP ${response.status}',
-    details: map['details'],
+  return CratestackSubscriptionException.fromBody(
+    body is Map ? cratestackAsValueMap(body) : null,
     status: response.status,
+    message: 'HTTP ${response.status}',
   );
 }
 
-/// A terminal `err` frame as the exception it is. A `code` or `message` that
-/// is not a string reads as `unknown` / empty, never as a `TypeError`.
-CratestackSubscriptionException _cratestackFrameError(Map<String, Object?> error) {
-  final code = error['code'];
-  final message = error['message'];
-  return CratestackSubscriptionException(
-    code: code is String ? code : 'unknown',
-    message: message is String ? message : '',
-    details: error['details'],
-  );
-}
+/// A terminal `err` frame as the exception it is.
+CratestackSubscriptionException _cratestackFrameError(Map<String, Object?> error) =>
+    CratestackSubscriptionException.fromBody(error);

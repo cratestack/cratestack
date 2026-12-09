@@ -4,6 +4,20 @@ use super::*;
 
 const SECRET: &str = "s3cret";
 
+/// Held by every test that maps a `Configuration` or `Tls` error, so the
+/// `tracing::error!` callsites those arms hit are never being registered on
+/// another thread while `configuration_and_tls_causes_never_reach_the_log`
+/// captures them. A callsite registered concurrently with the capture's setup
+/// can keep a cached "never" interest, and its event never reaches the
+/// capture (seen on CI as a missing `kind="tls"`).
+pub(super) static ERROR_CALLSITES: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+pub(super) fn error_callsites() -> std::sync::MutexGuard<'static, ()> {
+    ERROR_CALLSITES
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 #[track_caller]
 fn assert_no_secret(err: &CratestackError) {
     assert!(!err.to_string().contains(SECRET), "Display: {err}");
@@ -28,6 +42,7 @@ async fn refused_connection_error_carries_no_password() {
 /// directly so the test does not depend on what sqlx happens to echo.
 #[test]
 fn configuration_and_tls_causes_never_reach_the_error() {
+    let _callsites = error_callsites();
     let cause = || format!("postgres://u:{SECRET}@db.internal:5432/x");
     let config = sqlx::Error::Configuration(cause().into());
     let tls = sqlx::Error::Tls(cause().into());
@@ -97,8 +112,13 @@ mod capture {
 /// kind of fault.
 #[test]
 fn configuration_and_tls_causes_never_reach_the_log() {
+    let _callsites = error_callsites();
     let capture = capture::Capture::default();
     tracing::subscriber::with_default(capture.clone(), || {
+        // A test that hit these callsites earlier, with no subscriber, left
+        // them a cached "never" interest; with the lock held none is being
+        // registered now, so recomputing reaches every one of them.
+        tracing::callsite::rebuild_interest_cache();
         let cause = || format!("postgres://u:{SECRET}@db.internal:5432/x");
         let _ = cratestack_error_from_sqlx(sqlx::Error::Configuration(cause().into()));
         let _ = cratestack_error_from_sqlx(sqlx::Error::Tls(cause().into()));

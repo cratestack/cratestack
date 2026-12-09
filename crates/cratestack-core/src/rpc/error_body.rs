@@ -13,7 +13,9 @@ use serde::ser::SerializeMap;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{cratestack_error_code_to_rpc_code, rpc_code};
-use crate::error::{CratestackError, CratestackErrorResponse, visible_extra_members};
+use crate::error::{
+    CratestackError, CratestackErrorResponse, DOMAIN_ERROR_MEMBER, visible_extra_members,
+};
 
 /// Wire shape of a single error returned by an RPC call. Maps from
 /// [`CratestackError`] via [`rpc_code`] + [`CratestackError::public_message`].
@@ -59,6 +61,9 @@ impl RpcErrorBody {
         }
         if let Some(details) = error.public_details() {
             body.details = Some(details.clone());
+        }
+        if let CratestackError::Domain(domain) = error {
+            body.extra = [(DOMAIN_ERROR_MEMBER.to_owned(), domain.to_member())].into();
         }
         body
     }

@@ -128,6 +128,19 @@ impl CratestackError {
                     ..inner.into_response()
                 }
             }
+            // Where an error must be an envelope (MCP, a middleware), the
+            // domain error rides whole in one member; REST's own encoders
+            // answer it raw instead.
+            Self::Domain(domain) => CratestackErrorResponse {
+                code,
+                message: domain.public_message().to_owned(),
+                details: None,
+                extra: [(
+                    super::DOMAIN_ERROR_MEMBER.to_owned(),
+                    Value::from_plain_json(domain.to_member()),
+                )]
+                .into(),
+            },
             other => CratestackErrorResponse {
                 code,
                 message: other.public_message().into_owned(),
