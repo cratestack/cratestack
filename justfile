@@ -379,7 +379,7 @@ test-ci-db *args='':
 # every existing gate (compiles clean, no `rust_decimal` in the graph)
 # while being silently broken at runtime.
 test-ci-db-decimal-bigdecimal *args='':
-	CRATESTACK_USE_TESTCONTAINERS=1 cargo test -p cratestack-pg --no-default-features --features postgres,decimal-bigdecimal --test decimal_bigdecimal_backend {{args}}
+	CRATESTACK_USE_TESTCONTAINERS=1 cargo test -p cratestack-pg --no-default-features --features postgres,tls-ring,decimal-bigdecimal --test decimal_bigdecimal_backend {{args}}
 
 # Shard addendum: MCP's database-enforced policy — a delegated
 # `@authorize(...)` denial and an `@@allow`-hidden row reached through a
