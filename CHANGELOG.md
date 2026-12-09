@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Executor: derive the idempotency key from `(kid, cti)` of a signed request
+
+**Additive; no change to any transport.** `cratestack-exec` gains `SignedIdentity { kid, cti }`, `OpInput::with_signed_identity` and `OpInput::effective_idempotency_key`. When an `OpInput` carries no explicit key but a signed identity, `OpExecutor::admit` reserves under `cti:<kid length>:<kid>:<cti hex>`. An explicit `Idempotency-Key` still wins. Nothing in `cratestack-axum` or `cratestack-mcp` builds a `SignedIdentity` yet, so no request changes behaviour until a transport supplies one (cratestack#1017, ADR 0006 section 5).
+
 ### Domain errors: an application's own status and body, on every transport
 
 **Additive; no breaking change.** A host could not answer with an error CrateStack does not own: a status no variant names (410, 413, 502, 504), with a body its clients already parse. A gateway that proxies an upstream API lost the upstream's error body inside the envelope. See [docs/domain-errors.md](docs/domain-errors.md).

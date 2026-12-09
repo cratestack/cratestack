@@ -161,6 +161,8 @@ pub struct OpInput<'a> {
     /// caller (slice 2). `None` for a call that asks only the idempotency
     /// question; build a rate-limit input with [`OpInput::for_rate_limit`].
     pub rate_limit_bucket: Option<RateLimitBucket<'a>>,
+    /// Verified `(kid, cti)`; the key fallback when `idempotency_key` is `None`.
+    pub signed_identity: Option<crate::SignedIdentity<'a>>,
 }
 
 impl<'a> OpInput<'a> {
@@ -186,12 +188,11 @@ impl<'a> OpInput<'a> {
             fingerprint,
             ctx: None,
             rate_limit_bucket: None,
+            signed_identity: None,
         }
     }
 
-    /// Attach the authenticated context. Unused in slice 1 — nothing reads
-    /// [`ctx`](Self::ctx) yet — and present so slice 3 adds a call site
-    /// rather than a field.
+    /// Attach the authenticated context (nothing reads it until slice 3).
     pub fn with_ctx(mut self, ctx: &'a CratestackContext) -> Self {
         self.ctx = Some(ctx);
         self

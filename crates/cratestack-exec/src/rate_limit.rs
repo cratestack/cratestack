@@ -176,6 +176,7 @@ impl<'a> OpInput<'a> {
             fingerprint: [0; 32],
             ctx: None,
             rate_limit_bucket: Some(bucket),
+            signed_identity: None,
         }
     }
 }
