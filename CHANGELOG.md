@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- `generate-wiremock`: a procedure returning a model (directly, as a list or `Page` item, or nested in a `type`) no longer writes the model's `@server_only` fields into the stub body, matching the real response and the model's own stubs (#1454).
+
 ## 0.23.1 (2026-12-05)
 
 ### Structured details on every error, on every transport (ADR 0025)
