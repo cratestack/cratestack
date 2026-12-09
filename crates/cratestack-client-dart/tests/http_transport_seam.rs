@@ -236,7 +236,7 @@ fn both_exceptions_type_the_refusal_members_and_the_challenges() {
         let rest = [
             "String? get code => _envelopeMember('code') as String?;",
             "Map<String, Object?> get extra => _cratestackExtraErrorMembers(body);",
-            "        headers: response.headers,\n      );",
+            "        headers: response.headers,\n        rawBody: bytes,\n      );",
         ];
         let rpc = [
             "final Map<String, Object?> extra;",

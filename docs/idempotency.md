@@ -84,4 +84,5 @@ body is decoded, so a batch always reserves regardless of what is inside it.
 
 - [`cratestack-axum` README](../crates/cratestack-axum/README.md#idempotency)
 - [How rate limiting works](rate-limiting.md)
+- [Domain errors](domain-errors.md): recorded and replayed byte for byte
 - [Building block view](architecture/05-building-block-view.md): `cratestack-exec` (L3)

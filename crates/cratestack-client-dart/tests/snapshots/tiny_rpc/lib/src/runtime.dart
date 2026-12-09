@@ -840,6 +840,71 @@ Future<T> retryAfterStepUp<T>(
   return call();
 }
 
+// -----------------------------------------------------------------------------
+// An application's own error (a server-side `DomainError`)
+//
+// A service built on CrateStack can answer with its own status and its own
+// error body. REST sends that body raw, marked with the
+// `cratestack-domain-error` header (its value is the error's code); the RPC
+// binding, a batch frame and a stream's final error carry it in the
+// `domainError` member of their error body. Either way the exception's
+// `domainError` getter reads it, with the body exactly as the server sent it.
+// -----------------------------------------------------------------------------
+
+/// The response header that marks a REST answer as an application's own error.
+const String cratestackDomainErrorHeader = 'cratestack-domain-error';
+
+/// An application's own error: its HTTP status, its stable code, and its body
+/// exactly as the application wrote it. [body] is the text the server sent,
+/// never re-encoded: parse it by [contentType].
+class CratestackDomainError {
+  const CratestackDomainError({
+    required this.status,
+    required this.code,
+    required this.contentType,
+    required this.body,
+  });
+
+  final int status;
+  final String code;
+  final String contentType;
+  final String body;
+
+  // Never the body: it can carry what a log should not.
+  @override
+  String toString() => 'CratestackDomainError(status=$status, code=$code)';
+}
+
+/// The `domainError` member of a decoded error body, or `null` when there is
+/// none or it is malformed. Never throws.
+CratestackDomainError? _cratestackDomainMember(Object? body) {
+  if (body is! Map) {
+    return null;
+  }
+  final member = body['domainError'];
+  if (member is! Map) {
+    return null;
+  }
+  final status = member['status'];
+  final code = member['code'];
+  final contentType = member['contentType'];
+  final text = member['body'];
+  if (status is! int ||
+      status < 400 ||
+      status > 599 ||
+      code is! String ||
+      contentType is! String ||
+      text is! String) {
+    return null;
+  }
+  return CratestackDomainError(
+    status: status,
+    code: code,
+    contentType: contentType,
+    body: text,
+  );
+}
+
 typedef CratestackValueMap = Map<String, Object?>;
 
 CratestackValueMap cratestackAsValueMap(Object? value) {
@@ -1022,6 +1087,11 @@ class RpcErrorBody {
       extra: _cratestackExtraErrorMembers(map),
     );
   }
+
+  /// The application's own error this body carries in its `domainError`
+  /// member (a server-side `DomainError`), unary, in a batch frame or as a
+  /// stream's final error; `null` for any other error.
+  CratestackDomainError? get domainError => _cratestackDomainMember(extra);
 }
 
 /// Thrown by an RPC adapter when a remote call fails with an
@@ -1076,6 +1146,10 @@ class CratestackRpcException implements Exception {
         details,
         extra,
       );
+
+  /// [RpcErrorBody.domainError]: the application's own error, its body exactly
+  /// as sent. `null` for any other error.
+  CratestackDomainError? get domainError => body.domainError;
 
   @override
   String toString() =>

@@ -29,7 +29,7 @@ name = "cratestack"
 path = "src/lib.rs"
 
 [features]
-default = ["postgres", "decimal-rust-decimal", "codec-json"]
+default = ["postgres", "decimal-rust-decimal", "codec-json", "tls-ring"]
 # Cargo-feature-gates `sqlx`/`cratestack-sqlx` (cratestack#329). Default-on so
 # every existing `db = Postgres` consumer sees zero behavior change; a
 # consumer that only ever uses `db = None` schemas (cratestack#327/#328) can
@@ -134,6 +134,14 @@ decimal-bigdecimal = [
 # methods (`get_view` / `list_view` / `list_view_paged`) route through
 # the client's codec, so they keep working over CBOR when this feature
 # is off.
+# The TLS backend `cratestack-sqlx` gives sqlx (meta-whatsapp-rs roadmap
+# U2, cratestack#334): `tls-ring`, on by default as before, or
+# `tls-aws-lc-rs`. With `default-features = false` name one of them, or
+# `cratestack-sqlx` refuses to compile (it would otherwise connect in plain
+# text under `sslmode=prefer`). The `?` keeps them from turning `postgres`
+# on: with no `cratestack-sqlx` in the build they change nothing.
+tls-ring = ["cratestack-sqlx?/tls-ring"]
+tls-aws-lc-rs = ["cratestack-sqlx?/tls-aws-lc-rs"]
 codec-json = ["cratestack-client-rust/codec-json"]
 # Forwards `cratestack-client-rust`'s pluggable HTTP transport
 # (cratestack#926) so a consumer reaching this facade can hand the
