@@ -21,7 +21,9 @@ workspace = true
 [features]
 # Forwards to `cratestack`'s own `postgres` feature so this crate's two
 # proof states (`sqlx` absent / `sqlx` present) are just this one flag.
-postgres = ["cratestack/postgres"]
+# `tls-ring` with it: under `default-features = false` the Postgres facade
+# needs a TLS backend named (meta-whatsapp-rs roadmap U2, cratestack#334).
+postgres = ["cratestack/postgres", "cratestack/tls-ring"]
 
 [dependencies]
 # `decimal-rust-decimal` must be re-added explicitly here (cratestack#496

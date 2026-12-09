@@ -95,6 +95,9 @@ async fn spawn() -> (
     });
     // `reqwest`'s `rustls-no-provider` feature needs a provider installed
     // before the first `Client` is built, even for plain `http://`.
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let base_url = reqwest::Url::parse(&format!("http://{addr}")).unwrap();
     let runtime = CratestackClient::new(ClientConfig::new(base_url), CborCodec);

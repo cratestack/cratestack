@@ -110,6 +110,9 @@ async fn an_rmcp_client_calls_a_tool_with_a_real_token() {
     use rmcp::{ClientLifecycleMode, ClientServiceExt};
 
     // `reqwest` is built with `rustls-no-provider`; the URL is plain HTTP.
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let resource = format!("http://{}/mcp", listener.local_addr().unwrap());

@@ -20,5 +20,8 @@
 /// from a second verifier construction) is expected and intentionally
 /// ignored.
 pub(crate) fn ensure_crypto_provider() {
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
