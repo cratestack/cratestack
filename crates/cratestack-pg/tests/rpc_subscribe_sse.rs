@@ -154,6 +154,9 @@ async fn subscribe_sse_receives_model_events_as_they_happen() {
     // this test talks to the SSE endpoint with a bare `reqwest::Client`
     // instead (see the comment on `reqwest.workspace = true` in this
     // crate's `Cargo.toml` dev-dependencies), so it needs its own call.
+    // rustls 0.23.48 deprecates ring's provider (no post-quantum key exchange);
+    // ring is chosen here on purpose (cratestack#440): aws-lc-rs is cratestack#334.
+    #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
     let client = reqwest::Client::new();
     let mut response = timeout(
