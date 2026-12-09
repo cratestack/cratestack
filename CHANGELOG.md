@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### `serde_json` 1.0.157 in `Cargo.lock`
+
+**No API change.** `cargo deny check` failed on `main` with RUSTSEC-2026-0649, -0650 and -0659 against `serde_json` 1.0.154; the lock now resolves 1.0.157, which fixes all three. Consumers resolve their own `serde_json`: `cargo update -p serde_json` takes the fix.
+
 ### rustls 0.23.48's deprecation of `ring`'s provider no longer fails the build
 
 **No behaviour change.** rustls 0.23.48 marks `rustls::crypto::ring::default_provider` deprecated (ring has no post-quantum key exchange), and `-D warnings` turned each of its 23 calls into a clippy error, `main`'s included. Each call keeps `ring`, chosen on purpose (cratestack#440: no C toolchain for musl builds), under a local `#[allow(deprecated)]` that says so. Moving the clients to `aws-lc-rs` is cratestack#334's work, not this fix.
