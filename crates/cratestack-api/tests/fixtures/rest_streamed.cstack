@@ -1,0 +1,22 @@
+// Fixture of `tests/rest_client_streamed.rs` (cratestack#999): a `@stream`
+// list the generated REST client reads incrementally, and a buffered list
+// whose streamed call falls back to replaying the whole body.
+
+datasource db {
+  provider = "none"
+}
+
+type Item {
+  id Int
+  label String
+}
+
+procedure ticks(count: Int): Item[]
+  @allow(true)
+  @stream
+
+procedure listItems(limit: Int): Item[]
+  @allow(true)
+
+procedure one(id: Int): Item
+  @allow(true)

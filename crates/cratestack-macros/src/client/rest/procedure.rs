@@ -36,10 +36,14 @@ pub(super) fn generate_generated_procedure_client_method(
         self.runtime.at(::cratestack::client_rust::RouteRef::new(#route_path, &[]))
     };
 
+    // `Some(item)` for a list-returning procedure: it also gets a
+    // `<name>_streamed` sibling (cratestack#999).
+    let mut list_item = None;
     let (output_type, call) = match procedure_output_composition(&procedure.return_type, bearing) {
         Some(ProcedureOutputComposition::List { owner }) => {
             let owner_ident = ident(&owner);
             let item_type = quote! { super::wire::#owner_ident };
+            list_item = Some(item_type.clone());
             (
                 quote! { Vec<#item_type> },
                 quote! { #runtime.post_list::<_, #item_type>(#route_path, args, headers).await },
@@ -71,6 +75,7 @@ pub(super) fn generate_generated_procedure_client_method(
                 cratestack_core::TypeArity::List
             ) {
                 let item_type = procedure_client_output_item_tokens(&procedure.return_type);
+                list_item = Some(item_type.clone());
                 quote! { #runtime.post_list::<_, #item_type>(#route_path, args, headers).await }
             } else {
                 quote! { #runtime.post(#route_path, args, headers).await }
@@ -85,6 +90,28 @@ pub(super) fn generate_generated_procedure_client_method(
         ok: output_type.clone(),
         stream_item: None,
     };
+    let streamed = list_item.map(|item_type| {
+        let streamed_ident = ident(&format!("{}_streamed", to_snake_case(&procedure.name)));
+        quote! {
+            #[doc = concat!(
+                "Streaming sibling of [`Self::", stringify!(#method_ident), "`]: a bounded ",
+                "`mpsc::Receiver` yielding each item as it arrives. Over `application/cbor-seq` ",
+                "(a `@stream` procedure) the first item arrives before the server finishes; ",
+                "a server that answers with a buffered body is read in full and replayed ",
+                "item by item. A failure mid-stream is a terminal `Err` item."
+            )]
+            pub async fn #streamed_ident(
+                &self,
+                args: &super::procedures::#module_ident::Args,
+                headers: &[::cratestack::client_rust::HeaderPair<'_>],
+            ) -> Result<
+                ::cratestack::client_rust::ClientStream<#item_type>,
+                ::cratestack::client_rust::ClientError,
+            > {
+                #runtime.post_list_streamed::<_, #item_type>(#route_path, args, headers).await
+            }
+        }
+    });
     let tokens = quote! {
         pub async fn #method_ident(
             &self,
@@ -93,6 +120,8 @@ pub(super) fn generate_generated_procedure_client_method(
         ) -> Result<#output_type, ::cratestack::client_rust::ClientError> {
             #call
         }
+
+        #streamed
     };
     Ok((tokens, sig))
 }

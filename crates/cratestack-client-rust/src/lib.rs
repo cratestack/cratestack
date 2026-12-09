@@ -86,7 +86,7 @@ pub use state::{
 pub use step_up::{
     INSUFFICIENT_USER_AUTHENTICATION, StepUpError, StepUpRequired, retry_after_step_up,
 };
-pub use streaming::CborSeqChunkDecoder;
+pub use streaming::{CborSeqChunkDecoder, ClientStream};
 pub use streaming_callback::RuntimeChunkWire;
 pub use subscription::{
     ClientSubscription, FramesMode, SubscriptionTarget, SubscriptionTransport, rpc_error_to_client,
