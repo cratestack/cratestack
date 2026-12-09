@@ -8,6 +8,7 @@ use cratestack_core::{Binding, CratestackError, VerifiedSigner};
 use cratestack_cose::{CoseEnvelope, Opened};
 
 use super::opened::{OpenedRequest, SealContext, Sealed};
+use super::sealed_chunks::SealedChunks;
 use super::server_envelope::ServerEnvelope;
 
 #[async_trait]
@@ -52,6 +53,23 @@ impl ServerEnvelope for CoseEnvelope {
     ) -> Result<Sealed, CratestackError> {
         let body = CoseEnvelope::seal_response(self, payload, bind).await?;
         Ok(Sealed::new(body, self.mode().media_type()))
+    }
+
+    /// Zero copy: the COSE head and tail are built around the handler's own
+    /// payload `Bytes`, which is sent as the middle chunk.
+    async fn seal_response_shared(
+        &self,
+        payload: Bytes,
+        bind: &Binding<'_>,
+        _context: &SealContext,
+    ) -> Result<SealedChunks, CratestackError> {
+        let parts = CoseEnvelope::seal_response_parts(self, &payload, bind).await?;
+        Ok(SealedChunks::new(
+            parts.head().clone(),
+            payload,
+            parts.tail().clone(),
+            self.mode().media_type(),
+        ))
     }
 }
 

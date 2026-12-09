@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Zero-copy response sealing in the envelope layer
+
+**Additive; no breaking change; the wire bytes are unchanged.** The server envelope layer re-buffers a handler's response and sealed it with `seal_response(&[u8])`, which copied the payload once into the COSE message (cratestack#1076; ADR 0006 section 1 cannot hold literally there because section 12 makes sealing outermost).
+
+- **New API:** `CoseEnvelope::seal_response_parts(&Bytes, &Binding)` returning `cratestack_cose::SealedParts` (`head()`, `tail()`, `len()`, `to_bytes(payload)`): the message is `head || payload || tail`, and only the small head and tail are built. Joined, it is byte for byte what `seal_response` returns, for every algorithm and payload size.
+- **New API:** `ServerEnvelope::seal_response_shared(Bytes, ..)` returning `SealedChunks`, with a default that calls `seal_response` and returns one chunk, so existing envelopes are unaffected. `CoseEnvelope` overrides it; the layer now calls it and sends the three chunks as one body with an exact size and an explicit `Content-Length`.
+- **Dependencies:** `cratestack-axum` names `http-body` (already in the graph through axum) and, for tests, `http-body-util`.
+- **Not changed:** request-side opening (already zero-copy); a custom `ServerEnvelope` keeps one copy until it overrides `seal_response_shared`.
+
 ### Domain errors: an application's own status and body, on every transport
 
 **Additive; no breaking change.** A host could not answer with an error CrateStack does not own: a status no variant names (410, 413, 502, 504), with a body its clients already parse. A gateway that proxies an upstream API lost the upstream's error body inside the envelope. See [docs/domain-errors.md](docs/domain-errors.md).

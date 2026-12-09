@@ -49,14 +49,10 @@
 use bytes::{Buf, Bytes};
 use cratestack_core::{Binding, CratestackError};
 
-use crate::aad;
-use crate::alg::CoseAlg;
 use crate::cbor::write::{self, EMPTY_MAP, Head, MAJOR_ARRAY, MAJOR_BSTR, MAJOR_TAG, MAX_HEAD_LEN};
 use crate::envelope::Inner;
-use crate::error::{backend, misuse};
-use crate::header;
-use crate::keys::esp256_low_s;
-use crate::tbs::Tbs;
+use crate::error::misuse;
+use crate::seal_prepare::{prepare, sign};
 
 /// Seal the payload `write_payload` appends, for `bind`, as a request
 /// (`request == true`, with `iat` and `cti`) or a response (`kid` and `alg`
@@ -71,30 +67,9 @@ pub(crate) async fn seal<W>(
 where
     W: FnOnce(&mut Vec<u8>) -> Result<(), CratestackError>,
 {
-    if request == bind.response.is_some() {
-        return Err(misuse(if request {
-            "sealing a request with a response binding"
-        } else {
-            "sealing a response with a request binding"
-        }));
-    }
-    let external_aad = aad::external_aad(bind)?;
-    let signer = inner.signer.as_ref();
-    let alg = signer.alg();
-    let cti;
-    let claims = if request {
-        let iat = u64::try_from((inner.clock)())
-            .map_err(|_| misuse("the clock returned a time before 1970"))?;
-        cti = (inner.cti)()?;
-        if !header::cti_len_ok(cti.len()) {
-            return Err(misuse("the cti source must return 1 to 4 or 16 bytes"));
-        }
-        Some((iat, cti.as_slice()))
-    } else {
-        None
-    };
-    let protected = header::encode(alg, signer.kid(), claims);
-
+    let prepared = prepare(inner, bind, request)?;
+    let alg = prepared.alg;
+    let protected = &prepared.protected;
     let tag = Head::new(MAJOR_TAG, inner.mode.tag());
     let array = Head::new(MAJOR_ARRAY, 4);
     let protected_head = Head::new(MAJOR_BSTR, write::len_arg(protected.len()));
@@ -121,7 +96,7 @@ where
         tag.as_slice(),
         array.as_slice(),
         protected_head.as_slice(),
-        &protected,
+        protected,
         &[EMPTY_MAP],
         payload_head.as_slice(),
     ] {
@@ -130,44 +105,12 @@ where
     }
     debug_assert_eq!(at, payload_at);
 
-    let tbs = Tbs {
-        mode: inner.mode,
-        protected: &protected,
-        external_aad: &external_aad,
-        payload: &out[payload_at..],
-    };
-    let signature = match tbs.with_chunks(|chunks| signer.sign_chunks(chunks)) {
-        Some(signed) => signed,
-        None => {
-            let to_be_signed = tbs.assemble();
-            signer.sign(&to_be_signed).await
-        }
-    }
-    .map_err(|error| backend("signer", error))?;
-    let signature = checked_signature(alg, signature)?;
+    let signature = sign(inner, &prepared, &out[payload_at..]).await?;
 
     write::bstr(&mut out, &signature);
     let mut sealed = Bytes::from(out);
     sealed.advance(start);
     Ok(sealed)
-}
-
-/// Refuse a signature of the wrong length (Q5: sizes come from `alg`), and
-/// normalise ESP256 to low-`s`, whichever signer produced it: a KMS or
-/// WebCrypto signer may return either, and the opener accepts only low-`s`
-/// (so no third party can re-spell a signed message; see
-/// `CoseVerifyKey::verify`).
-fn checked_signature(alg: CoseAlg, signature: Vec<u8>) -> Result<Vec<u8>, CratestackError> {
-    if signature.len() != alg.signature_len() {
-        return Err(misuse(
-            "the signer returned a signature of the wrong length",
-        ));
-    }
-    if alg == CoseAlg::Esp256 {
-        return esp256_low_s(&signature)
-            .ok_or_else(|| misuse("the signer returned an invalid ESP256 signature"));
-    }
-    Ok(signature)
 }
 
 /// The capacity reserved for a payload `seal_value` has not encoded yet.

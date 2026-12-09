@@ -3,6 +3,7 @@
 
 use axum::body::Body;
 use axum::response::Response;
+use bytes::Bytes;
 use cratestack_core::{
     CratestackError, MAX_RESPONSE_REBUFFER_BYTES, PAYLOAD_TYPE_HEADER, RequestDigest,
     ResponseBinding,
@@ -68,7 +69,7 @@ impl Sealer {
             .and_then(|media_type| self.inputs.payload.response_type(media_type))
             .map(str::to_owned);
         if let Some(payload_type) = negotiated {
-            return self.seal(parts, payload.as_ref(), &payload_type).await;
+            return self.seal(parts, payload, &payload_type).await;
         }
         if !parts.status.is_success() {
             let error = crate::rpc::util::synthesize_error_for_status(parts.status);
@@ -108,7 +109,7 @@ impl Sealer {
         let encoded_in_type = media::response_media_type(&parts.headers)
             .is_some_and(|media_type| media_type.eq_ignore_ascii_case(&error_type));
         match axum::body::to_bytes(body, MAX_RESPONSE_REBUFFER_BYTES).await {
-            Ok(payload) if encoded_in_type => self.seal(parts, payload.as_ref(), &error_type).await,
+            Ok(payload) if encoded_in_type => self.seal(parts, payload, &error_type).await,
             _ => self.unsigned_internal(&CratestackError::Internal(
                 "encode a sealed error".to_owned(),
             )),
@@ -120,7 +121,7 @@ impl Sealer {
     async fn seal(
         &self,
         mut parts: http::response::Parts,
-        payload: &[u8],
+        payload: Bytes,
         payload_type: &str,
     ) -> Response {
         let params = self.inputs.params();
@@ -134,12 +135,13 @@ impl Sealer {
         let config = &self.inputs.config;
         let sealed = match config
             .envelope
-            .seal_response(payload, &bind, &self.context)
+            .seal_response_shared(payload, &bind, &self.context)
             .await
         {
             Ok(sealed) => sealed,
             Err(error) => return self.unsigned_internal(&error),
         };
+        let length = sealed.len();
         let (body, media_type) = sealed.into_parts();
         // The envelope names the type; the layer refuses one that would
         // label a sealed body as anything a client reads as plain.
@@ -151,14 +153,16 @@ impl Sealer {
                 )));
             }
         };
-        parts.headers.remove(CONTENT_LENGTH);
+        parts
+            .headers
+            .insert(CONTENT_LENGTH, HeaderValue::from(length));
         parts.headers.insert(CONTENT_TYPE, content_type);
         // Not authenticated by itself: it only tells the client which string
         // to rebuild the AAD with, and a wrong one fails verification.
         if let Ok(value) = HeaderValue::from_str(payload_type) {
             parts.headers.insert(PAYLOAD_TYPE_HEADER, value);
         }
-        Response::from_parts(parts, Body::from(body))
+        Response::from_parts(parts, Body::new(body))
     }
 
     /// The one response that cannot be signed: signing itself failed.
