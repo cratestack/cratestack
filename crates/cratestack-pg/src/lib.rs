@@ -95,10 +95,10 @@ pub use cratestack_sql::{
     InsertIfAbsentOutcome, IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, KeysetColumn,
     KeysetLeaf, ModelColumn, ModelDescriptor, ModelPrimaryKey, NullOrder, OrderCatalog,
     OrderClause, OrderRelationEdge, OrderTarget, Orderable, Projection, ReadSource,
-    RelatedReadScope, RelationFilter, RelationHop, RelationInclude, ResolvedOrderTarget,
+    RelatedReadScope, RelationFilter, RelationHop, RelationInclude, ResolvedOrderTarget, SetExpr,
     SortDirection, SqlColumnValue, SqlValue, Unorderable, UpdateModelInput, UpsertModelInput,
-    VectorDistanceExpr, VectorDistanceFilter, VectorMetric, ViewDescriptor, WriteSource, coalesce,
-    is_orderable, keyset_after, keyset_order_spec, order_value_sql, parse_keyset_sort,
+    ValueExpr, VectorDistanceExpr, VectorDistanceFilter, VectorMetric, ViewDescriptor, WriteSource,
+    coalesce, is_orderable, keyset_after, keyset_order_spec, order_value_sql, parse_keyset_sort,
     resolve_order_target, wrap_filter,
 };
 /// PostGIS query surface (cratestack#842) — gated in
@@ -229,8 +229,8 @@ pub use cratestack_sqlx::{
 pub use cratestack_sqlx::{
     Aggregate, AggregateColumn, AggregateCount, AggregateExpr, Claim, ClaimSet, CreateRecord,
     CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
-    FromPartialPgRow, GroupedAggregate, InsertIfAbsent, Lock, ModelDelegate, ProjectedFindMany,
-    ProjectedFindUnique, RunInTxOutcome, ScopedAggregate, ScopedAggregateColumn,
+    FromPartialPgRow, GroupedAggregate, InsertIfAbsent, Lock, ModelDelegate, NoValues,
+    ProjectedFindMany, ProjectedFindUnique, RunInTxOutcome, ScopedAggregate, ScopedAggregateColumn,
     ScopedAggregateCount, ScopedClaim, ScopedClaimSet, ScopedCreateRecord,
     ScopedCreateWithoutReturning, ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany,
     ScopedFindManyWith, ScopedFindUnique, ScopedGroupedAggregate, ScopedInsertIfAbsent,

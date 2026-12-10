@@ -9,8 +9,11 @@
 use cratestack_core::{BatchSummary, CratestackContext, CratestackError};
 
 use crate::audit::{RunInTxOutcome, dispatch_audit_sink};
-use crate::{FilterExpr, ModelDescriptor, SqlxRuntime, cratestack_error_from_sqlx, sqlx};
+use crate::{
+    FilterExpr, ModelDescriptor, OrderClause, SqlxRuntime, cratestack_error_from_sqlx, sqlx,
+};
 
+use super::bulk_bound::BulkBound;
 use super::delete_many_exec::run_delete_many_in_tx;
 
 #[derive(Debug, Clone)]
@@ -18,6 +21,7 @@ pub struct DeleteMany<'a, M: 'static, PK: 'static> {
     pub(crate) runtime: &'a SqlxRuntime,
     pub(crate) descriptor: &'static ModelDescriptor<M, PK>,
     pub(crate) filters: Vec<FilterExpr>,
+    pub(crate) bound: BulkBound,
 }
 
 impl<'a, M: 'static, PK: 'static> DeleteMany<'a, M, PK> {
@@ -44,6 +48,30 @@ impl<'a, M: 'static, PK: 'static> DeleteMany<'a, M, PK> {
         if let Some(filter) = filter {
             self.filters.push(filter.into());
         }
+        self
+    }
+
+    /// Whole-row, null-safe match (`IS NOT DISTINCT FROM` per column);
+    /// see [`FilterExpr::row_not_distinct_from`].
+    pub fn where_row_not_distinct_from(
+        mut self,
+        values: impl IntoIterator<Item = crate::SqlColumnValue>,
+    ) -> Self {
+        self.filters.push(FilterExpr::row_not_distinct_from(values));
+        self
+    }
+
+    /// Bound the batch: delete only the first rows in this order ("the
+    /// oldest 500"). Needs `.limit(n)`; add a unique tiebreaker for a
+    /// total order. See [`super::bulk_bound`] for the locking caveat.
+    pub fn order_by(mut self, clause: OrderClause) -> Self {
+        self.bound.order_by.push(clause);
+        self
+    }
+
+    /// Delete at most `limit` rows (`limit >= 1`).
+    pub fn limit(mut self, limit: i64) -> Self {
+        self.bound.limit = Some(limit);
         self
     }
 
@@ -88,8 +116,15 @@ impl<'a, M: 'static, PK: 'static> DeleteMany<'a, M, PK> {
             .begin()
             .await
             .map_err(cratestack_error_from_sqlx)?;
-        let (summary, emits_event, audit_events) =
-            run_delete_many_in_tx(&mut tx, runtime, descriptor, &self.filters, ctx).await?;
+        let (summary, emits_event, audit_events) = run_delete_many_in_tx(
+            &mut tx,
+            runtime,
+            descriptor,
+            &self.filters,
+            &self.bound,
+            ctx,
+        )
+        .await?;
         tx.commit().await.map_err(cratestack_error_from_sqlx)?;
         if emits_event {
             let _ = runtime.drain_event_outbox().await;
@@ -110,8 +145,15 @@ impl<'a, M: 'static, PK: 'static> DeleteMany<'a, M, PK> {
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
     {
-        let (summary, _emits_event, audit_events) =
-            run_delete_many_in_tx(tx, self.runtime, self.descriptor, &self.filters, ctx).await?;
+        let (summary, _emits_event, audit_events) = run_delete_many_in_tx(
+            tx,
+            self.runtime,
+            self.descriptor,
+            &self.filters,
+            &self.bound,
+            ctx,
+        )
+        .await?;
         Ok(RunInTxOutcome::new(summary, audit_events))
     }
 }

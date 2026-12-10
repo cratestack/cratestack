@@ -123,9 +123,9 @@ pub use cratestack_sql::{
     CreateModelInput, FieldRef, Filter, FilterExpr, FilterOp, GeneratedDefault, GeneratedValue,
     InsertIfAbsentOutcome, IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, ModelColumn,
     ModelDescriptor, ModelPrimaryKey, NullOrder, OrderClause, Orderable, Projection,
-    RelatedReadScope, RelationFilter, RelationHop, RelationInclude, RelationQuantifier,
+    RelatedReadScope, RelationFilter, RelationHop, RelationInclude, RelationQuantifier, SetExpr,
     SortDirection, SqlColumnValue, SqlValue, Unorderable, UpdateModelInput, UpsertModelInput,
-    VectorDistanceExpr, VectorDistanceFilter, VectorMetric, coalesce, is_orderable,
+    ValueExpr, VectorDistanceExpr, VectorDistanceFilter, VectorMetric, coalesce, is_orderable,
     order_value_sql, wrap_filter,
 };
 /// PostGIS query surface (cratestack#842), gated in `cratestack-sql`
@@ -147,7 +147,7 @@ pub use query::{
     Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
     BatchUpdate, BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord,
     CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
-    GroupedAggregate, InsertIfAbsent, Lock, ProjectedFindMany, ProjectedFindUnique, UpdateMany,
-    UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
+    GroupedAggregate, InsertIfAbsent, Lock, NoValues, ProjectedFindMany, ProjectedFindUnique,
+    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
     UpsertRecordDoNothing, WideInt, agg, create_record_with_executor, update_record_with_executor,
 };
