@@ -43,6 +43,9 @@ export const pick = (
  * body is the opened payload and whose `Content-Type` is the type it was sealed
  * under, so everything downstream of `fetch` is the code an unsealed call runs.
  *
+ * - A `GET` or `HEAD` rejects with a {@link CoseFailure} `misuse` before sealing
+ *   or any `fetch`: the sealed body would ride a `GET`, which `fetch` refuses
+ *   (cratestack#1407).
  * - An answer that opens is returned; one that does not rejects with a
  *   {@link CoseFailure} `rejected` (tampered, replayed, wrong audience, wrong
  *   signer, unrequested type), with no detail.
@@ -57,6 +60,15 @@ export async function sealedFetch(
   input: RequestInfo | URL,
   init: RequestInit = {},
 ): Promise<Response> {
+  const method = (init.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+  if (method === "GET" || method === "HEAD") {
+    // The server expects the COSE message as the body, and `fetch` refuses a
+    // body on these methods (cratestack#1407): fail clearly, before sealing.
+    throw new CoseFailure(
+      "misuse",
+      `a ${method} cannot be sealed from fetch (it refuses a body on a ${method}): use transport rpc for "${target.route}"`,
+    );
+  }
   const { url, sealed, headers, binding } = await sealRequest(cose, target, input, init);
   const response = await fetchFn(url, { ...init, headers, body: sealed as BodyInit });
   const contentType = mediaTypeOf(response.headers.get("content-type") ?? "");
