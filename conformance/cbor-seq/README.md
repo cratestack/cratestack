@@ -4,9 +4,11 @@ One JSON file per vector, consumed by every `application/cbor-seq` framer:
 
 - Rust: `crates/cratestack-codec-cbor/tests/cbor_seq_vectors.rs` (`CborSeqChunkDecoder`)
 - TypeScript: `packages/cratestack-ts-types/tests/cbor-seq-vectors.test.ts` (`CborSeqBoundaryScanner`)
-- Dart: not wired to a runner yet; the scanner is generated from
-  `crates/cratestack-client-dart/templates/rpc_runtime/cbor_seq_scanner.dart.j2`.
-  A Dart test reads these same files (`input`, `items`, `pending`, `error`).
+- Dart: `crates/cratestack-client-dart/tests/fixtures/cbor_seq_vectors_test.dart`
+  (`CratestackCborSeqScanner`, generated from
+  `crates/cratestack-client-dart/templates/rpc_runtime/cbor_seq_scanner.dart.j2`).
+  `just verify-dart` copies it into the generated `ci_rpc` package and runs it
+  with `CRATESTACK_CBOR_SEQ_VECTORS` set to this directory.
 
 Fields (all byte strings are lowercase hex):
 

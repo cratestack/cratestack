@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Test only: the Dart cbor-seq scanner runs the shared conformance vectors (#1002)
+
+No user-visible change; no decoder bug was found. `just verify-dart` now runs every `conformance/cbor-seq/*.json` vector (whole, byte by byte and split at every offset, the same as the Rust and TypeScript runners) through the generated `CratestackCborSeqScanner`, and CI's Dart and TypeScript jobs now also run when `conformance/**` changes. With this, all three framers consume one vector set.
+
 ### Signed streams: chain mode, the server half (#1008, first slice)
 
 **Additive; no breaking change.** A signed request had no way to receive a `@stream` answer: it got one buffered, sealed array, or a sealed `406`. Refs #1008 (client decoding is #1009, the per-op cadence override is open).
