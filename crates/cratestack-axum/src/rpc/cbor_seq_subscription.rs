@@ -28,7 +28,9 @@ use futures_util::stream::{self, StreamExt};
 use serde::Serialize;
 
 use super::sse_subscription::KEEPALIVE;
-use crate::transport::{CBOR_SEQUENCE_CONTENT_TYPE, StreamedResponseMarker};
+use crate::transport::{
+    CBOR_SEQUENCE_CONTENT_TYPE, StreamedResponseMarker, SubscriptionStreamMarker,
+};
 
 /// A CBOR `null`: the keep-alive item.
 const KEEPALIVE_ITEM: &[u8] = &[0xf6];
@@ -71,6 +73,7 @@ pub fn encode_subscription_cbor_seq_response<T: Serialize + Send + 'static>(
     // As the SSE response: a body that must not be buffered whole by a layer
     // over the router (`crate::transport::StreamedResponseMarker`).
     response.extensions_mut().insert(StreamedResponseMarker);
+    response.extensions_mut().insert(SubscriptionStreamMarker);
     response
 }
 

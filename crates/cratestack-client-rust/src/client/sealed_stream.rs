@@ -19,21 +19,12 @@
 //! nonce, so a resubscribe is never a replay.
 
 use cratestack_core::FRAMES_HEADER;
-use reqwest::Method;
-use reqwest::StatusCode;
 use reqwest::header::{CONTENT_TYPE, HeaderMap};
 
-use super::decode::remote_error_from_response;
-use super::envelope_headers::opened_headers;
-use super::envelope_refusal::refused_op;
-use super::helpers::build_url;
 use crate::client::core::CratestackClient;
-use crate::client::route::RouteRef;
 use crate::codec::HttpClientCodec;
-use crate::envelope::{SealCall, is_cose};
 use crate::envelope_error::EnvelopeError;
 use crate::error::ClientError;
-use crate::runtime::wire::RuntimeResponseWire;
 use crate::subscription::SubscriptionTarget;
 
 /// The value the marker must have.
@@ -71,18 +62,6 @@ pub(crate) fn check_unsigned_stream(
     }
 }
 
-/// A sealed answer to a stream open is a refusal: a sealed success is no
-/// stream, and is never read as one.
-pub(crate) fn reject_sealed_success(status: StatusCode) -> Result<(), ClientError> {
-    match status.is_success() {
-        true => Err(ClientError::InvalidResponse(
-            "a signed subscription open was answered with a sealed success, not a stream"
-                .to_owned(),
-        )),
-        false => Ok(()),
-    }
-}
-
 impl<C> CratestackClient<C>
 where
     C: HttpClientCodec,
@@ -100,68 +79,11 @@ where
             .envelope
             .as_ref()
             .ok_or(EnvelopeError::StreamsUnsupported)?;
-        let path = target.sse_path.as_str();
-        // A REST template starts with `/`; an RPC route is
-        // `subscribe/<op id>`, whose contract is the op's own.
-        let rest = target.seal_route.starts_with('/');
-        let contract_key = target
-            .seal_route
-            .strip_prefix("subscribe/")
-            .unwrap_or(&target.seal_route);
-        let (method, body, query) = match rest {
-            true => (Method::GET, None, target.sse_query.as_deref()),
-            false => (Method::POST, Some(self.codec.encode(&target.input)?), None),
-        };
-        let (contract_sha, _) = self.contract_for(method.as_str(), contract_key)?;
-        let url = build_url(&self.config.base_url, path, query)?;
-        let header_map = self
-            .build_header_map(&method, path, body.as_deref(), query, &[], stream_type)
-            .await?;
-        let route = match rest {
-            true => RouteRef::new(&target.seal_route, &[]),
-            false => RouteRef::rpc(&target.seal_route),
-        };
-        let call = SealCall::new(method.as_str(), route, contract_sha)
-            .query(query)
-            .payload(body.as_deref().unwrap_or_default(), C::CONTENT_TYPE)
-            .accept(self.codec.payload_accept());
         let accept = format!("{stream_type}, {}", envelope.media_type());
-        let (response, pending) = self
-            .seal_and_send(envelope, &method, url, header_map, call, Some(&accept))
-            .await?;
-        let status = response.status();
-        let headers = response.headers().clone();
-        self.record_request(method.as_str(), path, status, &headers)?;
-
-        if is_cose(&headers) {
-            let bytes = response.bytes().await?;
-            let opened = pending.open(status.as_u16(), &headers, bytes).await?;
-            reject_sealed_success(status)?;
-            let wire = RuntimeResponseWire {
-                status_code: status.as_u16(),
-                headers: opened_headers(&headers, &opened.payload_type),
-                body: opened.body.to_vec(),
-            };
-            return Err(remote_error_from_response(&self.codec, &wire));
-        }
-        if !status.is_success() {
-            let bytes = response.bytes().await?;
-            // The unsigned "this op's shape is not served": a hint, never
-            // proof, as on a unary call.
-            if status == StatusCode::UPGRADE_REQUIRED && self.is_contract_refusal(&headers, &bytes)
-            {
-                return Err(EnvelopeError::ContractUnsupported {
-                    op: refused_op(&method, contract_key),
-                }
-                .into());
-            }
-            return Err(EnvelopeError::Unsigned {
-                status: status.as_u16(),
-            }
-            .into());
-        }
-        check_unsigned_stream(&headers, stream_type)?;
-        Ok(response)
+        let sent = self.send_open(target, stream_type, &accept).await?;
+        let settled = self.settle_open(sent).await?;
+        check_unsigned_stream(&settled.headers, stream_type)?;
+        Ok(settled.response)
     }
 }
 

@@ -2,7 +2,8 @@ use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderValue};
 
 use reqwest::StatusCode;
 
-use super::{check_unsigned_stream, reject_sealed_success};
+use super::check_unsigned_stream;
+use crate::client::sealed_open::reject_sealed_success;
 use crate::envelope_error::EnvelopeError;
 use crate::error::ClientError;
 

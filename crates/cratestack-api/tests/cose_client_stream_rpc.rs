@@ -9,3 +9,4 @@ mod rpc_app;
 
 client_stream_cases!(rpc_app);
 client_stream_refusal_cases!(rpc_app);
+client_stream_chain_cases!(rpc_app);

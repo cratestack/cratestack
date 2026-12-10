@@ -130,8 +130,10 @@ macro_rules! client_stream_cases {
             /// Only a subscription the schema marks can be opened signed:
             /// the rest is refused before a request is made.
             #[tokio::test]
-            async fn an_unmarked_subscription_is_refused_with_nothing_sent() {
-                for transport in [SubscriptionTransport::Auto, SubscriptionTransport::Sse] {
+            async fn an_unmarked_subscription_pinned_to_sse_is_refused_with_nothing_sent() {
+                // SSE is never signed; the binary binding chains it instead
+                // (`chain_cases.rs`).
+                for transport in [SubscriptionTransport::Sse] {
                     let (proxy, client, _, hits) = through_proxy(transport).await;
                     assert!(
                         matches!(

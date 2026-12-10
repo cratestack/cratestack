@@ -138,7 +138,7 @@ where
 }
 
 /// Whether the answer's one `Content-Type` is the signed-stream type.
-fn names_chain(headers: &HeaderMap) -> bool {
+pub(super) fn names_chain(headers: &HeaderMap) -> bool {
     let mut types = headers.get_all(reqwest::header::CONTENT_TYPE).iter();
     matches!(
         (types.next(), types.next()),

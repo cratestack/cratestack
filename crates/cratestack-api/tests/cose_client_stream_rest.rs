@@ -9,3 +9,4 @@ mod rest_app;
 
 client_stream_cases!(rest_app);
 client_stream_refusal_cases!(rest_app);
+client_stream_chain_cases!(rest_app);

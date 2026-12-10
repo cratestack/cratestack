@@ -15,7 +15,7 @@ use super::body::chain_body;
 use super::resume::Feed;
 use crate::envelope_layer::media;
 use crate::envelope_layer::seal::Sealer;
-use crate::transport::CBOR_SEQUENCE_CONTENT_TYPE;
+use crate::transport::{CBOR_SEQUENCE_CONTENT_TYPE, SubscriptionStreamMarker};
 
 /// What the chain-mode attempt made of a response.
 pub(in crate::envelope_layer) enum Chained {
@@ -80,6 +80,12 @@ impl Sealer {
             self.resume.as_ref(),
             response.extensions().get::<ResumeCursors>().cloned(),
         );
+        // A subscription's first frame is `ready`, which the client's open
+        // waits for: it is checkpointed at once, not after the interval.
+        let eager = response
+            .extensions()
+            .get::<SubscriptionStreamMarker>()
+            .is_some();
         let (mut parts, body) = response.into_parts();
         parts.headers.remove(CONTENT_LENGTH);
         parts
@@ -89,7 +95,7 @@ impl Sealer {
             PAYLOAD_TYPE_HEADER,
             HeaderValue::from_static(CBOR_SEQUENCE_CONTENT_TYPE),
         );
-        let body = chain_body(body, sealer, config.stream_cadence.interval, feed);
+        let body = chain_body(body, sealer, config.stream_cadence.interval, feed, eager);
         Chained::Sent(Response::from_parts(parts, Body::new(body)))
     }
 }
