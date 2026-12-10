@@ -146,7 +146,7 @@ pub use delegate::{
 };
 pub use descriptor::{SqlxRuntime, enqueue_event_outbox, ensure_event_outbox_table};
 pub use query::{
-    Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
+    PgKey, Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
     BatchUpdate, BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord,
     CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
     GroupedAggregate, HavingExpr, InsertIfAbsent, Lock, NoValues, ProjectedFindMany,

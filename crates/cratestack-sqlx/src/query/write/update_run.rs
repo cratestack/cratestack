@@ -15,8 +15,8 @@ use crate::{ModelDescriptor, SqlxRuntime, UpdateModelInput, cratestack_error_fro
 use super::update_exec::{update_record_in_conn, update_record_with_executor};
 
 #[allow(clippy::too_many_arguments)]
-pub(super) async fn run_update<'a, M, PK, I>(
-    runtime: &'a SqlxRuntime,
+pub(super) async fn run_update<M, PK, I>(
+    runtime: &SqlxRuntime,
     descriptor: &'static ModelDescriptor<M, PK>,
     id: PK,
     input: I,
@@ -26,7 +26,7 @@ pub(super) async fn run_update<'a, M, PK, I>(
 where
     I: UpdateModelInput<M>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-    PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + Clone + crate::PgKey,
 {
     if descriptor.version_column.is_some() && if_match.is_none() {
         return Err(CratestackError::PreconditionFailed(

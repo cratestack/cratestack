@@ -67,6 +67,20 @@ pub(crate) fn generate_model_struct_only(
 /// impl works on server (sqlx) and embedded (rusqlite) since it only
 /// touches in-memory model fields.
 pub(crate) fn generate_primary_key_accessor_impl(model: &Model) -> proc_macro2::TokenStream {
+    if let Some(fields) = crate::shared::composite_key::composite_key_fields(model) {
+        let model_ident = ident(&model.name);
+        let key_type = crate::shared::composite_key::primary_key_type(model, &quote! { self });
+        let names: Vec<_> = fields.iter().map(|f| ident(&f.name)).collect();
+        let key_def = crate::shared::composite_key::generate_composite_key_type(model);
+        return quote! {
+            #key_def
+            impl ::cratestack::ModelPrimaryKey<#key_type> for #model_ident {
+                fn primary_key(&self) -> #key_type {
+                    #key_type::new(#(self.#names.clone()),*)
+                }
+            }
+        };
+    }
     let primary_key = match model.fields.iter().find(|field| is_primary_key(field)) {
         Some(pk) => pk,
         // Validated schemas always have a primary key; this guard exists

@@ -67,7 +67,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindUnique<'a, M, PK> {
     ) -> Result<Option<cratestack_sql::Projection<M>>, CratestackError>
     where
         M: crate::FromPartialPgRow,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         // Inside an `@isolation` procedure: run on its transaction
         // (docs/design/procedure-isolation.md §4).
@@ -106,7 +106,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindUnique<'a, M, PK> {
     ) -> Result<Option<cratestack_sql::Projection<M>>, CratestackError>
     where
         M: crate::FromPartialPgRow,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         self.lock.validate()?;
         let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT ");

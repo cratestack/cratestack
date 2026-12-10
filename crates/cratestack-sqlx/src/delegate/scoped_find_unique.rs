@@ -63,7 +63,7 @@ impl<'a, M: 'static, PK: 'static> ScopedFindUnique<'a, M, PK> {
     pub async fn run(self) -> Result<Option<M>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         self.request.run(&self.ctx).await
     }
@@ -74,7 +74,7 @@ impl<'a, M: 'static, PK: 'static> ScopedFindUnique<'a, M, PK> {
     ) -> Result<Option<M>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         self.request.run_in_tx(tx, &self.ctx).await
     }
@@ -137,7 +137,7 @@ impl<'a, M: 'static, PK: 'static> ScopedProjectedFindUnique<'a, M, PK> {
     pub async fn run(self) -> Result<Option<cratestack_sql::Projection<M>>, CratestackError>
     where
         M: crate::FromPartialPgRow,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         self.request.run(&self.ctx).await
     }
@@ -148,7 +148,7 @@ impl<'a, M: 'static, PK: 'static> ScopedProjectedFindUnique<'a, M, PK> {
     ) -> Result<Option<cratestack_sql::Projection<M>>, CratestackError>
     where
         M: crate::FromPartialPgRow,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         self.request.run_in_tx(tx, &self.ctx).await
     }

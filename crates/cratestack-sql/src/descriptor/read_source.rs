@@ -64,6 +64,21 @@ pub trait ReadSource<M, PK>: Send + Sync {
     /// builder never reads this slot.
     fn primary_key(&self) -> &'static str;
 
+    /// `@@id([a, b, ...])` columns in order; empty for a single `@id` and
+    /// for views. When non-empty, [`Self::primary_key`] is only the first
+    /// of them: use [`Self::key_columns`].
+    fn composite_key_columns(&self) -> &'static [&'static str] {
+        &[]
+    }
+
+    /// Every primary-key column.
+    fn key_columns(&self) -> Vec<&'static str> {
+        match self.composite_key_columns() {
+            [] => vec![self.primary_key()],
+            columns => columns.to_vec(),
+        }
+    }
+
     /// Names accepted in `where = { <name>: <op> }` filter payloads
     /// — the same allow-list the model uses for read-policy scoping.
     fn allowed_fields(&self) -> &'static [&'static str];

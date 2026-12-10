@@ -66,7 +66,7 @@ where
              RETURNING {projection}",
             on_conflict = self
                 .conflict_target
-                .render_on_conflict(self.descriptor.primary_key),
+                .render_on_conflict(&self.descriptor.key_columns().join(", ")),
             table = self.descriptor.table_name,
             projection = self.descriptor.select_projection(),
         )
