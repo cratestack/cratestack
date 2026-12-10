@@ -8,6 +8,7 @@ mod encode_unary;
 mod http_transport;
 mod internal;
 mod media_type;
+mod resume_cursors;
 mod stream_sequence;
 pub(crate) use stream_sequence::encode_error_sentinel;
 mod validate;
@@ -54,6 +55,7 @@ pub use encode_unary::{
     encode_transport_result_with_status_for,
 };
 pub use http_transport::HttpTransport;
+pub use resume_cursors::resume_cursors_for;
 pub use validate::{
     decode_transport_request_for, validate_transport_request_headers,
     validate_transport_request_headers_for, validate_transport_response_headers,

@@ -102,6 +102,7 @@ impl PendingResponse {
         self,
         status: u16,
         headers: &HeaderMap,
+        from: Option<&cratestack_cose::ResumeCheckpoint>,
     ) -> Result<cratestack_cose::ChainVerifier, ClientError> {
         // The chain covers cbor-seq items, a type no call can advertise (a
         // stream is not a sealable payload type), so the answer must name it
@@ -118,9 +119,12 @@ impl PendingResponse {
             request: self.request,
             status,
         });
-        self.envelope
-            .cose()
-            .chain_verifier(answer)
+        // `from`: the request resumed a stream, so the chain continues there.
+        let verifier = match from {
+            Some(from) => self.envelope.cose().resumed_chain_verifier(answer, from),
+            None => self.envelope.cose().chain_verifier(answer),
+        };
+        verifier
             .map_err(open_error)?
             .ok_or_else(|| EnvelopeError::StreamsUnsupported.into())
     }

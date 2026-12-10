@@ -84,6 +84,7 @@ mod cbor;
 mod chain;
 mod chain_types;
 mod chain_verify;
+mod chain_verify_resume;
 pub mod claims;
 mod envelope;
 mod error;
@@ -107,7 +108,9 @@ pub use alg::{CoseAlg, CoseMode};
 pub use call::{CallBinding, contract_header_value};
 #[cfg(not(target_arch = "wasm32"))]
 pub use chain::ChainSealer;
-pub use chain_verify::{ChainEnd, ChainError, ChainFrame, ChainVerifier, Checkpoint};
+pub use chain_verify::{
+    ChainEnd, ChainError, ChainFrame, ChainVerifier, Checkpoint, ResumeCheckpoint,
+};
 pub use claims::{
     ClaimsError, CwtClaims, MAX_AUD_LEN, MAX_CTI_LEN, MAX_TYP_LEN, OpenedClaims, open_claims,
     sign_claims,

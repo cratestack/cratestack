@@ -34,7 +34,9 @@ use quote::quote;
 pub(crate) use compose_tail::{compose_tail_tokens, isolated_compose_tokens};
 
 use crate::computed::procedure_output_composition;
-use crate::shared::{is_stream_procedure, procedure_isolation};
+use crate::shared::{
+    ident, is_resumable_stream_procedure, is_stream_procedure, procedure_isolation, to_snake_case,
+};
 
 pub(super) fn procedure_dispatch_tail_tokens(
     procedure: &Procedure,
@@ -53,6 +55,20 @@ pub(super) fn procedure_dispatch_tail_tokens(
         // composable output. Nothing to fork on here.
         let tracing_tail =
             result_tracing_tokens(procedure_name, "cratestack procedure stream dispatched");
+        // cratestack#1019: how the layer reads a cursor off an item it seals.
+        let resume_cursors = if is_resumable_stream_procedure(procedure) {
+            let module = ident(&to_snake_case(&procedure.name));
+            let cursor = ident(&format!("{module}_cursor"));
+            quote! {
+                response.extensions_mut().insert(
+                    ::cratestack::resume_cursors_for::<super::procedures::#module::Item>(
+                        <R as super::procedures::ProcedureRegistry>::#cursor,
+                    ),
+                );
+            }
+        } else {
+            quote! {}
+        };
         quote! {
             #tracing_tail
             let mut response = ::cratestack::encode_transport_stream_result_with_status_for(
@@ -62,6 +78,7 @@ pub(super) fn procedure_dispatch_tail_tokens(
                 #success_status,
                 result,
             ).await;
+            #resume_cursors
             #deprecation_header
             response
         }

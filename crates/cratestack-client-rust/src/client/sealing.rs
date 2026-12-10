@@ -37,6 +37,10 @@ pub(crate) struct Sealing {
     /// How a signed stream's items are released (`sealed_chain.rs`).
     #[cfg(feature = "cose")]
     pub(crate) consumption: crate::streaming_chain::StreamConsumption,
+    /// Where signed streams record their checkpoints, and the one the next
+    /// stream resumes from (`streaming_chain_resume.rs`).
+    #[cfg(feature = "cose")]
+    pub(crate) resume: crate::streaming_chain_resume::ResumeSetting,
 }
 
 impl<C> CratestackClient<C>

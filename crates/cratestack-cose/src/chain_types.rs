@@ -61,3 +61,16 @@ pub enum ChainFrame {
     /// A checkpoint that verified.
     Checkpoint(Checkpoint),
 }
+
+/// A verified, non-terminal checkpoint that carries a `resume` token: what a
+/// client keeps to continue a dropped `@stream(resumable)` (cratestack#1019).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ResumeCheckpoint {
+    /// The checkpoint as received (`#6.48901(COSE_Sign1)`), which is what
+    /// `Cratestack-Resume` carries (base64url, no padding).
+    pub frame: Bytes,
+    /// Items the checkpoint covers.
+    pub seq: u64,
+    /// `h_seq`, the running hash the resumed chain continues from.
+    pub hash: [u8; 32],
+}
