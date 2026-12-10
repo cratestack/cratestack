@@ -174,30 +174,6 @@ impl<'a, M: 'static, PK: 'static> FindMany<'a, M, PK> {
             .map_err(crate::error::cratestack_error_from_sqlx)
     }
 
-    pub(super) fn effective_order_by(&self) -> Vec<OrderClause> {
-        let mut order_by = self.order_by.clone();
-        let Some(direction) = order_by
-            .iter()
-            .find(|clause| clause.is_relation_scalar())
-            .map(OrderClause::direction)
-        else {
-            return order_by;
-        };
-
-        if order_by
-            .iter()
-            .any(|clause| clause.targets_column(self.descriptor.primary_key()))
-        {
-            return order_by;
-        }
-
-        order_by.push(OrderClause::column(
-            self.descriptor.primary_key(),
-            direction,
-        ));
-        order_by
-    }
-
     /// Side-load a to-one relation alongside the matched rows. Two
     /// queries, not a SQL JOIN, so the related-side read policy +
     /// soft-delete inherit from `find_many` for free.

@@ -126,8 +126,6 @@
 //!   Binding version 1 messages are refused.
 //! - One envelope per layer: Sign1 devices and Mac0 services at once need the
 //!   composite of cratestack#1078 ([`SealContext`], [`Sealed`] make it possible).
-//! - The response payload is copied once into the sealed message (D1; the
-//!   zero-copy API is cratestack#1076).
 
 mod batch;
 mod bound;
