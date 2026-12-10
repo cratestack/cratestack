@@ -42,6 +42,7 @@ impl From<FlutterRuntimeConfig> for RuntimeConfigWire {
                 envelope: match value.transport.envelope {
                     FlutterRuntimeEnvelope::None => RuntimeEnvelopeConfig::None,
                     FlutterRuntimeEnvelope::CoseSign1 => RuntimeEnvelopeConfig::CoseSign1,
+                    FlutterRuntimeEnvelope::CoseMac0 => RuntimeEnvelopeConfig::CoseMac0,
                 },
             },
         }

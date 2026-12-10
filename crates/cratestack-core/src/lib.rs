@@ -123,7 +123,10 @@ pub use decimal::Decimal;
 pub use decimal::DecimalValue;
 #[cfg(feature = "decimal-rust-decimal")]
 pub use decimal::RustDecimal;
-pub use envelope::{InMemoryNonceStore, KeyProvider, NonceStore, StaticKeyProvider};
+pub use envelope::{
+    DEFAULT_WINDOW, InMemoryNonceStore, InMemoryReplayWindowStore, KeyProvider, MAX_WINDOW,
+    NonceStore, ReplayVerdict, ReplayWindowStore, StaticKeyProvider, WindowState, validate_window,
+};
 pub use error::{
     AbortOwnership, AuthRefusal, AuthRefusalKind, CratestackError, CratestackErrorResponse,
     DOMAIN_ERROR_HEADER, DOMAIN_ERROR_MEMBER, DbErrorInfo, DomainError, DomainErrorInvalid,
@@ -176,6 +179,7 @@ pub use store::{
     InMemoryStateStore, JsonFileStateStore, MAX_TTL_SECS, PersistedClientState, RateLimitConfig,
     RateLimitDecision, RateLimitStore, RequestJournalEntry, bucket_ttl_secs, scope_ttl_secs,
 };
+pub use store::{Enqueued, OfflineQueueStore, QueueItem, QueueStatus, QueuedRequest};
 pub use subscription::{SubscriptionDispatcher, SubscriptionOpen, SubscriptionStream};
 pub use subscription_revocation::{
     DEFAULT_MAX_TOMBSTONES, REVOCATION_CHANNEL, ResyncPolicy, RevocationKey, RevocationKeysFn,

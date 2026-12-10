@@ -92,6 +92,7 @@ mod keys;
 pub mod keyset;
 mod maybe_send;
 mod open;
+mod open_replay;
 mod opened;
 mod replay;
 mod seal;

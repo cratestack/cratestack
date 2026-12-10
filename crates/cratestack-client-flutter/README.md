@@ -41,7 +41,7 @@ let response = runtime.execute(FlutterRequest {
 })?;
 ```
 
-Codec options are `Cbor` and `Json`. Envelope options are `None` and `CoseSign1` (envelope wiring lives in `cratestack-client-rust`).
+Codec options are `Cbor` and `Json`. Envelope options are `None`, `CoseSign1` and `CoseMac0`. A config can only *name* a signed envelope, because its keys cannot travel in it: `FlutterRuntime::new` refuses one with a `BadInput` that points at `FlutterRuntime::with_envelope` (feature `cose`), which takes the config, a `FlutterClientEnvelope` and the generated schema's `OP_CONTRACTS`.
 
 ## Streaming (`application/cbor-seq`)
 
@@ -223,6 +223,8 @@ message. `tests/cose_vectors.rs` drives the shared vectors through these types, 
 (`from_signer`, not bridged). The glue is generated from `crate::cbor,crate::cose`.
 
 The keystore callback signer (cratestack#1151) is `FlutterClientEnvelope::esp256_external(public_key, sign, ..)`: `public_key` is a SEC1 point (uncompressed or compressed) or a P-256 SPKI (server keys stay SEC1 only), and `sign` is a Dart function returning a `FlutterSignOutcome` (a plain struct with a `Signed | Cancelled | TimedOut | Failed` kind), because a `DartFnFuture` that completes with an error panics in the generated glue. `ExternalSigner` (in `cratestack-cose`) still does the DER/raw conversion, low-`s` and verify-before-send; this crate adds a per-call slot (`cose/outcome.rs`) that carries the outcome kind out of the seal, since `cratestack-cose` wraps signer errors opaquely, so Dart sees `SignerCancelled`/`SignerTimedOut`/`SignerFailed` and not a bare misuse. `esp256_with` is the same thing over any Rust closure and is what `tests/cose_external_signer.rs` drives.
+
+`FlutterRuntime::with_envelope(config, &envelope, OP_CONTRACTS)` (cratestack#1011) is the Rust-side route to the signed transport: the runtime seals every request and opens every response through `cratestack-client-rust`'s `RuntimeHandle::with_envelope`. The config must name the envelope's mode, the codec must be CBOR, raw requests must be RPC ones (`/rpc/{op_id}`), and streams are refused with `envelope_streams_unsupported` until chain verification of streamed responses (cratestack#1009) lands. `tests/cose_runtime.rs` covers the refusals and, against the `cose_roundtrip_server` example of `cratestack-api` (`CRATESTACK_COSE_SERVER`, as for the Dart live test), a signed round trip in both modes. A generated Dart client has no signed mode of its own: it never seals, and a transport that does is the only layer that can (ADR 0006 §11).
 
 ## See Also
 

@@ -150,6 +150,10 @@ final envelope = await ClientEnvelope.create(
 - The callback runs once per seal, on the isolate that called `sealRequest`.
   Seals may overlap; each keeps its own outcome.
 
+### Through the Rust runtime: `FlutterRuntime::with_envelope` (cratestack#1011)
+
+An app that sends its calls through `cratestack-client-flutter`'s `FlutterRuntime` (a native shim crate, not the Dart `cose.dart` API above) seals through the same `cratestack-cose`. `FlutterRuntimeEnvelope` names the mode (`CoseSign1`, `CoseMac0`), but a config cannot carry a key, so `FlutterRuntime::new` refuses one with a `BadInput` that points at `FlutterRuntime::with_envelope(config, &FlutterClientEnvelope, OP_CONTRACTS)` (feature `cose`). Raw requests must be RPC ones; a stream is refused as `envelope_streams_unsupported` until chain verification (cratestack#1009). A generated Dart client has no signed mode of its own: it never seals, and a transport that does is the only layer that can (ADR 0006 §11).
+
 ## Related
 
 - [How signed transport works on the server](signed-transport.md)

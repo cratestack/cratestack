@@ -1407,9 +1407,6 @@ String cratestackDecodeUuid(Object? value, String site) {
   throw FormatException('$site: expected a Uuid as a string or 16 bytes, got $found');
 }
 
-bool _isCborSeqContentType(String? contentType) =>
-    _cratestackMimeOf(contentType) == 'application/cbor-seq';
-
 /// The RPC adapter, written once over a [CratestackHttpTransport].
 ///
 /// It owns the headers, the CBOR/JSON choice and the dispatch on the answer's
@@ -1862,3 +1859,7 @@ class CratestackCborSeqScanner implements CborSeqDecoderHandle {
     return null;
   }
 }
+
+/// Whether [contentType] is `application/cbor-seq`, parameters ignored.
+bool _isCborSeqContentType(String? contentType) =>
+    _cratestackMimeOf(contentType) == 'application/cbor-seq';

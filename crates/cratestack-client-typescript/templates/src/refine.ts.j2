@@ -6,6 +6,11 @@
 // the resource, the `@id` field's name, whether the model is `@@paged`,
 // and which field carries `@version` (if any). `cratestackRefineProcedures`
 // is the matching `procedures` map for refine's `custom`.
+{% if is_rest_transport %}
+// A list-returning procedure also has a `<name>Stream` method on the client's
+// `procedures` (cratestack#997), an `AsyncIterable` read from `application/cbor-seq`.
+// refine's data provider has no streaming call, so the manifest does not list it; call it on the client.
+{% endif %}
 import type { {{ refine_resource_map_type }} } from "@cratestack/refine";
 
 import type { {{ client_class_name }} } from "./client.js";

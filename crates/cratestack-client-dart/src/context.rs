@@ -285,6 +285,9 @@ pub(crate) fn build_template_context(
             .map(|procedure| build_procedure(procedure, &occupied_type_names, &enum_names))
             .collect(),
         has_subscriptions: crate::subscription_specs::has_subscriptions(schema),
+        has_streamed_procedures: schema.procedures.iter().any(|procedure| {
+            crate::streamed_procedure::streamed_item(procedure, &enum_names).is_some()
+        }),
         sample_model,
         preset: PresetView::new(schema, config),
         is_rpc: schema.transport == TransportStyle::Rpc,

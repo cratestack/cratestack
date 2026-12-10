@@ -1,0 +1,89 @@
+// The incremental reader behind `CratestackRuntime.stream()` (cratestack#997):
+// a list-returning procedure the server answers as `application/cbor-seq`
+// (RFC 8742), one CBOR item per element, read as the bytes arrive. Item
+// boundaries come from `./cbor-seq`'s scanner, the one an RPC package's
+// `@stream` reader uses; a failed stream ends in `Tag(48900, error body)`,
+// which surfaces here as an `"error"` frame (the runtime throws it as a
+// `CratestackRestStreamError`).
+//
+// Imports nothing from `./runtime`, which imports this.
+
+import { CborSeqBoundaryScanner, classifyCborSeqItem, type CborSeqFrame } from "./cbor-seq.js";
+
+/** The media type the server answers a streamed list with. */
+export const CBOR_SEQ_CONTENT_TYPE = "application/cbor-seq";
+
+/** The response could not be read as a stream: the connection failed or
+ *  dropped, the bytes are not a CBOR sequence, or the body ended inside an
+ *  item. Distinct from `CratestackHttpError`, which is the server's own
+ *  refusal. */
+export class CratestackRestTransportError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "CratestackRestTransportError";
+  }
+}
+
+/** Reads `body` to its end, yielding one frame per complete item as soon as
+ *  it has arrived. Stops after an `"error"` frame (the sentinel is always the
+ *  last item). Cancels the body when the consumer stops early. A caller's own
+ *  abort passes through unchanged; every other failure is a
+ *  {@link CratestackRestTransportError}. */
+export async function* readCborSeqFrames<T>(
+  body: ReadableStream<Uint8Array>,
+  decoder: { decode(bytes: Uint8Array): unknown },
+): AsyncGenerator<CborSeqFrame<T>> {
+  const scanner = new CborSeqBoundaryScanner();
+  const reader = body.getReader();
+  try {
+    for (;;) {
+      let chunk: ReadableStreamReadResult<Uint8Array>;
+      try {
+        chunk = await reader.read();
+      } catch (error) {
+        if ((error as Error | undefined)?.name === "AbortError") {
+          throw error;
+        }
+        throw new CratestackRestTransportError(
+          `network error while reading ${CBOR_SEQ_CONTENT_TYPE} stream: ${(error as Error).message}`,
+          { cause: error },
+        );
+      }
+      if (chunk.done) {
+        break;
+      }
+      let items: Uint8Array[];
+      try {
+        items = scanner.feedChunk(chunk.value);
+      } catch (error) {
+        throw new CratestackRestTransportError(
+          `malformed ${CBOR_SEQ_CONTENT_TYPE} response: ${(error as Error).message}`,
+          { cause: error },
+        );
+      }
+      for (const itemBytes of items) {
+        let frame: CborSeqFrame<T>;
+        try {
+          frame = classifyCborSeqItem<T>(itemBytes, decoder);
+        } catch (error) {
+          throw new CratestackRestTransportError(
+            `malformed ${CBOR_SEQ_CONTENT_TYPE} item: ${(error as Error).message}`,
+            { cause: error },
+          );
+        }
+        yield frame;
+        if (frame.kind === "error") {
+          return;
+        }
+      }
+    }
+    if (scanner.pendingLength > 0) {
+      throw new CratestackRestTransportError(
+        `${CBOR_SEQ_CONTENT_TYPE} response ended with ${scanner.pendingLength} bytes buffered ` +
+          "(truncated final item: the connection likely dropped mid-stream)",
+      );
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+}

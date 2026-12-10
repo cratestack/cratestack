@@ -237,8 +237,8 @@ pub use cratestack_sqlx::{
     ScopedModelDelegate, ScopedProjectedFindMany, ScopedProjectedFindUnique, ScopedShapedFindMany,
     ScopedUpdateMany, ScopedUpdateManySet, ScopedUpdateRecord, ScopedUpdateRecordSet,
     ScopedUpsertRecord, ScopedUpsertRecordDoNothing, ShapedFindMany, SqlxIdempotencyStore,
-    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
-    UpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique, WideInt, agg,
+    SqlxReplayWindowStore, UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome,
+    UpsertRecord, UpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique, WideInt, agg,
     create_record_with_executor, update_record_with_executor,
 };
 #[cfg(feature = "postgres")]

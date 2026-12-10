@@ -19,6 +19,7 @@ mod patch_touch;
 mod preset_view;
 mod release_line;
 mod riverpod;
+mod streamed_procedure;
 mod subscription_specs;
 mod templates;
 mod templates_fespalier;

@@ -12,8 +12,6 @@
 // what would otherwise be the next unwrapped output — see
 // `docs/design/rpc-transport.md` §3.3.
 
-import type { CratestackRpcCodec, RpcErrorBody } from "./runtime.js";
-import type { RpcStreamFrame } from "./links.js";
 import { MalformedCborSeqError, NeedMoreBytesError, readArgument, skipItem } from "./cbor-item.js";
 
 export { MalformedCborSeqError } from "./cbor-item.js";
@@ -112,6 +110,22 @@ export function classifyCborSeqFrame(itemBytes: Uint8Array): "output" | "error" 
   return tag.tagNumber === RPC_STREAM_CHECKPOINT_TAG ? "checkpoint" : "output";
 }
 
+/** The mid-stream error body (`Tag(RPC_STREAM_ERROR_TAG, ...)`'s content).
+ *  Structurally `RpcErrorBody`; declared here so this file imports nothing
+ *  from the runtime and serves a REST package (`./stream`) as it does an RPC
+ *  one (`./stream-terminal`). */
+export interface CborSeqErrorBody {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+/** One classified item: an output value, or the mid-stream error sentinel.
+ *  Structurally `RpcStreamFrame`. */
+export type CborSeqFrame<O> =
+  | { readonly kind: "output"; readonly output: O }
+  | { readonly kind: "error"; readonly error: CborSeqErrorBody };
+
 /** Classify one already-boundary-scanned, complete cbor-seq item: an
  *  ordinary output value, or — if its leading bytes are
  *  `Tag(RPC_STREAM_ERROR_TAG, ...)` — the mid-stream error sentinel.
@@ -120,15 +134,15 @@ export function classifyCborSeqFrame(itemBytes: Uint8Array): "output" | "error" 
  *  mirroring the Rust side's equivalent classification. */
 export function classifyCborSeqItem<O>(
   itemBytes: Uint8Array,
-  codec: CratestackRpcCodec,
+  codec: { decode(bytes: Uint8Array): unknown },
   fromCompact?: (compactItem: Uint8Array) => Uint8Array,
-): RpcStreamFrame<O> {
+): CborSeqFrame<O> {
   const tag = readLeadingTag(itemBytes);
   if (tag !== null && tag.tagNumber === RPC_STREAM_CHECKPOINT_TAG) {
     throw new CborSeqCheckpointError();
   }
   if (tag !== null && tag.tagNumber === RPC_STREAM_ERROR_TAG) {
-    const error = codec.decode(itemBytes.slice(tag.headerLength)) as RpcErrorBody;
+    const error = codec.decode(itemBytes.slice(tag.headerLength)) as CborSeqErrorBody;
     return { kind: "error", error };
   }
   // The in-band error item is never compact; only an output item is.
@@ -136,6 +150,16 @@ export function classifyCborSeqItem<O>(
     kind: "output",
     output: codec.decode(fromCompact ? fromCompact(itemBytes) : itemBytes) as O,
   };
+}
+
+/** The first complete item of `bytes`, or `undefined` when there is none.
+ *  Reads a refusal a server sent as a one-item sequence. */
+export function firstCborSeqItem(bytes: Uint8Array): Uint8Array | undefined {
+  try {
+    return new CborSeqBoundaryScanner().feedChunk(bytes)[0];
+  } catch {
+    return undefined;
+  }
 }
 
 function concatBytes(a: Uint8Array, b: Uint8Array): Uint8Array {

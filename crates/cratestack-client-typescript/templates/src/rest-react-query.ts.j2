@@ -1,3 +1,6 @@
+// A list-returning procedure also has a `<name>Stream` method on the client's
+// `procedures` (cratestack#997), an `AsyncIterable` read from `application/cbor-seq`.
+// TanStack Query caches one value per key, so no hook wraps it; call it on the client.
 import {
   useMutation,
   useQuery,

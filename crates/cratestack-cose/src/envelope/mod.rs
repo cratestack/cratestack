@@ -1,14 +1,16 @@
 //! [`CoseEnvelope`]: the COSE implementation of `CratestackEnvelope`.
 
 mod builder;
+mod counter;
 mod open_api;
 mod trait_impl;
+mod windowed;
 
 use std::fmt;
 use std::sync::Arc;
 
 use bytes::Bytes;
-use cratestack_core::{Binding, CratestackCodec, CratestackError, NonceStore};
+use cratestack_core::{Binding, CratestackCodec, CratestackError, NonceStore, ReplayWindowStore};
 use serde::Serialize;
 
 use crate::alg::CoseMode;
@@ -66,6 +68,8 @@ pub(crate) struct Inner {
     pub(crate) signer: Arc<dyn CoseSigner>,
     pub(crate) resolver: Arc<dyn CoseVerifierResolver>,
     pub(crate) nonce_store: Option<Arc<dyn NonceStore>>,
+    /// `window` mode (§5): replaces the skew check and nonce store.
+    pub(crate) window_store: Option<Arc<dyn ReplayWindowStore>>,
     pub(crate) skew_secs: u64,
     pub(crate) clock: Clock,
     pub(crate) cti: CtiSource,
@@ -80,6 +84,7 @@ impl Inner {
             .field("kid", &self.signer.kid())
             .field("skew_secs", &self.skew_secs)
             .field("nonce_store", &self.nonce_store.is_some())
+            .field("window_store", &self.window_store.is_some())
             .finish_non_exhaustive()
     }
 }
@@ -170,8 +175,7 @@ impl CoseEnvelope {
         .await
     }
 
-    /// [`seal_response`](Self::seal_response) for a value, encoded in
-    /// place as [`seal_request_value`](Self::seal_request_value) does.
+    /// [`seal_response`](Self::seal_response) for a value, encoded in place.
     pub async fn seal_response_value<C, T>(
         &self,
         codec: &C,

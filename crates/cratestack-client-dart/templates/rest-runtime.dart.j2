@@ -1,4 +1,4 @@
-{% if has_subscriptions %}
+{% if has_subscriptions or has_streamed_procedures %}
 import 'dart:async';
 {% endif %}
 import 'dart:convert';
@@ -196,6 +196,12 @@ abstract interface class CratestackClientAdapter {
   });
 }
 
+{% if has_streamed_procedures %}
+{% include "rpc_runtime/cbor_seq.dart.j2" %}
+
+{% include "rpc_runtime/cbor_seq_scanner.dart.j2" %}
+
+{% endif %}
 {% include "rest_runtime/http_adapter.dart.j2" %}
 {% if has_subscriptions %}
 
