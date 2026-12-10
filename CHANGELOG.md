@@ -2,8 +2,6 @@
 
 ## Unreleased
 
-
-
 ### `HAVING` on grouped aggregates, and grouped aggregates on SQLite (#1446, second slice)
 
 **Additive; no breaking change.** Refs #1446.
@@ -12,8 +10,6 @@
 - **New API (SQLite, `cratestack-rusqlite`):** the same `aggregate().group_by(..).select(..).having(..)` with `agg::*`, `.filter(..)`, `.alias(..)`, `run::<T: FromRusqliteRow>()` and `run_in_tx(&conn)`. The embedded layer has no read policy, so only the soft-delete scope applies; there is no `as_text()` / `WideInt` (SQLite sums are `i64` or `f64`).
 - **Still open on #1446:** grouping by expressions, REST/RPC exposure with every generated client, and schema-declared row types.
 - **Server-side Rust API only.** Tests: `crates/cratestack-pg/tests/grouped_aggregates.rs`, `crates/cratestack-rusqlite/tests/grouped_aggregates.rs`.
-
-## 0.24.0 (2026-12-10)
 
 ### `latest_per`, `distinct_on`, `where_latest` and `after_tuple`: relation-traversing read shapes on the caller's transaction (#1447)
 
