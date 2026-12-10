@@ -61,7 +61,7 @@ decimal-bigdecimal = [
 # `facade-disjointness` job asserts both). L4 -> L2 is a legal edge
 # (ADR 0014); `cratestack-cose` without its `auth` feature depends on
 # `cratestack-core` alone.
-envelope = []
+envelope = ["dep:base64"]
 cose = ["envelope", "dep:cratestack-cose"]
 
 # docs.rs builds default features only, which would leave
@@ -73,6 +73,8 @@ features = ["cose"]
 [dependencies]
 async-trait.workspace = true
 axum.workspace = true
+# `envelope` only: `Cratestack-Resume` is base64url (cratestack#1019).
+base64 = { workspace = true, optional = true }
 bytes.workspace = true
 cratestack-core.workspace = true
 # `cose` only; see the feature above.

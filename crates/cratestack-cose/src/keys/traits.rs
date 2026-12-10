@@ -67,6 +67,17 @@ pub trait CoseSigner: MaybeSendSync + 'static {
         let _ = to_be_signed;
         None
     }
+
+    /// The key that verifies this signer's signatures, when the signer
+    /// knows it. A server uses it to check a checkpoint it issued earlier
+    /// (`Cratestack-Resume`, ADR 0006 §6): **never** the request resolver,
+    /// which holds the clients' keys and would let a client vouch for its
+    /// own forgery. The default is `None`, and then a server with this
+    /// signer cannot resume streams. The envelope accepts the key only if
+    /// its `kid` and algorithm are this signer's.
+    fn own_verify_key(&self) -> Option<CoseVerifyKey> {
+        None
+    }
 }
 
 /// Finds the keys that may have produced a message.

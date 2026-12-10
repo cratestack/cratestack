@@ -19,7 +19,7 @@ pub(super) fn tools_are_not_streams(schema: &Schema, errors: &mut Vec<SchemaErro
         if procedure
             .attributes
             .iter()
-            .any(|attribute| attribute.raw == "@stream")
+            .any(cratestack_core::schema::is_stream_attribute)
         {
             errors.push(span_error(
                 format!(

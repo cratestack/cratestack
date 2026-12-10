@@ -4,6 +4,7 @@
 use std::time::Duration;
 
 use cratestack_core::StreamCadence;
+use cratestack_core::schema::ResumableStreams;
 
 use super::builder::EnvelopeLayerBuilder;
 
@@ -37,6 +38,18 @@ impl EnvelopeLayerBuilder {
     /// override is not built yet.
     pub fn stream_checkpoint(mut self, cadence: StreamCadence) -> Self {
         self.stream_cadence = cadence;
+        self
+    }
+
+    /// The `@stream(resumable)` ops: the generated
+    /// `cratestack_schema::RESUMABLE_STREAMS`, which the generated
+    /// `envelope_layer` passes for you (cratestack#1019).
+    ///
+    /// Only these accept `Cratestack-Resume` (ADR 0006 §6); on any other op
+    /// the header is a sealed `400`. The default is empty, so none does (fail
+    /// closed). Lookup rule: `cratestack_core::is_resumable_stream`.
+    pub fn resumable_streams(mut self, table: ResumableStreams) -> Self {
+        self.resumable = table;
         self
     }
 }

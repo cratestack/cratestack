@@ -16,6 +16,7 @@ mod path_params;
 mod payload_type;
 mod request_nonce;
 mod response_binding;
+mod resume;
 mod stream;
 
 #[cfg(test)]
@@ -56,6 +57,7 @@ pub use request_nonce::{
     request_digest_unsigned,
 };
 pub use response_binding::{RequestDigest, RequestKind, ResponseBinding};
+pub use resume::{ResumeCursors, ResumeFrom, ResumePoint};
 pub use stream::{
     COSE_SEQ_MEDIA_TYPE, OpenedFrame, SealedItem, StreamCadence, StreamEnd, StreamOpener,
     StreamSealer,

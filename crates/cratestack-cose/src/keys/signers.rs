@@ -70,6 +70,10 @@ impl CoseSigner for Ed25519Signer {
         &self.kid
     }
 
+    fn own_verify_key(&self) -> Option<CoseVerifyKey> {
+        Some(self.verify_key())
+    }
+
     async fn sign(&self, to_be_signed: &[u8]) -> Result<Vec<u8>, CratestackError> {
         Ok(self.key.sign(to_be_signed).to_bytes().to_vec())
     }
@@ -145,6 +149,10 @@ impl CoseSigner for P256Signer {
 
     fn kid(&self) -> &[u8] {
         &self.kid
+    }
+
+    fn own_verify_key(&self) -> Option<CoseVerifyKey> {
+        Some(self.verify_key())
     }
 
     async fn sign(&self, to_be_signed: &[u8]) -> Result<Vec<u8>, CratestackError> {

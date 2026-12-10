@@ -16,10 +16,7 @@ use quote::quote;
 /// (see `cratestack_parser::validate::stream_attribute`), so callers here
 /// may assume list arity whenever this returns `true`.
 pub(crate) fn is_stream_procedure(procedure: &Procedure) -> bool {
-    procedure
-        .attributes
-        .iter()
-        .any(|attribute| attribute.raw == "@stream")
+    procedure.is_stream()
 }
 
 /// The level a procedure's `@isolation("...")` attribute declares, if any.

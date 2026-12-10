@@ -30,6 +30,7 @@ mod frames_table;
 mod lock_arg;
 mod mcp_gate;
 mod parse;
+mod resumable_table;
 mod schema_args;
 mod schema_files;
 mod schema_sha;

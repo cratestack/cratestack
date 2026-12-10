@@ -27,6 +27,8 @@ pub(super) struct Sealer {
     /// The request asked for a chain-signed stream (`Accept` names
     /// `application/vnd.cratestack.cose-seq+cbor-seq`, cratestack#1008).
     pub(super) chain: bool,
+    /// A resumable stream in chain mode (`resume.rs`, cratestack#1019).
+    pub(super) resume: Option<super::chain::Resume>,
     /// The headers the router saw (the negotiated `Accept` when strict), for
     /// encoding an error the layer seals itself.
     pub(super) headers: HeaderMap,

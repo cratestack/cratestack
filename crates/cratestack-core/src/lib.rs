@@ -83,9 +83,9 @@ pub use codec::{
     NONCE_HEADER_VALUE_LEN, NoEnvelope, OpenedFrame, PAYLOAD_ACCEPT_HEADER, PAYLOAD_TYPE_HEADER,
     PAYLOAD_TYPE_NOT_ACCEPTABLE_CODE, PAYLOAD_TYPE_NOT_ACCEPTABLE_REST_CODE,
     PAYLOAD_TYPE_UNSUPPORTED_CODE, PAYLOAD_TYPE_UNSUPPORTED_REST_CODE, PathParams,
-    REQUEST_NONCE_LEN, RequestDigest, RequestKind, RequestNonce, ResponseBinding, SealedItem,
-    StreamCadence, StreamEnd, StreamOpener, StreamSealer, UNAUTHENTICATED,
-    is_sealable_payload_type, parse_payload_accept, parse_payload_type,
+    REQUEST_NONCE_LEN, RequestDigest, RequestKind, RequestNonce, ResponseBinding, ResumeCursors,
+    ResumeFrom, ResumePoint, SealedItem, StreamCadence, StreamEnd, StreamOpener, StreamSealer,
+    UNAUTHENTICATED, is_sealable_payload_type, parse_payload_accept, parse_payload_type,
     payload_accept_header_value, request_digest, request_digest_unsigned,
 };
 pub use context::{
@@ -105,8 +105,8 @@ pub use client_contract::{
     AcceptedContracts, BATCH_CONTRACT_KEY, CLIENT_CONTRACT_DOMAIN, ClientOp, ContractLock,
     Generation, Incompatible, LOCK_FORMAT, LockError, OP_CONTRACT_DOMAIN, OpContracts, OpTarget,
     Pruned, Verdict, bound_contracts, classify, client_contract_digest, client_ops, digest_hex,
-    find_contract, op_contract_digest, op_contract_digests, op_contract_json, op_keys,
-    subscription_frames,
+    find_contract, is_resumable_stream, op_contract_digest, op_contract_digests, op_contract_json,
+    op_keys, resumable_streams, subscription_frames,
 };
 pub use credential::Credential;
 pub use cursor::{MAX_CURSOR_LEN, cursor_scalar, decode_cursor, encode_cursor};

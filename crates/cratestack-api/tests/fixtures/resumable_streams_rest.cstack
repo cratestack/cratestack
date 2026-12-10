@@ -1,0 +1,28 @@
+// `@stream(resumable)` on a rest schema (`tests/resumable_streams_table.rs`):
+// one resumable stream, one plain `@stream`, one buffered list and a unary procedure.
+
+datasource db {
+  provider = "none"
+}
+
+type FeedArgs {
+  after Int
+}
+
+type Row {
+  n Int
+}
+
+procedure feed(args: FeedArgs): Row[]
+  @allow(auth() != null)
+  @stream(resumable)
+
+procedure live(args: FeedArgs): Row[]
+  @allow(auth() != null)
+  @stream
+
+procedure buffered(args: FeedArgs): Row[]
+  @allow(auth() != null)
+
+procedure ping(args: FeedArgs): Row
+  @allow(auth() != null)

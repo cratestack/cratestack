@@ -95,6 +95,16 @@ mod required_rest_errors;
 #[cfg(feature = "cose")]
 mod required_rpc;
 #[cfg(feature = "cose")]
+mod resume;
+#[cfg(feature = "cose")]
+mod resume_refusals;
+#[cfg(feature = "cose")]
+mod resume_support;
+#[cfg(feature = "cose")]
+mod resume_verify;
+#[cfg(feature = "cose")]
+mod resume_world;
+#[cfg(feature = "cose")]
 mod rpc_head;
 #[cfg(feature = "cose")]
 mod rpc_modes;

@@ -6,7 +6,8 @@
 //! h₀ = SHA-256(external_aad)       ; the response binding: this request, this status
 //! hᵢ = SHA-256(hᵢ₋₁ ‖ itemᵢ_bytes) ; the item exactly as written
 //! checkpoint = #6.48901(#6.18([protected, {}, payload, signature]))
-//! payload    = bstr .cbor [seq, h_seq, ? end]
+//! payload    = bstr .cbor [seq, h_seq, ? resume / end]
+//! resume     = bstr                 ; resumable streams, see `resume`
 //! end        = true / RpcErrorBody  ; the terminal checkpoint only
 //! ```
 //!
@@ -47,6 +48,10 @@ use crate::error::misuse;
 use crate::header;
 use crate::seal_prepare::{Prepared, sign};
 
+mod claims;
+mod resume;
+use resume::ResumeState;
+
 /// `true`, the terminal checkpoint's `end` of a stream that finished.
 const TRUE: u8 = 0xf5;
 
@@ -84,6 +89,7 @@ impl CoseEnvelope {
             pending_items: 0,
             pending_bytes: 0,
             cadence,
+            resume: ResumeState::answering(bind),
         }))
     }
 }
@@ -99,18 +105,25 @@ pub struct ChainSealer {
     pending_items: u32,
     pending_bytes: usize,
     cadence: StreamCadence,
+    /// What a resumable stream's checkpoints carry (`resume`).
+    resume: ResumeState,
 }
 
 impl ChainSealer {
     /// `#6.48901(COSE_Sign1)` over `[seq, h_seq, ? end]`, `end` being its
-    /// own already-encoded CBOR.
+    /// own already-encoded CBOR. A non-terminal checkpoint of a resumable
+    /// stream carries `resume` in its place, once the producer gave a cursor.
     async fn checkpoint(&mut self, end: Option<&[u8]>) -> Result<Bytes, CratestackError> {
+        let resume = end.is_none().then(|| self.resume.element()).flatten();
         let mut payload = Vec::with_capacity(48 + end.map_or(0, <[u8]>::len));
-        write::head(&mut payload, MAJOR_ARRAY, 2 + u64::from(end.is_some()));
+        let third = end.is_some() || resume.is_some();
+        write::head(&mut payload, MAJOR_ARRAY, 2 + u64::from(third));
         write::head(&mut payload, MAJOR_UINT, self.seq);
         write::bstr(&mut payload, &self.hash);
         if let Some(end) = end {
             payload.extend_from_slice(end);
+        } else if let Some(resume) = &resume {
+            write::bstr(&mut payload, resume);
         }
         let signature = sign(&self.inner, &self.prepared, &payload).await?;
         let protected = &self.prepared.protected;
@@ -130,6 +143,10 @@ impl ChainSealer {
 
 #[async_trait]
 impl StreamSealer for ChainSealer {
+    fn note_resume(&mut self, opaque: Bytes) {
+        self.resume.note(opaque);
+    }
+
     async fn seal_item(&mut self, item: Bytes) -> Result<SealedItem, CratestackError> {
         let mut hasher = Sha256::new();
         hasher.update(self.hash);

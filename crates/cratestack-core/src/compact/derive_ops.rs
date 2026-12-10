@@ -74,7 +74,11 @@ fn procedure_roots(
         || procedure
             .get("attributes")
             .and_then(Value::as_array)
-            .is_some_and(|attrs| attrs.iter().any(|a| attribute_name(a) == "@stream"));
+            .is_some_and(|attrs| {
+                attrs
+                    .iter()
+                    .any(|a| attribute_name(a) == crate::schema::STREAM_ATTRIBUTE)
+            });
     let response = if streamed {
         closure.element(returns)
     } else {

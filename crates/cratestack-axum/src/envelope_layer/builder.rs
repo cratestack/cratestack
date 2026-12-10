@@ -5,6 +5,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use cratestack_core::schema::ResumableStreams;
 use cratestack_core::{
     AcceptedContracts, RouteTransportDescriptor, StreamCadence, SubscriptionFrames,
 };
@@ -31,6 +32,8 @@ pub struct EnvelopeLayerBuilder {
     pub(super) max_contract_trials: usize,
     /// `subscriptions(..)`; empty by default (cratestack#1378).
     pub(super) subscriptions: SubscriptionFrames,
+    /// `resumable_streams(..)`; empty by default (cratestack#1019).
+    pub(super) resumable: ResumableStreams,
     /// `max_signed_stream_life(..)`, one hour by default.
     pub(super) max_signed_stream_life: Duration,
     /// `stream_checkpoint(..)`: the chain-mode cadence.
