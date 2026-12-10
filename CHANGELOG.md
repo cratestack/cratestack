@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### `latest_per`, `distinct_on`, `where_latest` and `after_tuple`: relation-traversing read shapes on the caller's transaction (#1447)
+
+**Additive; no breaking change.** "The latest transition per subject" and a keyset page over a composite key had no typed read, so they went through raw SQL, which skips the model's `@@allow(read)`. Refs #1447.
+
+- **New API (Postgres):** `find_many().latest_per(parent_col, by_col)` returns the newest row per parent (`DISTINCT ON`, newest by `by_col`, ties broken by the primary key). `.distinct_on([cols])` plus `.order_by(..)` is the general form: the first row of each group by that order wins, and rows come back ordered by the `cols`. Both are also on `.bind(ctx).find_many()`.
+- **Policy first:** the read policy and the soft-delete scope sit in the `WHERE`, which Postgres evaluates before `DISTINCT ON`, so the winner is the newest row the caller may read (a hidden or tombstoned newer row never shadows it). A plain `.where_(..)` decides which rows compete; `.where_latest(..)` filters the winners ("latest transition is `pending`"), by wrapping the select in a subquery aliased as the table.
+- **Tuple keyset:** `.after_tuple([cols], [values], SortDirection)` adds one row-value bound `(a, b) > ($1, $2)` (`<` for `Desc`), which walks a composite index; without an `.order_by(..)` the rows are ordered by the columns. Cursor values cannot be `NULL` (`Validation`).
+- **Runs on a transaction:** `.run_in_tx(&mut tx)` shares the caller's snapshot; `.preview_scoped_sql()` shows the statement. A row lock on these reads is refused.
+- **Already available, not new:** the anti-join is `FilterExpr::relation_none(..)` (`NOT EXISTS`, with the related model's read scope), and `= ANY(array)` is `FieldRef::in_(..)`.
+- **Still open on #1447:** the parent-joined form (`deposit.find_many().latest_child(..)` returning parents), `COLLATE "C"` ordering, REST/RPC and generated-client exposure, and the embedded (SQLite) backend.
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes. Tests: `crates/cratestack-pg/tests/relation_reads.rs`.
+
 ### `tx.set_local(name, value)`: a transaction-local setting on the caller's transaction (#1451)
 
 **Additive; no breaking change.** A trigger or SQL function that reads `current_setting('app.x', true)` had no way to be fed from a transaction: `PgPoolConfig::session_setting` is per pool connection, and a pooled builder would run on some other connection. Refs #1451 (the schema-declared SQL function call is not in this change).

@@ -132,16 +132,16 @@ pub use delegate::{
     ScopedClaimSet, ScopedCreateRecord, ScopedCreateWithoutReturning, ScopedDeleteMany,
     ScopedDeleteRecord, ScopedFindMany, ScopedFindManyWith, ScopedFindUnique,
     ScopedGroupedAggregate, ScopedInsertIfAbsent, ScopedModelDelegate, ScopedProjectedFindMany,
-    ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet, ScopedUpdateRecord,
-    ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing, ViewDelegate,
-    ViewDelegateNoUnique,
+    ScopedProjectedFindUnique, ScopedShapedFindMany, ScopedUpdateMany, ScopedUpdateManySet,
+    ScopedUpdateRecord, ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing,
+    ViewDelegate, ViewDelegateNoUnique,
 };
 pub use descriptor::{SqlxRuntime, enqueue_event_outbox, ensure_event_outbox_table};
 pub use query::{
     Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
     BatchUpdate, BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord,
     CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
-    GroupedAggregate, InsertIfAbsent, Lock, ProjectedFindMany, ProjectedFindUnique, UpdateMany,
-    UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
+    GroupedAggregate, InsertIfAbsent, Lock, ProjectedFindMany, ProjectedFindUnique, ShapedFindMany,
+    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
     UpsertRecordDoNothing, WideInt, agg, create_record_with_executor, update_record_with_executor,
 };
