@@ -106,6 +106,7 @@ GLOBS = {
     ],
     "dart": [
         "dart-packages/**",
+        "conformance/**",
         "examples/**",
     ],
     "dart_pkgs": [
@@ -114,6 +115,7 @@ GLOBS = {
     ],
     "ts": [
         "packages/**",
+        "conformance/**",
         "examples/**",
         "pnpm-lock.yaml",
         "pnpm-workspace.yaml",

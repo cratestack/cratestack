@@ -71,6 +71,9 @@ pub(crate) fn generate(
     config: &TypeScriptGeneratorConfig,
 ) -> Result<Vec<GeneratedTypeScriptFile>, TypeScriptGeneratorError> {
     let mut specs = templates::swr_template_specs_for(schema.transport);
+    if crate::streamed_lists::has_streamed_lists(schema) {
+        specs.extend_from_slice(crate::streamed_lists::SWR_STREAM_TEMPLATE_SPECS);
+    }
     if crate::subscriptions::has_subscriptions(schema) {
         specs.extend_from_slice(crate::subscriptions::SWR_SUBSCRIPTION_TEMPLATE_SPECS);
     }
