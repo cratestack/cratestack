@@ -25,6 +25,12 @@ mod bound_headers;
 #[cfg(feature = "cose")]
 mod builder;
 #[cfg(feature = "cose")]
+mod composite;
+#[cfg(feature = "cose")]
+mod composite_refusals;
+#[cfg(feature = "cose")]
+mod composite_support;
+#[cfg(feature = "cose")]
 mod contracts;
 #[cfg(feature = "cose")]
 mod contracts_counting;

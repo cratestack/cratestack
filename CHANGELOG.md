@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### `CompositeEnvelope`: Sign1 devices and Mac0 services on one router (#1078)
+
+**Additive; no breaking change.** A `CoseEnvelope` has one mode, so one router could not accept both device (Sign1) and service (Mac0) requests. Refs #1078 (docs and skills companions remain).
+
+- **New API (`cratestack-axum`, feature `cose`):** `envelope_layer::CompositeEnvelope::new(sign1, mac0)` is a `ServerEnvelope` over two server-role `CoseEnvelope`s. It works on the REST and RPC layer under any policy, with the existing `EnvelopeLayer::builder(..)`.
+- **Dispatch by the leading CBOR tag only:** `0xd2` (tag 18) goes to the Sign1 envelope, `0xd1` (tag 17) to the Mac0 one. Any other leading byte is the layer's coarse unsigned `401`. The `Content-Type` `cose-type`, `Accept` and the key id never select an envelope.
+- **No fallback, no crossing:** a refusal by the chosen envelope is final; the other is never tried. Each inner envelope also refuses the other tag and algorithm family on its own, and the composite checks the verified algorithm against the form.
+- **Response in the request's form:** the form travels in the `SealContext`, so a Mac0 request is answered with `cose-mac0` and a Sign1 request with `cose-sign1`. A response to an unsigned request (`Optional` with a nonce) has no form: it is a local `500` unless `.unsigned_reply(CoseMode)` names one.
+- **Construction checks:** `new` refuses (`Validation`) a swapped pair, a client-role envelope, or two of one mode.
+- **Not in this change:** streams (ADR 0006 P1), docs and skills pages (follow-ups). Tests: `crates/cratestack-axum/src/envelope_layer/tests/composite*.rs`.
+
 ### `latest_per`, `distinct_on`, `where_latest` and `after_tuple`: relation-traversing read shapes on the caller's transaction (#1447)
 
 **Additive; no breaking change.** "The latest transition per subject" and a keyset page over a composite key had no typed read, so they went through raw SQL, which skips the model's `@@allow(read)`. Refs #1447.
