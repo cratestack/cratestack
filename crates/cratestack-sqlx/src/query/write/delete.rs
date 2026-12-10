@@ -15,6 +15,7 @@ use crate::audit::{
     ensure_audit_table, fetch_for_audit,
 };
 use crate::descriptor::ensure_event_outbox_table;
+use crate::query::support::preview_match;
 use crate::{ModelDescriptor, SqlxRuntime, cratestack_error_from_sqlx, sqlx};
 
 use super::delete_exec::{delete_record_in_conn, delete_returning_record};
@@ -41,16 +42,17 @@ impl<'a, M: 'static, PK: 'static> DeleteRecord<'a, M, PK> {
     pub fn preview_sql(&self) -> String {
         match self.descriptor.version_column {
             Some(version_col) => format!(
-                "DELETE FROM {} WHERE {} = $1 AND {} = $2 RETURNING {}",
+                "DELETE FROM {} WHERE {} AND {} = ${} RETURNING {}",
                 self.descriptor.table_name,
-                self.descriptor.primary_key,
+                preview_match(&self.descriptor.key_columns(), 1),
                 version_col,
+                self.descriptor.key_columns().len() + 1,
                 self.descriptor.select_projection(),
             ),
             None => format!(
-                "DELETE FROM {} WHERE {} = $1 RETURNING {}",
+                "DELETE FROM {} WHERE {} RETURNING {}",
                 self.descriptor.table_name,
-                self.descriptor.primary_key,
+                preview_match(&self.descriptor.key_columns(), 1),
                 self.descriptor.select_projection(),
             ),
         }
@@ -68,7 +70,7 @@ impl<'a, M: 'static, PK: 'static> DeleteRecord<'a, M, PK> {
     ) -> Result<RunInTxOutcome<M>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-        PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + Clone + crate::PgKey,
     {
         if self.descriptor.version_column.is_some() && self.if_match.is_none() {
             return Err(CratestackError::PreconditionFailed(
@@ -128,7 +130,7 @@ impl<'a, M: 'static, PK: 'static> DeleteRecord<'a, M, PK> {
     pub async fn run(self, ctx: &CratestackContext) -> Result<M, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-        PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + Clone + crate::PgKey,
     {
         // Inside an `@isolation` procedure: run on its transaction and
         // defer the post-commit fan-out (docs/design/procedure-isolation.md

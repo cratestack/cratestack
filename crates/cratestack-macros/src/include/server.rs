@@ -18,7 +18,7 @@ use syn::LitStr;
 use crate::shared::decimal_backend::{DecimalBackend, with_decimal_backend};
 
 use super::decimal_arg::resolve_decimal_backend;
-use super::parse::{ServerDb, parse_schema_literal};
+use super::parse::{ServerDb, parse_schema_literal_with};
 
 use collect::collect_server_schema;
 
@@ -34,7 +34,7 @@ pub(super) fn compose_server_schema(
         schema,
         sha: schema_sha_consts,
         files: included_files,
-    } = match parse_schema_literal(schema_path) {
+    } = match parse_schema_literal_with(schema_path, matches!(db, ServerDb::Postgres)) {
         Ok(parsed) => parsed,
         Err(error) => return error,
     };

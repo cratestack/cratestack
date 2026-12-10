@@ -20,16 +20,13 @@ async fn fetch_locked<'e, E, M, PK>(
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-    PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + crate::PgKey,
 {
     let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT ");
     query.push(descriptor.select_projection());
     query.push(" FROM ").push(descriptor.table_name);
-    query
-        .push(" WHERE ")
-        .push(descriptor.primary_key)
-        .push(" = ");
-    query.push_bind(id);
+    query.push(" WHERE ");
+    id.push_match(&mut query, &descriptor.key_columns());
     query.push(lock);
     query
         .build_query_as::<M>()
@@ -47,7 +44,7 @@ pub(crate) async fn fetch_for_audit<'e, E, M, PK>(
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-    PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + crate::PgKey,
 {
     fetch_locked(executor, descriptor, id, " FOR UPDATE").await
 }
@@ -73,7 +70,7 @@ pub(crate) async fn fetch_before_image<'e, E, M, PK>(
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-    PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + crate::PgKey,
 {
     if !(descriptor.audit_enabled || keep_before) {
         return Ok(None);

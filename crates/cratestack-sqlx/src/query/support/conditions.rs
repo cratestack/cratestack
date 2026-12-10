@@ -40,7 +40,7 @@ pub(crate) fn push_scoped_conditions<'a, M, PK, Id>(
     ctx: &CratestackContext,
     policy_kind: ReadPolicyKind,
 ) where
-    Id: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres> + 'a,
+    Id: super::PgKey + 'a,
 {
     push_scoped_conditions_keyset(
         query,
@@ -64,7 +64,7 @@ pub(crate) fn push_scoped_conditions_keyset<'a, M, PK, Id>(
     ctx: &CratestackContext,
     policy_kind: ReadPolicyKind,
 ) where
-    Id: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres> + 'a,
+    Id: super::PgKey + 'a,
 {
     query.push(" WHERE ");
 
@@ -90,8 +90,15 @@ pub(crate) fn push_scoped_conditions_keyset<'a, M, PK, Id>(
         if wrote_clause {
             query.push(" AND ");
         }
-        query.push(primary_key).push(" = ");
-        query.push_bind(id);
+        // `primary_key` names the single `@id` column; a composite key's
+        // columns come from the descriptor, so the caller's name is only
+        // the scalar case.
+        let composite = descriptor.composite_key_columns();
+        if composite.is_empty() {
+            id.push_match(query, &[primary_key]);
+        } else {
+            id.push_match(query, composite);
+        }
         wrote_clause = true;
     }
 
@@ -129,15 +136,11 @@ pub(crate) async fn authorize_record_action<M, PK>(
     action_name: &str,
 ) -> Result<(), CratestackError>
 where
-    PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + crate::PgKey,
 {
     let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT 1 FROM ");
-    query
-        .push(descriptor.table_name())
-        .push(" WHERE ")
-        .push(descriptor.primary_key())
-        .push(" = ");
-    query.push_bind(id);
+    query.push(descriptor.table_name()).push(" WHERE ");
+    id.push_match(&mut query, &descriptor.key_columns());
     query.push(" AND ");
     push_action_policy_query(&mut query, allow_policies, deny_policies, ctx);
     query.push(" LIMIT 1");

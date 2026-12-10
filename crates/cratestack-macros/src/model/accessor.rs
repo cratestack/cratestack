@@ -5,7 +5,8 @@
 use cratestack_core::Model;
 use quote::quote;
 
-use crate::shared::{ident, is_primary_key, rust_type_tokens, to_snake_case};
+use crate::shared::composite_key::primary_key_type;
+use crate::shared::{ident, to_snake_case};
 
 pub(crate) fn generate_model_accessor(model: &Model) -> proc_macro2::TokenStream {
     let method_ident = ident(&to_snake_case(&model.name));
@@ -14,12 +15,7 @@ pub(crate) fn generate_model_accessor(model: &Model) -> proc_macro2::TokenStream
         "{}_MODEL",
         to_snake_case(&model.name).to_uppercase()
     ));
-    let primary_key = model
-        .fields
-        .iter()
-        .find(|field| is_primary_key(field))
-        .expect("validated model must have primary key");
-    let primary_key_type = rust_type_tokens(&primary_key.ty);
+    let primary_key_type = primary_key_type(model, &quote! { models });
 
     quote! {
         pub fn #method_ident(&self) -> ::cratestack::ModelDelegate<'_, models::#model_ident, #primary_key_type> {
@@ -34,12 +30,7 @@ pub(crate) fn generate_model_accessor(model: &Model) -> proc_macro2::TokenStream
 pub(crate) fn generate_isolated_model_accessor(model: &Model) -> proc_macro2::TokenStream {
     let method_ident = ident(&to_snake_case(&model.name));
     let model_ident = ident(&model.name);
-    let primary_key = model
-        .fields
-        .iter()
-        .find(|field| is_primary_key(field))
-        .expect("validated model must have primary key");
-    let primary_key_type = rust_type_tokens(&primary_key.ty);
+    let primary_key_type = primary_key_type(model, &quote! { models });
 
     quote! {
         pub fn #method_ident(&self) -> ::cratestack::ModelDelegate<'_, models::#model_ident, #primary_key_type> {
@@ -51,12 +42,7 @@ pub(crate) fn generate_isolated_model_accessor(model: &Model) -> proc_macro2::To
 pub(crate) fn generate_bound_model_accessor(model: &Model) -> proc_macro2::TokenStream {
     let method_ident = ident(&to_snake_case(&model.name));
     let model_ident = ident(&model.name);
-    let primary_key = model
-        .fields
-        .iter()
-        .find(|field| is_primary_key(field))
-        .expect("validated model must have primary key");
-    let primary_key_type = rust_type_tokens(&primary_key.ty);
+    let primary_key_type = primary_key_type(model, &quote! { models });
 
     quote! {
         pub fn #method_ident(&self) -> ::cratestack::ScopedModelDelegate<'_, models::#model_ident, #primary_key_type> {

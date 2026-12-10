@@ -34,6 +34,9 @@ pub struct ModelDescriptor<M, PK> {
     pub table_name: &'static str,
     pub columns: &'static [ModelColumn],
     pub primary_key: &'static str,
+    /// Every column of an `@@id([a, b, ...])` key, in declaration order;
+    /// empty for a single-column `@id`. See [`ReadSource::key_columns`].
+    pub composite_key_columns: &'static [&'static str],
     pub allowed_fields: &'static [&'static str],
     pub allowed_includes: &'static [&'static str],
     pub allowed_sorts: &'static [&'static str],
@@ -141,6 +144,7 @@ impl<M, PK> ModelDescriptor<M, PK> {
             table_name,
             columns,
             primary_key,
+            composite_key_columns: &[],
             allowed_fields,
             allowed_includes,
             allowed_sorts,
@@ -214,12 +218,14 @@ impl<M, PK> ModelDescriptor<M, PK> {
             // identify rows. Callers asking for an empty projection
             // are misusing the API — but we soft-handle it rather
             // than producing `SELECT FROM table` which PG rejects.
-            if let Some(pk_column) = self
-                .columns
-                .iter()
-                .find(|column| column.sql_name == self.primary_key)
-            {
-                let _ = write!(sql, "{} AS \"{}\"", pk_column.sql_name, pk_column.rust_name,);
+            for pk_column in self.columns.iter().filter(|column| {
+                column.sql_name == self.primary_key
+                    || self.composite_key_columns.contains(&column.sql_name)
+            }) {
+                if !sql.is_empty() {
+                    sql.push_str(", ");
+                }
+                let _ = write!(sql, "{} AS \"{}\"", pk_column.sql_name, pk_column.rust_name);
             }
         }
         sql

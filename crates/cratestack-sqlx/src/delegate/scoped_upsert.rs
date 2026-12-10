@@ -44,7 +44,7 @@ where
     pub async fn run(self) -> Result<M, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         self.request.run(&self.ctx).await
     }
@@ -55,7 +55,7 @@ where
     ) -> Result<RunInTxOutcome<M>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         self.request.run_in_tx(tx, &self.ctx).await
     }
@@ -88,7 +88,7 @@ where
     pub async fn run(self) -> Result<UpsertOutcome<M>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         self.request.run(&self.ctx).await
     }
@@ -99,7 +99,7 @@ where
     ) -> Result<RunInTxOutcome<UpsertOutcome<M>>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         self.request.run_in_tx(tx, &self.ctx).await
     }

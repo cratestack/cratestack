@@ -4,7 +4,7 @@
 use cratestack_core::{CratestackContext, CratestackError};
 use cratestack_sql::ReadSource;
 
-use crate::query::support::{ReadPolicyKind, push_scoped_conditions};
+use crate::query::support::{ReadPolicyKind, preview_match, push_scoped_conditions};
 use crate::render::render_read_policy_sql;
 use crate::{SqlxRuntime, sqlx};
 
@@ -68,12 +68,12 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
 
     pub fn preview_sql(&self) -> String {
         let mut sql = format!(
-            "SELECT {} FROM {} WHERE {} = $1",
+            "SELECT {} FROM {} WHERE {}",
             self.descriptor.select_projection(),
             self.descriptor.table_name(),
-            self.descriptor.primary_key(),
+            preview_match(&self.descriptor.key_columns(), 1),
         );
-        sql.push_str(&self.render_filters(&mut 2));
+        sql.push_str(&self.render_filters(&mut (self.descriptor.key_columns().len() + 1)));
         sql.push_str(" LIMIT 1");
         sql.push_str(&self.lock.sql());
         sql
@@ -108,16 +108,16 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
         };
         if let Some(policy_clause) = render_read_policy_sql(allow, deny, ctx, &mut bind_index) {
             sql.push_str(&format!(
-                " WHERE {policy_clause} AND {} = ${bind_index}",
-                self.descriptor.primary_key()
+                " WHERE {policy_clause} AND {}",
+                preview_match(&self.descriptor.key_columns(), bind_index)
             ));
         } else {
             sql.push_str(&format!(
-                " WHERE {} = ${bind_index}",
-                self.descriptor.primary_key()
+                " WHERE {}",
+                preview_match(&self.descriptor.key_columns(), bind_index)
             ));
         }
-        bind_index += 1;
+        bind_index += self.descriptor.key_columns().len();
         sql.push_str(&self.render_filters(&mut bind_index));
         sql.push_str(" LIMIT 1");
         sql.push_str(&self.lock.sql());
@@ -127,7 +127,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
     pub async fn run(self, ctx: &CratestackContext) -> Result<Option<M>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         // Inside an `@isolation` procedure: run on its transaction
         // (docs/design/procedure-isolation.md §4).
@@ -165,7 +165,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
     ) -> Result<Option<M>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         self.lock.validate()?;
         let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT ");

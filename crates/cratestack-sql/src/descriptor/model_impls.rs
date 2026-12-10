@@ -27,6 +27,9 @@ impl<M, PK> ReadSource<M, PK> for ModelDescriptor<M, PK> {
     fn primary_key(&self) -> &'static str {
         self.primary_key
     }
+    fn composite_key_columns(&self) -> &'static [&'static str] {
+        self.composite_key_columns
+    }
     fn allowed_fields(&self) -> &'static [&'static str] {
         self.allowed_fields
     }

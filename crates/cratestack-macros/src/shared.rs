@@ -3,6 +3,7 @@
 
 mod attrs;
 pub(crate) mod bytes_serde;
+pub(crate) mod composite_key;
 pub(crate) mod decimal_backend;
 mod enum_query_parser;
 mod model_routes;

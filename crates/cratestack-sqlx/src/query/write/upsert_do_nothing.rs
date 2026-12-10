@@ -54,7 +54,7 @@ where
             .collect::<Vec<_>>()
             .join(", ");
         let conflict_tuple = match self.conflict_target.as_columns() {
-            None => self.descriptor.primary_key.to_owned(),
+            None => self.descriptor.key_columns().join(", "),
             Some(cols) => cols.join(", "),
         };
         let conflict_predicate = match self.conflict_target.predicate() {
@@ -74,7 +74,7 @@ where
     pub async fn run(self, ctx: &CratestackContext) -> Result<UpsertOutcome<M>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         // Inside an `@isolation` procedure: run on its transaction and
         // defer the post-commit fan-out (docs/design/procedure-isolation.md
@@ -125,7 +125,7 @@ where
     ) -> Result<RunInTxOutcome<UpsertOutcome<M>>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         let (outcome, _emits_event, audit_event) = run_upsert_do_nothing_in_tx(
             tx,

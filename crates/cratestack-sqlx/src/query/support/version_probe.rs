@@ -28,16 +28,13 @@ pub(crate) async fn probe_current_version<'e, E, M, PK>(
 ) -> Result<Option<i64>, CratestackError>
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
-    PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + crate::PgKey,
 {
     let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT ");
     query.push(version_col);
     query.push(" FROM ").push(descriptor.table_name);
-    query
-        .push(" WHERE ")
-        .push(descriptor.primary_key)
-        .push(" = ");
-    query.push_bind(id);
+    query.push(" WHERE ");
+    id.push_match(&mut query, &descriptor.key_columns());
     query.push(" AND ");
     push_action_policy_query(
         &mut query,
@@ -70,7 +67,7 @@ pub(crate) async fn no_row_error<'e, E, M, PK>(
 ) -> CratestackError
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
-    PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + crate::PgKey,
 {
     if let (Some(version_col), Some(expected)) = (descriptor.version_column, if_match) {
         match probe_current_version(executor, descriptor, id, version_col, ctx).await {

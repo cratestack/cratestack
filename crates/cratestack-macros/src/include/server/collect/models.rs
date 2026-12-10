@@ -23,6 +23,11 @@ use crate::validators::{Validating, generate_model_validate_impl};
 
 use super::{Ts, compile_error};
 
+/// A model declaring `@@id([a, b, ...])`.
+pub(super) fn is_composite(model: &cratestack_core::Model) -> bool {
+    cratestack_core::composite_id::composite_id_field_names(model).is_some()
+}
+
 pub(super) struct ModelCollected {
     pub(super) structs: Vec<Ts>,
     pub(super) pg_from_row_impls: Vec<Ts>,
@@ -121,25 +126,19 @@ pub(super) fn collect_models(
         .iter()
         .map(generate_bound_model_accessor)
         .collect();
-    let axum_handler_defs = schema
-        .models
-        .iter()
+    // Composite-`@@id` models have typed builders only: no REST routes, RPC
+    // ops or client methods yet (every wire surface still assumes one scalar
+    // key), so they are left out of everything below that serves a request.
+    let wire_models = || schema.models.iter().filter(|m| !is_composite(m));
+    let axum_handler_defs = wire_models()
         .map(|model| generate_model_axum_handlers(model, &schema.models, enum_name_set, validating))
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| compile_error(schema_path, e))?;
-    let axum_routes = schema
-        .models
-        .iter()
-        .map(generate_model_axum_routes)
-        .collect();
-    let subscribe_routes: Vec<_> = schema
-        .models
-        .iter()
+    let axum_routes = wire_models().map(generate_model_axum_routes).collect();
+    let subscribe_routes: Vec<_> = wire_models()
         .filter_map(generate_model_subscribe_route_transport)
         .collect();
-    let transport_constants = schema
-        .models
-        .iter()
+    let transport_constants = wire_models()
         .map(generate_model_transport_constants)
         .chain(
             subscribe_routes
@@ -147,9 +146,7 @@ pub(super) fn collect_models(
                 .map(|(constant, _)| constant.clone()),
         )
         .collect();
-    let transport_entries = schema
-        .models
-        .iter()
+    let transport_entries = wire_models()
         .flat_map(generate_model_transport_entries)
         .chain(subscribe_routes.into_iter().map(|(_, entry)| entry))
         .collect();

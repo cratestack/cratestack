@@ -9,6 +9,7 @@ pub use read::{
     GroupedAggregate, HavingExpr, Lock, ProjectedFindMany, ProjectedFindUnique, ShapedFindMany,
     WideInt, agg,
 };
+pub use support::PgKey;
 #[cfg(test)]
 pub(crate) use support::evaluate_input_predicate_for_tests;
 #[allow(unused_imports)]

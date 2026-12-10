@@ -44,7 +44,7 @@ where
     query.push(") ON CONFLICT (");
     match conflict_target.as_columns() {
         None => {
-            query.push(descriptor.primary_key);
+            query.push(descriptor.key_columns().join(", "));
         }
         Some(cols) => {
             for (idx, column) in cols.iter().enumerate() {
@@ -93,6 +93,7 @@ where
     // few lines of duplication in exchange for neither call site
     // silently inheriting the other's semantics.
     if descriptor.upsert_update_columns.is_empty() {
+        // Self-assign the first key column: any no-op write works.
         query.push(descriptor.primary_key);
         query.push(" = EXCLUDED.").push(descriptor.primary_key);
     } else {

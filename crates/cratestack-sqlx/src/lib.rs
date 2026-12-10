@@ -149,7 +149,7 @@ pub use query::{
     Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
     BatchUpdate, BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord,
     CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
-    GroupedAggregate, HavingExpr, InsertIfAbsent, Lock, NoValues, ProjectedFindMany,
+    GroupedAggregate, HavingExpr, InsertIfAbsent, Lock, NoValues, PgKey, ProjectedFindMany,
     ProjectedFindUnique, ShapedFindMany, UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet,
     UpsertOutcome, UpsertRecord, UpsertRecordDoNothing, WideInt, agg, create_record_with_executor,
     update_record_with_executor,

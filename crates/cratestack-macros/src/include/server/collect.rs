@@ -211,7 +211,7 @@ pub(super) fn collect_server_schema(
                 auth_required_default,
             ));
         }
-        for model in &schema.models {
+        for model in schema.models.iter().filter(|m| !models::is_composite(m)) {
             ops.extend(generate_model_op_descriptors(model, auth_required_default));
             if let Some(subscribe_op) =
                 generate_model_subscribe_op_descriptor(model, auth_required_default)
@@ -238,7 +238,7 @@ pub(super) fn collect_server_schema(
         for procedure in &schema.procedures {
             arms.push(generate_procedure_rpc_dispatch_arm(procedure));
         }
-        for model in &schema.models {
+        for model in schema.models.iter().filter(|m| !models::is_composite(m)) {
             arms.extend(generate_model_rpc_dispatch_arms(model));
         }
         arms
@@ -274,8 +274,15 @@ pub(super) fn collect_server_schema(
         quote::quote! { state.db.subscriptions(state.registry.clone()) }
     };
 
+    // Composite-`@@id` models have no wire surface yet, so no client methods.
+    let wire_models: Vec<cratestack_core::Model> = schema
+        .models
+        .iter()
+        .filter(|m| !models::is_composite(m))
+        .cloned()
+        .collect();
     let generated_client_module = generate_client_module(
-        &schema.models,
+        &wire_models,
         &schema.procedures,
         &schema.subscription_procedures,
         schema.transport,
@@ -288,7 +295,7 @@ pub(super) fn collect_server_schema(
     // arms above open through; empty for a schema with no `@@subscribe`.
     let mut generated_subscription_module =
         generate_subscription_module(&crate::transport::SubscriptionSchema {
-            models: &schema.models,
+            models: &wire_models,
             model_names: &model_name_set,
             enum_names: &enum_name_set,
             procedures: &schema.subscription_procedures,
