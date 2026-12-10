@@ -37,6 +37,15 @@ One vector set in `conformance/cbor-seq/` (one JSON file per vector: input bytes
 - **Dependencies:** `cratestack-axum` names `http-body` (already in the graph through axum) and, for tests, `http-body-util`.
 - **Not changed:** request-side opening (already zero-copy); a custom `ServerEnvelope` keeps one copy until it overrides `seal_response_shared`.
 
+### Rust REST client: a streamed call for every list-returning procedure
+
+**Additive; no breaking change.** The generated Rust REST client only had the buffered `post_list` call for a `T[]` procedure, though the runtime already had `post_list_streamed` (cratestack#999).
+
+- **New:** `ProceduresClient::<procedure>_streamed(args, headers)` beside each list-returning procedure's method (a `@stream` one or a plain `T[]`, computed-bearing items included), returning `Result<ClientStream<Item>, ClientError>`. `ClientStream<O>` is the new alias for `mpsc::Receiver<Result<O, ClientError>>`, exported from `cratestack-client-rust`.
+- **Behaviour:** against a `@stream` procedure the first item arrives while the handler is still running. Against a plain `T[]` procedure the server answers with a buffered body, which the client reads in full and replays item by item (no time-to-first-byte gain). A mid-stream failure is a terminal `Err` item.
+- **Not on `client::Procedures` or `FakeProcedures`,** which keep only the plain calls. A procedure named `<x>_streamed` next to `<x>` would collide with the new method.
+- RPC already streamed list procedures and is unchanged.
+
 ### Domain errors: an application's own status and body, on every transport
 
 **Additive; no breaking change.** A host could not answer with an error CrateStack does not own: a status no variant names (410, 413, 502, 504), with a body its clients already parse. A gateway that proxies an upstream API lost the upstream's error body inside the envelope. See [docs/domain-errors.md](docs/domain-errors.md).
