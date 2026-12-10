@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Row-locking reads (`.lock(Lock::..)`) and the database clock (`tx.now()`) (#1418)
+
+**Additive; one narrowing (below).** A generated model could not take a row lock, and no call read the database's clock, so serializing two writers on one row needed raw SQL. Refs #1418.
+
+- **Lock modes:** `find_unique(..)` and `find_many()` (and their `.select(..)` / `.include(..)` forms, on the plain and `.bind(ctx)` delegates) take `.lock(Lock::{Update, NoKeyUpdate, Share, KeyShare})`, emitting `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE` or `FOR KEY SHARE`. `.nowait()` (fails with SQLSTATE `55P03`) and `.skip_locked()` pick the wait mode. `.for_update()` stays and means `.lock(Lock::Update)`. `Lock` is exported from `cratestack`. The lock is held until the transaction commits or rolls back: run the read with `run_in_tx(tx, ctx)` inside `db.transaction(..)`.
+- **Narrowing:** a locked read on the bare pool (`.lock(..).run(ctx)` or `.for_update().run(ctx)` outside `@isolation`) now returns `CratestackError::BadRequest`; the lock would have ended with the statement, so it never protected anything. A `.nowait()` / `.skip_locked()` without `.lock(..)` is refused the same way. This is a runtime error, not a compile error: the builders are shared with the unlocked read, and a typed split would double every wrapper.
+- **Policies:** the read policy and soft-delete scope apply as before, in the same statement, so only the rows the caller may read are locked. The filter is part of the locking statement, and Postgres re-checks it after waiting for a lock. Only the model's own rows are locked: not the rows a relation filter reads, nor the side-loaded relation of `.include(..)`.
+- **Database clock:** `tx.now()` is `clock_timestamp()`, `tx.transaction_now()` is `transaction_timestamp()`, and `db.now()` is `clock_timestamp()` on the pool, all as `cratestack::DateTime`. Stamp with `now()`; use `transaction_now()` for one identical time across a transaction. `@default(now())` is still the application's clock; use `functions = ["clock_timestamp"]` for a database-filled default.
+- **Embedded (`cratestack-rusqlite`):** no change and no lock API. SQLite has no row locks (its write transaction already locks the whole database), so `.lock(..)` does not exist on the embedded delegates: using it is a compile error, not a silent no-op.
+- **Keep the locked section short:** a lock held across slow work widens contention. Take locks in one order, before the first write.
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes.
+
 ### `claim()`: take a bounded batch in one `ORDER BY .. LIMIT .. FOR UPDATE SKIP LOCKED .. RETURNING` statement (#1441)
 
 **Additive; no breaking change.** A job, notification or webhook queue claimed rows with a locked read and then an update: two statements, so two workers could pick the same row between them, or one waited on the other's locks. `claim()` is one statement and never waits on a held row.

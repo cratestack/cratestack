@@ -18,7 +18,7 @@ pub struct ProjectedFindMany<'a, M: 'static, PK: 'static> {
     order_by: Vec<OrderClause>,
     limit: Option<i64>,
     offset: Option<i64>,
-    for_update: bool,
+    lock: super::RowLock,
     selected: Vec<&'static str>,
 }
 
@@ -63,9 +63,33 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindMany<'a, M, PK> {
         self
     }
 
-    pub fn for_update(mut self) -> Self {
-        self.for_update = true;
+    /// Take a row lock on every matched row, held until the surrounding
+    /// transaction commits or rolls back. Needs `run_in_tx` (or an
+    /// `@isolation` procedure): `.run()` on the bare pool returns an error,
+    /// because the lock would end with the statement. The read policy is
+    /// applied as usual, so only the rows it returns are locked.
+    pub fn lock(mut self, mode: crate::Lock) -> Self {
+        self.lock.set(mode);
         self
+    }
+
+    /// With [`Self::lock`]: fail at once (SQLSTATE `55P03`) instead of
+    /// waiting when a row is locked by another transaction.
+    pub fn nowait(mut self) -> Self {
+        self.lock.nowait();
+        self
+    }
+
+    /// With [`Self::lock`]: leave out the rows another transaction has
+    /// locked instead of waiting for them.
+    pub fn skip_locked(mut self) -> Self {
+        self.lock.skip_locked();
+        self
+    }
+
+    /// Shorthand for `.lock(Lock::Update)`.
+    pub fn for_update(self) -> Self {
+        self.lock(crate::Lock::Update)
     }
 
     fn build_query(&self, ctx: &CratestackContext) -> sqlx::QueryBuilder<sqlx::Postgres> {
@@ -83,9 +107,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindMany<'a, M, PK> {
             ReadPolicyKind::List,
         );
         push_order_and_paging(&mut query, &self.order_by, self.limit, self.offset, ctx);
-        if self.for_update {
-            query.push(" FOR UPDATE");
-        }
+        query.push(self.lock.sql());
         query
     }
 
@@ -101,6 +123,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindMany<'a, M, PK> {
         if let Some(bound) = self.runtime.bound() {
             return crate::bound::in_bound_savepoint!(bound, |sp| self.run_in_tx(sp, ctx));
         }
+        self.lock.refuse_on_pool()?;
         let mut query = self.build_query(ctx);
         let rows = query
             .build()
@@ -118,6 +141,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindMany<'a, M, PK> {
     where
         M: crate::FromPartialPgRow,
     {
+        self.lock.validate()?;
         let mut query = self.build_query(ctx);
         let rows = query
             .build()
@@ -163,7 +187,7 @@ impl<'a, M: 'static, PK: 'static> FindMany<'a, M, PK> {
             order_by: self.order_by,
             limit: self.limit,
             offset: self.offset,
-            for_update: self.for_update,
+            lock: self.lock,
             selected: columns
                 .into_iter()
                 .map(IntoColumnName::into_column_name)

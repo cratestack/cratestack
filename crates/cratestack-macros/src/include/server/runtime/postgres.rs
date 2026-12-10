@@ -79,6 +79,14 @@ pub(super) fn build_runtime_block(
                 self.runtime.transaction(body).await
             }
 
+            /// The database's `clock_timestamp()` (cratestack#1418), one
+            /// clock shared by every replica, unlike `@default(now())`,
+            /// which is this process's clock. Inside `db.transaction(..)`
+            /// call `tx.now()` (or `tx.transaction_now()`) instead.
+            pub async fn now(&self) -> Result<::cratestack::DateTime, ::cratestack::CratestackError> {
+                self.runtime.now().await
+            }
+
             /// Fan out `AuditEvent`s a caller-managed `run_in_tx`
             /// transaction built and persisted, but could not dispatch
             /// itself (cratestack#534): `run_in_tx` returns a

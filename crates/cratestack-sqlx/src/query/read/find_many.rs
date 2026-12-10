@@ -19,7 +19,7 @@ pub struct FindMany<'a, M: 'static, PK: 'static> {
     pub(crate) order_by: Vec<OrderClause>,
     pub(crate) limit: Option<i64>,
     pub(crate) offset: Option<i64>,
-    pub(crate) for_update: bool,
+    pub(crate) lock: super::RowLock,
 }
 
 impl<'a, M: 'static, PK: 'static> FindMany<'a, M, PK> {
@@ -66,12 +66,28 @@ impl<'a, M: 'static, PK: 'static> FindMany<'a, M, PK> {
         self
     }
 
-    /// Emit `SELECT ... FOR UPDATE` so the engine takes an exclusive
-    /// row-level lock on every matched row for the surrounding
-    /// transaction. Only meaningful when paired with [`Self::run_in_tx`].
-    pub fn for_update(mut self) -> Self {
-        self.for_update = true;
+    /// Row-lock every matched row until the transaction ends; `run_in_tx`
+    /// only (`.run()` on the pool errors). See [`crate::Lock`].
+    pub fn lock(mut self, mode: crate::Lock) -> Self {
+        self.lock.set(mode);
         self
+    }
+
+    /// With [`Self::lock`]: fail at once (SQLSTATE `55P03`) on a locked row.
+    pub fn nowait(mut self) -> Self {
+        self.lock.nowait();
+        self
+    }
+
+    /// With [`Self::lock`]: leave out rows another transaction has locked.
+    pub fn skip_locked(mut self) -> Self {
+        self.lock.skip_locked();
+        self
+    }
+
+    /// Shorthand for `.lock(Lock::Update)`.
+    pub fn for_update(self) -> Self {
+        self.lock(crate::Lock::Update)
     }
 
     /// The query's filters, ordering and paging with **no** authorization
@@ -96,6 +112,7 @@ impl<'a, M: 'static, PK: 'static> FindMany<'a, M, PK> {
         if let Some(bound) = self.runtime.bound() {
             return crate::bound::in_bound_savepoint!(bound, |sp| self.run_in_tx(sp, ctx));
         }
+        self.lock.refuse_on_pool()?;
         let order_by = self.effective_order_by();
         let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT ");
         query
@@ -112,9 +129,7 @@ impl<'a, M: 'static, PK: 'static> FindMany<'a, M, PK> {
             ReadPolicyKind::List,
         );
         push_order_and_paging(&mut query, &order_by, self.limit, self.offset, ctx);
-        if self.for_update {
-            query.push(" FOR UPDATE");
-        }
+        query.push(self.lock.sql());
 
         query
             .build_query_as::<M>()
@@ -133,6 +148,7 @@ impl<'a, M: 'static, PK: 'static> FindMany<'a, M, PK> {
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
     {
+        self.lock.validate()?;
         let order_by = self.effective_order_by();
         let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT ");
         query
@@ -149,9 +165,7 @@ impl<'a, M: 'static, PK: 'static> FindMany<'a, M, PK> {
             ReadPolicyKind::List,
         );
         push_order_and_paging(&mut query, &order_by, self.limit, self.offset, ctx);
-        if self.for_update {
-            query.push(" FOR UPDATE");
-        }
+        query.push(self.lock.sql());
 
         query
             .build_query_as::<M>()

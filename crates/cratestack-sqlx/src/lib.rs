@@ -6,6 +6,7 @@ mod advisory;
 mod audit;
 pub mod backplane;
 mod bound;
+mod clock;
 mod delegate;
 mod descriptor;
 mod error;
@@ -137,7 +138,7 @@ pub use descriptor::{SqlxRuntime, enqueue_event_outbox, ensure_event_outbox_tabl
 pub use query::{
     Aggregate, AggregateColumn, AggregateCount, BatchCreate, BatchDelete, BatchGet, BatchUpdate,
     BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord, DeleteMany, DeleteRecord,
-    FindMany, FindManyWith, FindUnique, InsertIfAbsent, ProjectedFindMany, ProjectedFindUnique,
-    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
-    UpsertRecordDoNothing, create_record_with_executor, update_record_with_executor,
+    FindMany, FindManyWith, FindUnique, InsertIfAbsent, Lock, ProjectedFindMany,
+    ProjectedFindUnique, UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome,
+    UpsertRecord, UpsertRecordDoNothing, create_record_with_executor, update_record_with_executor,
 };

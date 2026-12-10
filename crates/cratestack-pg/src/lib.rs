@@ -228,7 +228,7 @@ pub use cratestack_sqlx::{
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
     Aggregate, AggregateColumn, AggregateCount, Claim, ClaimSet, CreateRecord, DeleteMany,
-    DeleteRecord, FindMany, FindManyWith, FindUnique, FromPartialPgRow, InsertIfAbsent,
+    DeleteRecord, FindMany, FindManyWith, FindUnique, FromPartialPgRow, InsertIfAbsent, Lock,
     ModelDelegate, ProjectedFindMany, ProjectedFindUnique, RunInTxOutcome, ScopedAggregate,
     ScopedAggregateColumn, ScopedAggregateCount, ScopedClaim, ScopedClaimSet, ScopedCreateRecord,
     ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany, ScopedFindManyWith, ScopedFindUnique,

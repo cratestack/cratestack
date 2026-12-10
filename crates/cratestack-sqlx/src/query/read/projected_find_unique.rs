@@ -18,7 +18,7 @@ pub struct ProjectedFindUnique<'a, M: 'static, PK: 'static> {
     id: PK,
     selected: Vec<&'static str>,
     policy_kind: ReadPolicyKind,
-    for_update: bool,
+    lock: super::RowLock,
 }
 
 impl<'a, M: 'static, PK: 'static> ProjectedFindUnique<'a, M, PK> {
@@ -32,9 +32,33 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindUnique<'a, M, PK> {
         self
     }
 
-    pub fn for_update(mut self) -> Self {
-        self.for_update = true;
+    /// Take a row lock on every matched row, held until the surrounding
+    /// transaction commits or rolls back. Needs `run_in_tx` (or an
+    /// `@isolation` procedure): `.run()` on the bare pool returns an error,
+    /// because the lock would end with the statement. The read policy is
+    /// applied as usual, so only the rows it returns are locked.
+    pub fn lock(mut self, mode: crate::Lock) -> Self {
+        self.lock.set(mode);
         self
+    }
+
+    /// With [`Self::lock`]: fail at once (SQLSTATE `55P03`) instead of
+    /// waiting when a row is locked by another transaction.
+    pub fn nowait(mut self) -> Self {
+        self.lock.nowait();
+        self
+    }
+
+    /// With [`Self::lock`]: leave out the rows another transaction has
+    /// locked instead of waiting for them.
+    pub fn skip_locked(mut self) -> Self {
+        self.lock.skip_locked();
+        self
+    }
+
+    /// Shorthand for `.lock(Lock::Update)`.
+    pub fn for_update(self) -> Self {
+        self.lock(crate::Lock::Update)
     }
 
     pub async fn run(
@@ -50,6 +74,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindUnique<'a, M, PK> {
         if let Some(bound) = self.runtime.bound() {
             return crate::bound::in_bound_savepoint!(bound, |sp| self.run_in_tx(sp, ctx));
         }
+        self.lock.refuse_on_pool()?;
         let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT ");
         query
             .push(self.descriptor.select_projection_subset(&self.selected))
@@ -64,9 +89,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindUnique<'a, M, PK> {
             self.policy_kind,
         );
         query.push(" LIMIT 1");
-        if self.for_update {
-            query.push(" FOR UPDATE");
-        }
+        query.push(self.lock.sql());
 
         let row = query
             .build()
@@ -85,6 +108,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindUnique<'a, M, PK> {
         M: crate::FromPartialPgRow,
         PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
     {
+        self.lock.validate()?;
         let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT ");
         query
             .push(self.descriptor.select_projection_subset(&self.selected))
@@ -99,9 +123,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindUnique<'a, M, PK> {
             self.policy_kind,
         );
         query.push(" LIMIT 1");
-        if self.for_update {
-            query.push(" FOR UPDATE");
-        }
+        query.push(self.lock.sql());
 
         let row = query
             .build()
@@ -150,7 +172,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
                 .map(IntoColumnName::into_column_name)
                 .collect(),
             policy_kind: self.policy_kind,
-            for_update: self.for_update,
+            lock: self.lock,
         }
     }
 }
