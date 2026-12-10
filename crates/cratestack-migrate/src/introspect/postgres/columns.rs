@@ -83,8 +83,7 @@ fn map_array_element(typname: &str, not_null: bool) -> Option<&'static str> {
     if !not_null {
         return None;
     }
-    // The element's own category is not `'A'`; any other letter passes.
-    // `int2[]` / `int4[]` stay unmapped: `Int[]` is `bigint[]` (cratestack#1448).
+    // Element category is not `'A'`; `int2[]`/`int4[]` stay unmapped (`Int[]` is `bigint[]`).
     map_scalar(typname.strip_prefix('_')?, 'b', 'N')
         .filter(|scalar| !matches!(*scalar, "SmallInt" | "Integer"))
 }
