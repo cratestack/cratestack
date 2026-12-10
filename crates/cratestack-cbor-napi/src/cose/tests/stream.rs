@@ -20,6 +20,7 @@ fn open(chain: &serde_json::Value, status: u16) -> Result<Opener, super::super::
             &hex_field(case, "cose"),
             status,
             Some("application/cbor-seq"),
+            None,
         )
 }
 
@@ -86,12 +87,15 @@ fn a_stream_not_named_cbor_seq_a_mac0_client_and_a_spent_opener_are_refused() {
     let bound = binding(&case["binding"]);
     let ed = envelope(&keys, "ed25519", None).unwrap();
     for named in [None, Some("application/cbor")] {
-        let error = ed.open_stream(&bound, &sealed, 200, named).err().unwrap();
+        let error = ed
+            .open_stream(&bound, &sealed, 200, named, None)
+            .err()
+            .unwrap();
         assert_eq!((error.code, error.message.as_str()), ("rejected", ""));
     }
     let mac0 = envelope(&keys, "hmac-256-64", None).unwrap();
     let error = mac0
-        .open_stream(&bound, &sealed, 200, Some("application/cbor-seq"))
+        .open_stream(&bound, &sealed, 200, Some("application/cbor-seq"), None)
         .err()
         .unwrap();
     assert_eq!(error.code, "misuse");
