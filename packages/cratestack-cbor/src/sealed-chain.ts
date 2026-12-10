@@ -28,6 +28,10 @@ import {
 const PAYLOAD_TYPE_HEADER = "cratestack-payload-type";
 /** `Tag(48900)`, the head of the mid-stream error sentinel (`d9 bf 04`). */
 const ERROR_SENTINEL = Uint8Array.of(0xd9, RPC_STREAM_ERROR_TAG >> 8, RPC_STREAM_ERROR_TAG & 0xff);
+/** The most item bytes held waiting for a checkpoint, as the Rust client's
+ *  `MAX_UNVERIFIED_BYTES`: a stream that never checkpoints is refused, not
+ *  buffered without bound. */
+const MAX_UNVERIFIED_BYTES = 16 * 1024 * 1024;
 
 /**
  * The stream `response` (the answer to the sealed `sealed`, bound as `binding`)
@@ -53,6 +57,7 @@ export function verifiedStream(
   );
   const reader = source.getReader();
   let pending: Uint8Array[] = [];
+  let held = 0;
   const body = new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
@@ -68,12 +73,15 @@ export function verifiedStream(
           let delivered = false;
           for (const { item, event } of feeder.feed(chunk.value)) {
             if (event.kind === "item") {
+              held += item.length;
+              if (held > MAX_UNVERIFIED_BYTES) throw new CoseFailure("rejected", "");
               pending.push(item);
               continue;
             }
             for (const covered of pending) controller.enqueue(covered);
             delivered ||= pending.length > 0;
             pending = [];
+            held = 0;
             if (event.kind === "end" && event.failed !== undefined) {
               controller.enqueue(Uint8Array.of(...ERROR_SENTINEL, ...event.failed));
               delivered = true;

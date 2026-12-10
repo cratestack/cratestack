@@ -136,6 +136,26 @@ describe.skipIf(!built)("signed streams through the sealed stream link (native a
     expect(items.map(classifyCborSeqFrame)).toEqual(["output", "output", "output", "error"]);
   });
 
+  it("refuses a stream that holds more than 16 MiB of items without a checkpoint", async () => {
+    const { CoseFailure } = await import("@cratestack/cbor/cose");
+    // One 16 MiB + 1 byte string: a CBOR head (5a = bstr, 4-byte length) and zeros.
+    const size = 16 * 1024 * 1024 + 1;
+    const big = new Uint8Array(5 + size);
+    big.set([0x5a, size >>> 24, (size >>> 16) & 0xff, (size >>> 8) & 0xff, size & 0xff]);
+    // The body never ends: only the cap can end the read.
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(big);
+      },
+    });
+    const { response } = await open(() => new Response(stream, { headers: streamHeaders() }));
+    const hung = new Promise<"hung">((resolve) => setTimeout(() => resolve("hung"), 1000));
+    const outcome = await Promise.race([drain(response), hung]);
+    expect(outcome).not.toBe("hung");
+    expect(outcome).toMatchObject({ delivered: "" });
+    expect((outcome as { error: unknown }).error).toBeInstanceOf(CoseFailure);
+  });
+
   it("releases items only once a checkpoint covers them, and ends a bad stream with CoseFailure", async () => {
     const { CoseFailure } = await import("@cratestack/cbor/cose");
     // A non-2xx answer is no stream (it is opened as a refusal), so the vector
