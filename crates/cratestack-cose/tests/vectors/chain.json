@@ -367,5 +367,223 @@
       "status": 200
     }
   ],
-  "request": "rpc-request-sign1-ed25519-cti16"
+  "request": "rpc-request-sign1-ed25519-cti16",
+  "resume": {
+    "_comment": "Resumable signed stream (ADR 0006 section 6, cratestack#1019). `first` is the chain of `chain.request` (every item noted a resume cursor, a checkpoint every 2 items) up to a dropped link: `resumable_after[i]` is the `seq` of the resumable checkpoint a verifier holds after frame i (null: none yet). `kept` is the last one, as `{ frame, seq, hash }`; `kept_early` the one over 2 items. `request` is the resumed call's sealed request (the unary request sealed at iat + 1, the same cti), which `Cratestack-Resume: base64url(kept.frame)` accompanied. `positive` is the server's continuation: a verifier seeded with `kept` yields only the items after `kept.seq`. Each `negative` is fed to a verifier seeded with `kept` (`seeded`: false, to an unseeded one) and refuses at frame `refused_at` (null: the stream ended without its terminal checkpoint) with `error`, a ChainError variant name a binding need not reproduce.",
+    "first": {
+      "frames": [
+        "01",
+        "02",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05853830258206480fd7441affde95b3e0d12722900c1a34f0be3198ef9adbc63a5500c6693e7582d84015820e95b17d4f0bd2cb145bdad985d332a557cd29fd30db3dff9c0004156c137834a18c846637572736f725840010e1d542e321a581aada9dcaac3e8e09ca77c132d81156f3a9e7ed872a0b44950b787cb585a8bb2f2942a16ae5c7538c81d9f6097b28de730255798f6b0af06",
+        "03",
+        "04",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa0585383045820bd879bbc485490b584f2ac74ce789b65af2675390eb8f4901d8e10335fe5f314582d84015820e95b17d4f0bd2cb145bdad985d332a557cd29fd30db3dff9c0004156c137834a18c846637572736f7258405a1a78c5375fe094552e38ae187f9cf76d3d92d51e5ed3bab4fe616c8f0440c854c2aee4123e574320a85d9777318f84ae74d4d37f375c19377a7bb4cea34f07",
+        "05"
+      ],
+      "resumable_after": [
+        null,
+        null,
+        2,
+        2,
+        2,
+        4,
+        4
+      ]
+    },
+    "kept": {
+      "frame": "d9bf05d2844da201320448be5de2f4bcdc383aa0585383045820bd879bbc485490b584f2ac74ce789b65af2675390eb8f4901d8e10335fe5f314582d84015820e95b17d4f0bd2cb145bdad985d332a557cd29fd30db3dff9c0004156c137834a18c846637572736f7258405a1a78c5375fe094552e38ae187f9cf76d3d92d51e5ed3bab4fe616c8f0440c854c2aee4123e574320a85d9777318f84ae74d4d37f375c19377a7bb4cea34f07",
+      "hash": "bd879bbc485490b584f2ac74ce789b65af2675390eb8f4901d8e10335fe5f314",
+      "seq": 4
+    },
+    "kept_early": {
+      "frame": "d9bf05d2844da201320448be5de2f4bcdc383aa05853830258206480fd7441affde95b3e0d12722900c1a34f0be3198ef9adbc63a5500c6693e7582d84015820e95b17d4f0bd2cb145bdad985d332a557cd29fd30db3dff9c0004156c137834a18c846637572736f725840010e1d542e321a581aada9dcaac3e8e09ca77c132d81156f3a9e7ed872a0b44950b787cb585a8bb2f2942a16ae5c7538c81d9f6097b28de730255798f6b0af06",
+      "hash": "6480fd7441affde95b3e0d12722900c1a34f0be3198ef9adbc63a5500c6693e7",
+      "seq": 2
+    },
+    "negative": [
+      {
+        "error": "Mismatch",
+        "events": [
+          {
+            "kind": "item"
+          },
+          {
+            "kind": "item"
+          }
+        ],
+        "frames": [
+          "03",
+          "04",
+          "d9bf05d2844da201320448be5de2f4bcdc383aa0585383045820bd879bbc485490b584f2ac74ce789b65af2675390eb8f4901d8e10335fe5f314582d840158209a36a2ae4d62d30783e1ead4da15ba1a065e8cd00b74e685693d9f5444213e7218c846637572736f725840a768f197162072641411ad7de577e05dd636f551dcb86d828b52a056a9ff20fde2db7ccffa1e00091d812621d2ce4a2df5e830648e42bf0f968d1c7d896eb90a",
+          "05",
+          "06",
+          "d9bf05d2844da201320448be5de2f4bcdc383aa058538306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681c582d840158209a36a2ae4d62d30783e1ead4da15ba1a065e8cd00b74e685693d9f5444213e7218c846637572736f725840d575fe726a8485d4e5b2c503e0a85ee101e07b687bea837d3d1462c242ebd2bdc894b7c894ee1dc366d3f49ff95cecf95e3af73ebee23396e98d408c5e2ce200",
+          "d9bf05d2844da201320448be5de2f4bcdc383aa058258306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681cf558401f347040a57c2f794ec14353579757303de5ebee6cf4229497b6436c2f655eaf4439c5400bfe4bd91152431e4fd779692bb23c23ce9a4fafa42c72050e6c4a01"
+        ],
+        "name": "continuation-of-an-earlier-checkpoint",
+        "refused_at": 2,
+        "seeded": true,
+        "status": 200
+      },
+      {
+        "error": "BadSignature",
+        "events": [
+          {
+            "kind": "item"
+          },
+          {
+            "kind": "item"
+          }
+        ],
+        "frames": [
+          "05",
+          "06",
+          "d9bf05d2844da201320448be5de2f4bcdc383aa058538306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681c582d84015820e95b17d4f0bd2cb145bdad985d332a557cd29fd30db3dff9c0004156c137834a18c846637572736f725840d04c449c2dca75e0bba3cf6095bde6eeea3a91fb2abee5ea2f280ff391727773c6255387f5ea15bb3a79e70d91377595cd8a8dbc0bef080b695eb9b1c686f204",
+          "d9bf05d2844da201320448be5de2f4bcdc383aa058258306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681cf55840045c2bb525ad350965719353812aaa0a9bd6f2bfe517cda9f0b2eb0d4a1e7d12415731aafc52e669214a08d3c6e0ff286c11ebcf1bba29a0bc1f8e9e2325430f"
+        ],
+        "name": "continuation-sealed-for-the-first-request",
+        "refused_at": 2,
+        "seeded": true,
+        "status": 200
+      },
+      {
+        "error": "Mismatch",
+        "events": [
+          {
+            "kind": "item"
+          },
+          {
+            "kind": "item"
+          }
+        ],
+        "frames": [
+          "09",
+          "06",
+          "d9bf05d2844da201320448be5de2f4bcdc383aa058538306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681c582d840158209a36a2ae4d62d30783e1ead4da15ba1a065e8cd00b74e685693d9f5444213e7218c846637572736f725840d575fe726a8485d4e5b2c503e0a85ee101e07b687bea837d3d1462c242ebd2bdc894b7c894ee1dc366d3f49ff95cecf95e3af73ebee23396e98d408c5e2ce200",
+          "d9bf05d2844da201320448be5de2f4bcdc383aa058258306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681cf558401f347040a57c2f794ec14353579757303de5ebee6cf4229497b6436c2f655eaf4439c5400bfe4bd91152431e4fd779692bb23c23ce9a4fafa42c72050e6c4a01"
+        ],
+        "name": "tampered-item",
+        "refused_at": 2,
+        "seeded": true,
+        "status": 200
+      },
+      {
+        "error": "Mismatch",
+        "events": [
+          {
+            "kind": "item"
+          },
+          {
+            "kind": "item"
+          }
+        ],
+        "frames": [
+          "05",
+          "06",
+          "d9bf05d2844da201320448be5de2f4bcdc383aa058538306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681c582d840158209a36a2ae4d62d30783e1ead4da15ba1a065e8cd00b74e685693d9f5444213e7218c846637572736f725840d575fe726a8485d4e5b2c503e0a85ee101e07b687bea837d3d1462c242ebd2bdc894b7c894ee1dc366d3f49ff95cecf95e3af73ebee23396e98d408c5e2ce200",
+          "d9bf05d2844da201320448be5de2f4bcdc383aa058258306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681cf558401f347040a57c2f794ec14353579757303de5ebee6cf4229497b6436c2f655eaf4439c5400bfe4bd91152431e4fd779692bb23c23ce9a4fafa42c72050e6c4a01"
+        ],
+        "name": "unseeded-verifier",
+        "refused_at": 2,
+        "seeded": false,
+        "status": 200
+      },
+      {
+        "error": "Incomplete",
+        "events": [],
+        "frames": [],
+        "name": "cut-after-0-frames",
+        "refused_at": null,
+        "seeded": true,
+        "status": 200
+      },
+      {
+        "error": "Incomplete",
+        "events": [
+          {
+            "kind": "item"
+          }
+        ],
+        "frames": [
+          "05"
+        ],
+        "name": "cut-after-1-frames",
+        "refused_at": null,
+        "seeded": true,
+        "status": 200
+      },
+      {
+        "error": "Incomplete",
+        "events": [
+          {
+            "kind": "item"
+          },
+          {
+            "kind": "item"
+          }
+        ],
+        "frames": [
+          "05",
+          "06"
+        ],
+        "name": "cut-after-2-frames",
+        "refused_at": null,
+        "seeded": true,
+        "status": 200
+      },
+      {
+        "error": "Incomplete",
+        "events": [
+          {
+            "kind": "item"
+          },
+          {
+            "kind": "item"
+          },
+          {
+            "covered": 6,
+            "kind": "covers"
+          }
+        ],
+        "frames": [
+          "05",
+          "06",
+          "d9bf05d2844da201320448be5de2f4bcdc383aa058538306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681c582d840158209a36a2ae4d62d30783e1ead4da15ba1a065e8cd00b74e685693d9f5444213e7218c846637572736f725840d575fe726a8485d4e5b2c503e0a85ee101e07b687bea837d3d1462c242ebd2bdc894b7c894ee1dc366d3f49ff95cecf95e3af73ebee23396e98d408c5e2ce200"
+        ],
+        "name": "cut-after-3-frames",
+        "refused_at": null,
+        "seeded": true,
+        "status": 200
+      }
+    ],
+    "positive": {
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 6,
+          "kind": "covers"
+        },
+        {
+          "covered": 6,
+          "kind": "end"
+        }
+      ],
+      "frames": [
+        "05",
+        "06",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa058538306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681c582d840158209a36a2ae4d62d30783e1ead4da15ba1a065e8cd00b74e685693d9f5444213e7218c846637572736f725840d575fe726a8485d4e5b2c503e0a85ee101e07b687bea837d3d1462c242ebd2bdc894b7c894ee1dc366d3f49ff95cecf95e3af73ebee23396e98d408c5e2ce200",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa058258306582011c36df1d41b03b6784b1a8f4cf8eca9a4eb648f3a1ba9211db98bb851cd681cf558401f347040a57c2f794ec14353579757303de5ebee6cf4229497b6436c2f655eaf4439c5400bfe4bd91152431e4fd779692bb23c23ce9a4fafa42c72050e6c4a01"
+      ],
+      "name": "resumed",
+      "seeded": true,
+      "status": 200
+    },
+    "request": "d2845827a301320448be5de2f4bcdc383a0fa2061a6ab13b8107503c9a5e71d20b48f6a1c7e4029b6d5f83a05870a7626964500192f5a87c3e7b219d4f6a1e2c3b4d5e6570617965726d416d696e61205463686f75706f66616d6f756e741a0001e8486863757272656e6379635841466673746174757367736574746c65646a637265617465645f61741a6ab13b80646e6f74656972656e7420736570745840c25c0ea98824945f7ad2d015ba7161e68d5d2f89578af8bfb0ae774c00765571d571e82c013449555e3a82ac05fa0f5ed6a97aa552239c314b898a8b1a0c4a00",
+    "request_iat": 1790000001
+  }
 }

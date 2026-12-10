@@ -17,6 +17,7 @@ use wasm_bindgen::prelude::*;
 use super::convert;
 use super::envelope::ClientEnvelope;
 use super::error::{self, from_error, misuse};
+use super::resume;
 
 /// The type every chain covers; the answer's `Cratestack-Payload-Type` must
 /// name it exactly.
@@ -25,7 +26,7 @@ const CBOR_SEQ: &str = "application/cbor-seq";
 /// Verifies one signed stream, an item at a time.
 #[wasm_bindgen]
 pub struct StreamOpener {
-    verifier: Option<ChainVerifier>,
+    pub(super) verifier: Option<ChainVerifier>,
 }
 
 #[wasm_bindgen]
@@ -33,7 +34,10 @@ impl ClientEnvelope {
     /// Start verifying the signed stream that answers `sealedRequest` with
     /// HTTP `status` (its `Cratestack-Payload-Type`, `responsePayloadType`,
     /// must be `application/cbor-seq`). COSE_Sign1 only: a Mac0 holder could
-    /// forge the chain.
+    /// forge the chain. `resume` is the checkpoint the request resumed
+    /// (`Cratestack-Resume`, cratestack#1019): `{ frame, seq, hash }` as
+    /// `StreamOpener.resumeCheckpoint` gave it, or `undefined`. The chain then
+    /// continues from it.
     #[wasm_bindgen(js_name = openStream)]
     pub fn open_stream(
         &self,
@@ -41,17 +45,20 @@ impl ClientEnvelope {
         sealed_request: &[u8],
         status: u16,
         response_payload_type: Option<String>,
+        resume: &JsValue,
     ) -> Result<StreamOpener, JsValue> {
+        let from = resume::parse(resume)?;
         let call = convert::binding(binding, &self.audience)?;
         if response_payload_type.as_deref() != Some(CBOR_SEQ) {
             return Err(error::object(error::REJECTED, ""));
         }
         let bind = call.chain_response(sealed_request, status).into_owned();
-        let verifier = self
-            .inner
-            .chain_verifier(bind)
-            .map_err(from_error)?
-            .ok_or_else(|| misuse("a Mac0 envelope cannot verify a signed stream"))?;
+        let verifier = match &from {
+            None => self.inner.chain_verifier(bind),
+            Some(from) => self.inner.resumed_chain_verifier(bind, from),
+        }
+        .map_err(from_error)?
+        .ok_or_else(|| misuse("a Mac0 envelope cannot verify a signed stream"))?;
         Ok(StreamOpener {
             verifier: Some(verifier),
         })

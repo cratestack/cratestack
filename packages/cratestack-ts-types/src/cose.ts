@@ -129,6 +129,21 @@ export type CoseStreamEvent =
   | { readonly kind: "covers"; readonly covered: number }
   | { readonly kind: "end"; readonly covered: number; readonly failed?: Uint8Array | undefined };
 
+/** A checkpoint of a signed stream that verified and carried a resume token
+ *  (`@stream(resumable)`, cratestack#1019): items `1..=seq` were authentic, and
+ *  a server takes the `frame` back in `Cratestack-Resume` to continue the stream
+ *  after them. The verifier (Rust) produces it; `hash` is the running hash the
+ *  resumed chain continues from, which only it computes and reads. Hand it back
+ *  to `openStream` unchanged. */
+export interface CoseResumeCheckpoint {
+  /** The checkpoint as received (`#6.48901(COSE_Sign1)`). */
+  readonly frame: Uint8Array;
+  /** The items it covers. */
+  readonly seq: number;
+  /** `h_seq`, 32 bytes. */
+  readonly hash: Uint8Array;
+}
+
 /** Verifies one signed (chain-mode) stream, an item at a time. Every hash and
  *  every checkpoint signature is Rust's; the caller frames the body into
  *  top-level cbor-seq items (see {@link CoseChunkFeeder}). */
@@ -142,6 +157,10 @@ export interface CoseStreamOpener {
   finish(): void;
   /** Items hashed so far, authenticated or not. */
   readonly items: number;
+  /** The latest checkpoint that verified and carried a resume token, or
+   *  `undefined`. It changes only when a checkpoint verifies: a refused or
+   *  forged one is never kept. */
+  readonly resumeCheckpoint: CoseResumeCheckpoint | undefined;
 }
 
 /** Seals requests and opens responses for one service. */
@@ -177,12 +196,16 @@ export interface CoseClient {
    *  answer's `Cratestack-Payload-Type`, which must be `application/cbor-seq`.
    *  The request asked for it with `Accept:
    *  application/vnd.cratestack.cose-seq+cbor-seq`. Sign1 only: a Mac0 holder
-   *  could forge a chain, so a Mac0 client throws `misuse`. */
+   *  could forge a chain, so a Mac0 client throws `misuse`. `resume` is the
+   *  checkpoint the request sent in `Cratestack-Resume`: the answer continues
+   *  that chain, so the verifier starts at its count and hash and the stream
+   *  yields only the items after `resume.seq`. */
   openStream(
     binding: CoseCallBinding,
     sealedRequest: Uint8Array,
     status: number,
     responsePayloadType?: string | undefined,
+    resume?: CoseResumeCheckpoint | undefined,
   ): CoseStreamOpener;
   openResponse(
     body: Uint8Array,

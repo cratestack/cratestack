@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Resumable signed streams: the TypeScript client resumes (#1019)
+
+**Additive.** Refs #1019 (ADR 0006 section 6). A dropped signed `@stream(resumable)` can be resumed from `@cratestack/cbor`, as the Rust client does; the Dart client is still open.
+
+- **napi and wasm (`@cratestack/cbor-node`, `@cratestack/cbor-web`):** `StreamOpener.resumeCheckpoint` is the latest checkpoint that verified and carried a resume token, as `{ frame, seq, hash }`, or `undefined`; only a verified checkpoint is ever kept. `ClientEnvelope.openStream` takes that object back as an optional last argument and continues the chain from its count and hash (`CoseEnvelope::resumed_chain_verifier`), so the stream yields only the items after `seq`. A malformed object is `misuse`. No hash logic in TypeScript.
+- **`@cratestack/cbor` (`/cose`):** `ResumeTracker` (`latest()`), `ResumeToken` (`seq`, `headerValue()`, `checkpoint`, `fromCheckpoint(..)`) and a `resume: { tracker?, from? }` option on `createSealedStreamLink`, `createSealedFetch` and `sealedFetch`. The tracker records a checkpoint only after it verified and its items were released; `from` sends `Cratestack-Resume` (base64url, no padding) and seeds the verifier. A continuation that is not the one asked for ends the stream with `CoseFailure` `rejected`; `from` on a call that asks for no signed stream is `misuse`.
+- **`@cratestack/ts-types`:** `CoseResumeCheckpoint`, `CoseStreamOpener.resumeCheckpoint` and the `resume` argument of `CoseClient.openStream`.
+- **Vectors:** `chain.json` gains a `resume` section (a dropped stream, the kept checkpoint, the resumed request and its continuation, and negative continuations), derived and checked by `chain_vectors.rs`, and run by the napi and wasm Rust tests and the shared TypeScript conformance suite.
+
 ### Composite primary keys: typed Postgres builders for `@@id([a, b])` models (#1449)
 
 **Additive; no breaking change.** Refs #1449 (the deferred half of #136). Only the server-side builders ship here: REST routes, RPC ops, the generated clients, the embedded (SQLite) runtime and composite foreign keys are still pending, and `include_client_schema!`, `include_embedded_schema!` and the CLI generators still refuse `@@id`.
@@ -21,7 +30,7 @@
 - **`cratestack-cose`:** `ChainVerifier::resume_checkpoint()` (the latest verified checkpoint a server takes back, `ResumeCheckpoint { frame, seq, hash }`) and `CoseEnvelope::resumed_chain_verifier(bind, &ResumeCheckpoint)`, a verifier whose hash and count continue the dropped stream under the resumed request's binding.
 - **Rust client (feature `cose`):** `ResumeTracker` (`client.with_resume_tracker(&tracker)` records the latest resumable verified checkpoint of every signed stream), `ResumeToken` (`seq()`, `header_value()`, and `checkpoint()` / `from_checkpoint(..)` to keep one across a restart) and `client.resuming(token)`, which sends `Cratestack-Resume` and verifies the continuation from the token's count and hash. Works on the generated REST `*_streamed` methods and the RPC `call_streaming`.
 - **Refusals:** a forged, foreign-operation or other-principal checkpoint, and the header on a procedure that is not `@stream(resumable)`, are refused with a 400 (the layer checks from #1556, now covered end to end through the generated server and client).
-- **Not done:** TypeScript and Dart do not send `Cratestack-Resume` yet. Their chain verification is the shared Rust verifier (TypeScript) or absent (Dart), so a resume bstr in a checkpoint already verifies there.
+- **Not done:** Dart does not send `Cratestack-Resume` yet (TypeScript does, see the entry above). Their chain verification is the shared Rust verifier (TypeScript) or absent (Dart), so a resume bstr in a checkpoint already verifies there.
 - **Tests:** `crates/cratestack-api/tests/cose_client_resume_{rest,rpc}.rs` (a stream dropped at 80% resumes with items 81 to 100 exactly and the chain verifies; a resumed stream is resumable in turn; forged, other-operation and non-resumable refusals), `crates/cratestack-cose/tests/chain_resume_verify.rs`, codegen tests in `cratestack-macros`.
 
 ### TypeScript clients open a signed subscription as a verified chain (#1020)

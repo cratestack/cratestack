@@ -30,6 +30,7 @@ fn open(chain: &Value, status: u16) -> StreamOpener {
             &unhex(case["cose"].as_str().unwrap()),
             status,
             Some("application/cbor-seq".to_owned()),
+            &JsValue::UNDEFINED,
         )
         .map_err(|e| format!("{e:?}"))
         .expect("opener")
@@ -91,7 +92,10 @@ fn a_stream_not_named_cbor_seq_a_mac0_client_and_a_spent_opener_are_refused() {
     let bound = binding(&case["binding"]);
     let ed = envelope(&keys, "ed25519", None);
     for named in [None, Some("application/cbor".to_owned())] {
-        let error = ed.open_stream(&bound, &sealed, 200, named).err().unwrap();
+        let error = ed
+            .open_stream(&bound, &sealed, 200, named, &JsValue::UNDEFINED)
+            .err()
+            .unwrap();
         assert_eq!(code(&error), ("rejected".to_owned(), String::new()));
     }
     let mac0 = envelope(&keys, "hmac-256-64", None);
@@ -101,6 +105,7 @@ fn a_stream_not_named_cbor_seq_a_mac0_client_and_a_spent_opener_are_refused() {
             &sealed,
             200,
             Some("application/cbor-seq".to_owned()),
+            &JsValue::UNDEFINED,
         )
         .err()
         .unwrap();
