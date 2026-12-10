@@ -12,6 +12,7 @@ pub(super) const READERS: &[(&str, &[&str])] = &[
     (
         "@@allow",
         &[
+            "cratestack-cli/src/cli_handlers/check_policy.rs",
             "cratestack-cli/src/contract/ops_cmd/collect.rs",
             "cratestack-client-typescript/src/types.rs",
             "cratestack-lsp/src/completion.rs",
@@ -25,6 +26,7 @@ pub(super) const READERS: &[(&str, &[&str])] = &[
     (
         "@@deny",
         &[
+            "cratestack-cli/src/cli_handlers/check_policy.rs",
             "cratestack-cli/src/contract/ops_cmd/collect.rs",
             "cratestack-macros/src/policy/model.rs",
             "cratestack-policy/src/audit.rs",
@@ -33,6 +35,7 @@ pub(super) const READERS: &[(&str, &[&str])] = &[
     (
         "@allow",
         &[
+            "cratestack-cli/src/cli_handlers/check_policy.rs",
             "cratestack-cli/src/contract/ops_cmd/collect.rs",
             "cratestack-core/src/procedure_route.rs",
             "cratestack-lsp/src/completion.rs",
@@ -47,6 +50,7 @@ pub(super) const READERS: &[(&str, &[&str])] = &[
     (
         "@deny",
         &[
+            "cratestack-cli/src/cli_handlers/check_policy.rs",
             "cratestack-cli/src/contract/ops_cmd/collect.rs",
             "cratestack-macros/src/policy/procedure.rs",
             "cratestack-policy/src/audit.rs",
