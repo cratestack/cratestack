@@ -56,6 +56,8 @@ pub enum GeneratedDefault {
     Now,
     Uuid,
     Cuid,
+    /// `uuidv7()`: `DEFAULT uuidv7()`, PostgreSQL 18. Filled by the database.
+    UuidV7,
 }
 
 impl From<BuiltinDefault> for GeneratedDefault {
@@ -64,6 +66,7 @@ impl From<BuiltinDefault> for GeneratedDefault {
             BuiltinDefault::Now => Self::Now,
             BuiltinDefault::Uuid => Self::Uuid,
             BuiltinDefault::Cuid => Self::Cuid,
+            BuiltinDefault::UuidV7 => Self::UuidV7,
         }
     }
 }
@@ -74,6 +77,7 @@ impl From<GeneratedDefault> for BuiltinDefault {
             GeneratedDefault::Now => Self::Now,
             GeneratedDefault::Uuid => Self::Uuid,
             GeneratedDefault::Cuid => Self::Cuid,
+            GeneratedDefault::UuidV7 => Self::UuidV7,
         }
     }
 }

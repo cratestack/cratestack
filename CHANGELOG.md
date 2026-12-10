@@ -11,6 +11,15 @@
 - **Not done (step 2, still open):** unescaping literals the way `@regex` does and sharing the reader with `@regex`/`@default`. Legalising the refused spellings changes what they mean, so it stays a separate breaking release. Docs and skills companions follow after merge.
 - **Tests:** `cratestack-macros` `tests_literal_readings` (one test per defect), `cratestack-policy` literal, ast, in-list and analysis tests, and `crates/cratestack-pg/tests/contract_ops_agreement.rs` against real Postgres (the refused fixture models are gone).
 
+### `postgres_min_version` datasource setting and `@default(uuidv7())` (#1452, item 1)
+
+**Additive.** Refs #1452. First slice of the PostgreSQL 18/19 proposal: the setting that gates version-specific SQL, and its first user.
+
+- **`datasource db { postgres_min_version = 18 }`:** the oldest PostgreSQL major version the generated SQL may assume. Unset (the default) keeps today's SQL byte for byte. A value below 16, one that is not a whole number (`"18"`, `18.1`, `latest`), or any value on a `provider = "sqlite"` datasource is refused by `cratestack check`.
+- **`@default(uuidv7())`:** a builtin next to `uuid()`, on a `Uuid` or `String` field. The migration writes `DEFAULT uuidv7()` (time-ordered keys keep B-tree primary keys compact), and introspection reads `uuidv7()` back as the builtin. The database fills the column: the create input omits it, as for `uuid()`, and cratestack does not generate a v4 in Rust. The schema is refused, naming the field and the setting, unless `postgres_min_version` is 18 or more, and on a `sqlite` datasource.
+- **Still open from #1452:** item 2 (`NOT VALID` / `VALIDATE CONSTRAINT`), item 3 (`ON CONFLICT ... DO SELECT`, PostgreSQL 19), item 4 (`RETURNING OLD`/`NEW`), item 5 (`WITHOUT OVERLAPS` keys).
+- **Tests:** parser and core unit tests, migrate emit/introspection tests, and `crates/cratestack-pg/tests/uuidv7_default.rs` against PostgreSQL 18, which skips unless `CRATESTACK_TEST_DATABASE_URL_PG18` is set.
+
 ### Array columns: `String[]`, `Int[]`, `BigInt[]`, `Float[]`, `Boolean[]`, `Uuid[]`, `DateTime[]` on a Postgres model, `any_of`, `has` (#1448, #1450)
 
 **Additive; one behaviour change.** Refs #1448, Refs #1450. A list-valued scalar model field used to be refused at schema validation (#229). It is now a `NOT NULL` Postgres array column (`text[]`, `bigint[]`, `uuid[]`, ...). An empty list is `'{}'`, never `NULL`.
