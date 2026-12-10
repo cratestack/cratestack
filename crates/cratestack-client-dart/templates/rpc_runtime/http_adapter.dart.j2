@@ -1,6 +1,3 @@
-bool _isCborSeqContentType(String? contentType) =>
-    _cratestackMimeOf(contentType) == 'application/cbor-seq';
-
 /// The RPC adapter, written once over a [CratestackHttpTransport].
 ///
 /// It owns the headers, the CBOR/JSON choice and the dispatch on the answer's

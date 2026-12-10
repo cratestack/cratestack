@@ -74,7 +74,6 @@ mod wasm {
     // fix landed on one and not the other. `cargo check` on the host does
     // not catch this; only a wasm32 build does.
     use cratestack::DateTime;
-    use cratestack_rusqlite::ddl::*;
     use cratestack_rusqlite::opfs;
     use cratestack_rusqlite::*;
     use std::cell::RefCell;
@@ -106,14 +105,10 @@ mod wasm {
     /// Bootstraps the `Note` table on first call.
     #[wasm_bindgen]
     pub fn open_db(filename: &str) -> Result<(), JsValue> {
-        let runtime = RusqliteRuntime::open(filename)
+        // Creates the schema, or wipes and re-creates it when the stored
+        // digest differs: the local cache is rebuilt from the server.
+        let runtime = cratestack_schema::store::open_or_reset(filename)
             .map_err(|error| JsValue::from_str(&format!("open failed: {error}")))?;
-        runtime
-            .with_connection(|conn| {
-                conn.execute_batch(&create_table_sql(&cratestack_schema::NOTE_MODEL))?;
-                Ok(())
-            })
-            .map_err(|error| JsValue::from_str(&format!("bootstrap failed: {error}")))?;
         RUNTIME.with(|cell| {
             *cell.borrow_mut() = Some(runtime);
         });
@@ -124,18 +119,23 @@ mod wasm {
     /// when the host page isn't running this code inside a worker).
     #[wasm_bindgen]
     pub fn open_in_memory() -> Result<(), JsValue> {
-        let runtime = RusqliteRuntime::open_in_memory()
+        let runtime = cratestack_schema::store::open(":memory:")
             .map_err(|error| JsValue::from_str(&format!("open_in_memory failed: {error}")))?;
-        runtime
-            .with_connection(|conn| {
-                conn.execute_batch(&create_table_sql(&cratestack_schema::NOTE_MODEL))?;
-                Ok(())
-            })
-            .map_err(|error| JsValue::from_str(&format!("bootstrap failed: {error}")))?;
         RUNTIME.with(|cell| {
             *cell.borrow_mut() = Some(runtime);
         });
         Ok(())
+    }
+
+    /// Close the open database and delete `filename` from OPFS with its
+    /// `-journal`, `-wal` and `-shm` files (sign-out). Another tab holding
+    /// the store makes this fail rather than delete under it.
+    #[wasm_bindgen]
+    pub async fn delete_db(filename: &str) -> Result<(), JsValue> {
+        RUNTIME.with(|cell| cell.borrow_mut().take());
+        opfs::delete_store(filename, &opfs::OpfsOptions::default())
+            .await
+            .map_err(|error| JsValue::from_str(&format!("delete failed: {error}")))
     }
 
     fn with_runtime<R>(
@@ -246,20 +246,27 @@ pub use wasm::*;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use cratestack::DateTime;
-    use cratestack_rusqlite::ddl::*;
+    use cratestack::{DateTime, delete_store};
     use cratestack_rusqlite::*;
     use uuid::Uuid;
 
     #[test]
+    fn store_survives_reopen_and_delete_store_removes_it() {
+        let dir = std::env::temp_dir().join(format!("tauri-web-store-{}", Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("notes.db");
+        drop(cratestack_schema::store::open_or_reset(&path).unwrap());
+        // A second open finds the recorded digest and changes nothing.
+        drop(cratestack_schema::store::open_or_reset(&path).unwrap());
+        assert!(path.exists());
+        delete_store(&path).unwrap();
+        assert!(!path.exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn in_memory_crud_round_trip() {
-        let runtime = RusqliteRuntime::open_in_memory().unwrap();
-        runtime
-            .with_connection(|conn| {
-                conn.execute_batch(&create_table_sql(&cratestack_schema::NOTE_MODEL))?;
-                Ok(())
-            })
-            .unwrap();
+        let runtime = cratestack_schema::store::open(":memory:").unwrap();
         let notes = ModelDelegate::new(&runtime, &cratestack_schema::NOTE_MODEL);
         let now = DateTime::now();
         let created = notes

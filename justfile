@@ -1266,6 +1266,13 @@ verify-dart:
 	    echo "=== flutter test (domain error passthrough): $pkg ==="
 	    (lib="$(native_cbor_vendored_lib_for "$pkg")" && cd "$pkg" && CRATESTACK_CBOR_NATIVE_LIB="$lib" flutter test "test/domain_error_${transport}_test.dart")
 	  fi
+	  # cratestack#998: a list-returning REST procedure's `...Streamed` sibling,
+	  # through the HTTP seam: incremental delivery, the mid-stream error item.
+	  if [ "$fixture" = "ci_rest" ]; then
+	    cp "crates/cratestack-client-dart/tests/fixtures/streamed_procedures_rest_test.dart" "$pkg/test/"
+	    echo "=== flutter test (streamed list procedures over cbor-seq): $pkg ==="
+	    (lib="$(native_cbor_vendored_lib_for "$pkg")" && cd "$pkg" && CRATESTACK_CBOR_NATIVE_LIB="$lib" flutter test test/streamed_procedures_rest_test.dart)
+	  fi
 	  # cratestack#1002: the shared `conformance/cbor-seq/` vectors (Rust and
 	  # TypeScript run the same files) through the generated pure-Dart cbor-seq
 	  # scanner.
@@ -2881,6 +2888,10 @@ cbor-verify-package:
 	target_dir="$(cargo metadata --no-deps --format-version=1 | python3 -c "import json,sys;print(json.load(sys.stdin)['target_directory'])")"
 	export CRATESTACK_COSE_SERVER="$target_dir/debug/examples/cose_roundtrip_server"
 	export CRATESTACK_COSE_REQUIRE_LIVE=1
+	# The Flutter runtime's signed round trip (cratestack#1011) drives the same
+	# server through `FlutterRuntime::with_envelope`, the Rust side of the bridge.
+	echo "=== cargo test (cratestack-client-flutter cose_runtime: FlutterRuntime signed round trip) ==="
+	cargo test --locked -p cratestack-client-flutter --features cose --test cose_runtime
 	echo "=== dart pub get: $pkg ==="
 	(cd "$pkg" && dart pub get)
 	echo "=== dart test (native backend, @TestOn('vm')): $pkg ==="

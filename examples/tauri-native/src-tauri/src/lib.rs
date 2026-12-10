@@ -17,7 +17,6 @@ use std::sync::OnceLock;
 use cratestack::DateTime;
 use cratestack_client_rust::{ClientConfig, CratestackClient};
 use cratestack_codec_cbor::CborCodec;
-use cratestack_rusqlite::ddl::create_table_sql;
 use cratestack_rusqlite::{ModelDelegate, RusqliteRuntime};
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, State};
@@ -204,16 +203,11 @@ fn build_app_state(db_path: &std::path::Path) -> Result<AppState, String> {
     if let Some(parent) = db_path.parent() {
         std::fs::create_dir_all(parent).map_err(|error| format!("create app data dir: {error}"))?;
     }
-    let runtime =
-        RusqliteRuntime::open(db_path).map_err(|error| format!("open sqlite: {error}"))?;
-    runtime
-        .with_connection(|conn| {
-            conn.execute_batch(&create_table_sql(
-                &notes_schema::cratestack_schema::NOTE_MODEL,
-            ))?;
-            Ok(())
-        })
-        .map_err(|error| format!("bootstrap notes table: {error}"))?;
+    // Creates the tables and indexes in one transaction and records the schema
+    // digest. A store from a different schema is an error here; a cache that
+    // the server can refill would call `open_or_reset` to wipe and re-create.
+    let runtime = notes_schema::cratestack_schema::store::open(db_path)
+        .map_err(|error| format!("open notes store: {error}"))?;
     Ok(AppState { runtime })
 }
 
@@ -256,15 +250,8 @@ mod tests {
     use super::*;
 
     fn in_memory_state() -> AppState {
-        let runtime = RusqliteRuntime::open_in_memory().expect("open in-memory sqlite");
-        runtime
-            .with_connection(|conn| {
-                conn.execute_batch(&create_table_sql(
-                    &notes_schema::cratestack_schema::NOTE_MODEL,
-                ))?;
-                Ok(())
-            })
-            .expect("bootstrap");
+        let runtime = notes_schema::cratestack_schema::store::open(":memory:")
+            .expect("open and bootstrap in-memory store");
         AppState { runtime }
     }
 

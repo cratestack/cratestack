@@ -21,6 +21,34 @@ impl FlutterRuntime {
         })
     }
 
+    /// A runtime that seals every request and opens every response
+    /// (cratestack#1011). `config.transport.envelope` must name the
+    /// envelope's mode (`CoseSign1` for Sign1, `CoseMac0` for Mac0) and the
+    /// codec must be CBOR; `contracts` is the generated schema's
+    /// `OP_CONTRACTS`. Raw requests must be RPC ones, and streams are refused
+    /// until the chain verification of cratestack#1009 lands.
+    #[cfg(feature = "cose")]
+    pub fn with_envelope(
+        config: FlutterRuntimeConfig,
+        envelope: &crate::cose::FlutterClientEnvelope,
+        contracts: cratestack_core::OpContracts,
+    ) -> Result<Self, FlutterRuntimeError> {
+        let sealed = envelope
+            .to_client_envelope()
+            .map_err(|error| FlutterRuntimeError {
+                code: RuntimeErrorCode::BadInput as u32,
+                http_status: None,
+                message: error.message,
+                remote_code: None,
+                remote_body: None,
+            })?;
+        let handle = RuntimeHandle::with_envelope(config.into(), sealed, contracts)
+            .map_err(FlutterRuntimeError::from)?;
+        Ok(Self {
+            inner: Mutex::new(handle),
+        })
+    }
+
     pub fn execute(&self, request: FlutterRequest) -> Result<FlutterResponse, FlutterRuntimeError> {
         let handle = self.inner.lock().map_err(|error| FlutterRuntimeError {
             code: RuntimeErrorCode::State as u32,

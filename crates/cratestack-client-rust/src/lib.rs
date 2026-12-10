@@ -11,6 +11,8 @@ mod fake_support;
 mod idempotency;
 #[cfg(feature = "middleware")]
 mod middleware;
+#[cfg(feature = "cose")]
+mod offline;
 mod remote_refusal;
 mod rpc;
 mod runtime;
@@ -66,6 +68,8 @@ pub use fake_support::{UNIMPLEMENTED_CODE, replay_stream};
 pub use idempotency::RequestIdempotency;
 #[cfg(feature = "middleware")]
 pub use middleware::MiddlewareError;
+#[cfg(feature = "cose")]
+pub use offline::{FlushReport, FlushStop, OfflineQueue, Rejection};
 pub use remote_refusal::Challenges;
 pub use rpc::batch::BatchBuilder;
 pub use rpc::batch_call::{BatchHandle, BatchableCall};

@@ -179,6 +179,7 @@ pub use store::{
     InMemoryStateStore, JsonFileStateStore, MAX_TTL_SECS, PersistedClientState, RateLimitConfig,
     RateLimitDecision, RateLimitStore, RequestJournalEntry, bucket_ttl_secs, scope_ttl_secs,
 };
+pub use store::{Enqueued, OfflineQueueStore, QueueItem, QueueStatus, QueuedRequest};
 pub use subscription::{SubscriptionDispatcher, SubscriptionOpen, SubscriptionStream};
 pub use subscription_revocation::{
     DEFAULT_MAX_TOMBSTONES, REVOCATION_CHANNEL, ResyncPolicy, RevocationKey, RevocationKeysFn,
