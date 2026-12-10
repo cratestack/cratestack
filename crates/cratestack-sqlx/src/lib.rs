@@ -6,6 +6,7 @@ mod advisory;
 mod audit;
 pub mod backplane;
 mod bound;
+mod clock;
 mod delegate;
 mod descriptor;
 mod error;
@@ -126,18 +127,20 @@ pub use cratestack_sql::{
 pub use cratestack_sql::{SpatialDistanceExpr, SpatialFilter, SpatialPoint, point};
 pub use delegate::{
     ModelDelegate, ScopedAggregate, ScopedAggregateColumn, ScopedAggregateCount, ScopedBatchCreate,
-    ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert, ScopedCreateRecord,
-    ScopedCreateWithoutReturning, ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany,
-    ScopedFindManyWith, ScopedFindUnique, ScopedInsertIfAbsent, ScopedModelDelegate,
-    ScopedProjectedFindMany, ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet,
-    ScopedUpdateRecord, ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing,
-    ViewDelegate, ViewDelegateNoUnique,
+    ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert, ScopedClaim,
+    ScopedClaimSet, ScopedCreateRecord, ScopedCreateWithoutReturning, ScopedDeleteMany,
+    ScopedDeleteRecord, ScopedFindMany, ScopedFindManyWith, ScopedFindUnique,
+    ScopedGroupedAggregate, ScopedInsertIfAbsent, ScopedModelDelegate, ScopedProjectedFindMany,
+    ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet, ScopedUpdateRecord,
+    ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing, ViewDelegate,
+    ViewDelegateNoUnique,
 };
 pub use descriptor::{SqlxRuntime, enqueue_event_outbox, ensure_event_outbox_table};
 pub use query::{
-    Aggregate, AggregateColumn, AggregateCount, BatchCreate, BatchDelete, BatchGet, BatchUpdate,
-    BatchUpdateItem, BatchUpsert, CreateRecord, CreateWithoutReturning, DeleteMany, DeleteRecord,
-    FindMany, FindManyWith, FindUnique, InsertIfAbsent, ProjectedFindMany, ProjectedFindUnique,
-    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
-    UpsertRecordDoNothing, create_record_with_executor, update_record_with_executor,
+    Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
+    BatchUpdate, BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord,
+    CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
+    GroupedAggregate, InsertIfAbsent, Lock, ProjectedFindMany, ProjectedFindUnique, UpdateMany,
+    UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
+    UpsertRecordDoNothing, WideInt, agg, create_record_with_executor, update_record_with_executor,
 };

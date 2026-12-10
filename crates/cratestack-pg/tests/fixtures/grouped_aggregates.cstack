@@ -1,0 +1,26 @@
+// Fixture for grouped aggregates (cratestack#1446): a row-scoped read
+// policy plus soft delete, so a grouped census has two independent
+// reasons to diverge from a naive `GROUP BY` over the whole table.
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+// Named for this test file: table names are `pluralize(snake_case(name))`
+// and each test file runs as its own process against one shared Postgres
+// (guarded by `fixture_table_names.rs`).
+model GroupedJob {
+  id Int @id
+  kind String
+  ownerId Int
+  dueAt Int
+  amount Int
+
+  @@soft_delete
+  @@allow("read", ownerId == auth().id)
+}

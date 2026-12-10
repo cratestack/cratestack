@@ -11,6 +11,7 @@ use super::scoped_aggregate::ScopedAggregate;
 use super::scoped_batch::{
     ScopedBatchCreate, ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert,
 };
+use super::scoped_claim::ScopedClaim;
 use super::scoped_create_without_returning::ScopedCreateWithoutReturning;
 use super::scoped_delete::{ScopedDeleteMany, ScopedDeleteRecord};
 use super::scoped_find_many::ScopedFindMany;
@@ -73,6 +74,11 @@ impl<'a, M: 'static, PK: 'static> ScopedModelDelegate<'a, M, PK> {
 
     pub fn update(&self, id: PK) -> ScopedUpdateRecord<'a, M, PK> {
         ScopedUpdateRecord::new(self.delegate.update(id), self.ctx.clone())
+    }
+
+    /// Bounded one-statement `SKIP LOCKED` claim; see [`crate::Claim`].
+    pub fn claim(&self) -> ScopedClaim<'a, M, PK> {
+        ScopedClaim::new(self.delegate.claim(), self.ctx.clone())
     }
 
     pub fn update_many(&self) -> ScopedUpdateMany<'a, M, PK> {

@@ -13,6 +13,39 @@
 - **Upsert unchanged:** `.upsert(..)` (and `.do_nothing()`) probes and updates by plain columns, so it rejects `any()` and `expression(..)` with a `Validation` error naming `insert_if_absent`. Expression-index upserts are not part of this change.
 - **Server-side Rust API only.** No REST route, RPC procedure or generated client changes.
 
+### Row-locking reads (`.lock(Lock::..)`) and the database clock (`tx.now()`) (#1418)
+
+**Additive; one narrowing (below).** A generated model could not take a row lock, and no call read the database's clock, so serializing two writers on one row needed raw SQL. Refs #1418.
+
+- **Lock modes:** `find_unique(..)` and `find_many()` (and their `.select(..)` / `.include(..)` forms, on the plain and `.bind(ctx)` delegates) take `.lock(Lock::{Update, NoKeyUpdate, Share, KeyShare})`, emitting `FOR UPDATE`, `FOR NO KEY UPDATE`, `FOR SHARE` or `FOR KEY SHARE`. `.nowait()` (fails with SQLSTATE `55P03`) and `.skip_locked()` pick the wait mode. `.for_update()` stays and means `.lock(Lock::Update)`. `Lock` is exported from `cratestack`. The lock is held until the transaction commits or rolls back: run the read with `run_in_tx(tx, ctx)` inside `db.transaction(..)`.
+- **Narrowing:** a locked read on the bare pool (`.lock(..).run(ctx)` or `.for_update().run(ctx)` outside `@isolation`) now returns `CratestackError::BadRequest`; the lock would have ended with the statement, so it never protected anything. A `.nowait()` / `.skip_locked()` without `.lock(..)` is refused the same way. This is a runtime error, not a compile error: the builders are shared with the unlocked read, and a typed split would double every wrapper.
+- **Policies:** the read policy and soft-delete scope apply as before, in the same statement, so only the rows the caller may read are locked. The filter is part of the locking statement, and Postgres re-checks it after waiting for a lock. Only the model's own rows are locked: not the rows a relation filter reads, nor the side-loaded relation of `.include(..)`.
+- **Database clock:** `tx.now()` is `clock_timestamp()`, `tx.transaction_now()` is `transaction_timestamp()`, and `db.now()` is `clock_timestamp()` on the pool, all as `cratestack::DateTime`. Stamp with `now()`; use `transaction_now()` for one identical time across a transaction. `@default(now())` is still the application's clock; use `functions = ["clock_timestamp"]` for a database-filled default.
+- **Embedded (`cratestack-rusqlite`):** no change and no lock API. SQLite has no row locks (its write transaction already locks the whole database), so `.lock(..)` does not exist on the embedded delegates: using it is a compile error, not a silent no-op.
+- **Keep the locked section short:** a lock held across slow work widens contention. Take locks in one order, before the first write.
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes.
+
+### `claim()`: take a bounded batch in one `ORDER BY .. LIMIT .. FOR UPDATE SKIP LOCKED .. RETURNING` statement (#1441)
+
+**Additive; no breaking change.** A job, notification or webhook queue claimed rows with a locked read and then an update: two statements, so two workers could pick the same row between them, or one waited on the other's locks. `claim()` is one statement and never waits on a held row.
+
+- **New API (Postgres):** `db.<model>().claim()` and `.bind(ctx).claim()`, with `.where_(..)`, `.where_expr(..)`, `.where_any(..)`, `.where_optional(..)`, `.order_by(..)`, `.limit(n)`, `.set(input)`, `.preview_sql()`, `.run(&ctx)` and `.run_in_tx(&mut tx, &ctx)`. It returns `Vec<M>`: exactly the rows updated, at most `n`, in no guaranteed order. A short or empty batch is normal (held rows are skipped).
+- **SQL:** `UPDATE t SET .. WHERE pk IN (SELECT pk FROM t WHERE <filters> AND <update policy> ORDER BY .. LIMIT n FOR UPDATE SKIP LOCKED) RETURNING ..`. A relation filter renders as an `EXISTS` subquery, which `FOR UPDATE` does not extend into: only this model's rows are locked, never the related row.
+- **Same as `update_many`:** the update policy, the soft-delete filter, `@version` auto-bump, `@@audit` and `@@emit(updated)` per claimed row. `.set(input)` takes the caller's values (a lease instant, a claim token), not the database clock.
+- **Differences from `update_many`:** `.limit(n)` with `n >= 1` is required (a claim is bounded; it fails otherwise), and no filter is required.
+- **Not in this change:** a per-group limit before the global one (`limit_per`, the webhook dispatcher's per-tenant fairness) and a SQLite form (no row locks there).
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes (AGENTS.md rule 4 concerns generated surfaces; there is none here). Tests: `crates/cratestack-pg/tests/claim_batch.rs`.
+
+### Grouped aggregates: `aggregate().group_by([..]).select([..])` returning typed rows on the caller's transaction (#1446)
+
+**Additive; no breaking change.** `aggregate()` had one scalar per round trip and no `GROUP BY`, so a per-kind census needed N queries or raw SQL (which neither applies `@@allow(read)` nor joins the caller's snapshot).
+
+- **New API (Postgres, server-side Rust):** `db.<model>().bind(ctx).aggregate().group_by([col, ..]).select([agg::count_all(), agg::min(col), ..])`, then `.run::<T>()` or `.run_in_tx::<T>(&mut tx)`. `T` is any `sqlx::FromRow<PgRow>` type; output columns are the group columns plus each aggregate's alias (`count`, or `<fn>_<column>` by default; override with `.alias("..")`). Also on the unscoped builder (`.run(&ctx)` / `.run_in_tx(&mut tx, &ctx)`), with `.where_*`, `.preview_scoped_sql()`, and `agg::{count_all, count, sum, avg, min, max}`.
+- **`FILTER`:** `agg::count_all().filter(job::dueAt().lt(20))` renders `COUNT(*) FILTER (WHERE ..)`; several aggregates per row, each with its own filter.
+- **Exact wide sums:** `agg::sum(col).as_text()` casts to `::text`; decode as `Option<WideInt>` (an `i128`) so a `SUM(bigint)` above `i64::MAX` is exact.
+- **Policy and snapshot:** the model's read policy and soft-delete column are applied to the rows before grouping (same `WHERE` as `find_many`/`count`), and `.run_in_tx` runs on the caller's transaction, so it shares that snapshot. Groups are ordered by the group columns. An empty `select` or a duplicate output name is a `Validation` error.
+- **Server-side Rust API on Postgres only.** No REST route, RPC procedure or generated client changes, and no SQLite (`cratestack-rusqlite`) equivalent yet. `HAVING` is not included.
+
 ### Lock-free `insert_if_absent`: `INSERT ... ON CONFLICT DO NOTHING RETURNING` with no UPDATE privilege (#1376)
 
 **Additive; no breaking change.** `.upsert(..).do_nothing()` resolves the conflict under a `SELECT ... FOR UPDATE` row lock, which Postgres only grants to a role with UPDATE privilege, and it needs a client-supplied id. The new variant fits append-only stores (nonce stores, idempotency ledgers, evidence logs) whose role may only INSERT and SELECT.
