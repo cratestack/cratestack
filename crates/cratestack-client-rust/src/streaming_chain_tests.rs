@@ -108,6 +108,7 @@ pub(super) async fn consume_with(
     let chain = ChainStream {
         verifier,
         consumption,
+        tracker: None,
     };
     chain.pump(chunks, tx, std::convert::identity).await;
     let mut seen = Vec::new();
