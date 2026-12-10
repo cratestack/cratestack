@@ -1394,6 +1394,11 @@ final class _RouteTemplate {
 /// `flutter analyze --fatal-warnings`.
 const String _cratestackPlainCborAccept = 'application/cbor, application/json;q=0.9';
 
+/// The `Accept` of a streamed call: the sequence preferred, then the buffered
+/// answers a server without a sequence codec gives.
+const String _cratestackCborSeqAccept =
+    'application/cbor-seq, application/cbor, application/json;q=0.9';
+
 /// A path's non-empty segments. Both the request path (`/api/posts/1`) and a
 /// route template (`/posts/{id}`) start with `/`, so a plain split leads with
 /// an empty segment; matching on the trailing segments must not compare that
@@ -1487,7 +1492,7 @@ class CratestackHttpAdapter implements CratestackClientAdapter {
     CratestackRequest request, {
     CratestackCallOptions? options,
   }) async {
-    final (wire, plan, _) = await _prepareRequest(request, options);
+    final (wire, plan, _) = await _prepareRequest(request, options, stream: false);
     final response = await transport.send(wire);
     return _decodeResponse(response, plan);
   }
@@ -1498,7 +1503,7 @@ class CratestackHttpAdapter implements CratestackClientAdapter {
   ) async {
     final expectedOp = _preparedRestOp(request.method, request.path, preparedBasePath);
     if (expectedOp == null) throw const FormatException('Invalid prepared route');
-    final (wire, plan, op) = await _prepareRequest(request, options);
+    final (wire, plan, op) = await _prepareRequest(request, options, stream: false);
     if (op != expectedOp || _effectivePreparedKey(options?.idempotencyKey, [request.headers, options?.headers])?.isNotEmpty != true || op == null) {
       throw const FormatException('A known operation and idempotency key are required');
     }
@@ -1520,8 +1525,9 @@ class CratestackHttpAdapter implements CratestackClientAdapter {
   }
 
   Future<(CratestackHttpRequest, _CompactCall?, String?)> _prepareRequest(
-    CratestackRequest request, CratestackCallOptions? options,
-  ) async {
+    CratestackRequest request, CratestackCallOptions? options, {
+    required bool stream,
+  }) async {
     final plainBody = await _encodeBody(format, request.body);
     final op = compact == null ? null : _cratestackRestOp(request.method, request.path);
     final plan = op == null
@@ -1532,6 +1538,7 @@ class CratestackHttpAdapter implements CratestackClientAdapter {
             format,
             op,
             idempotencyKey: _effectivePreparedKey(options?.idempotencyKey, [request.headers, options?.headers]),
+            stream: stream,
           );
     final body = plan?.encode(plainBody) ?? plainBody;
     final wire = CratestackHttpRequest(
@@ -1550,9 +1557,9 @@ class CratestackHttpAdapter implements CratestackClientAdapter {
             // a JSON codec can fail a request that did not name JSON
             // (cratestack#303).
             'Accept': format == CratestackWireFormat.json
-                ? 'application/json'
-                : plan?.accept(_cratestackPlainCborAccept) ??
-                    _cratestackPlainCborAccept,
+                ? (stream ? 'application/json, application/cbor-seq;q=0.9' : 'application/json')
+                : plan?.accept(stream ? _cratestackCborSeqAccept : _cratestackPlainCborAccept) ??
+                    (stream ? _cratestackCborSeqAccept : _cratestackPlainCborAccept),
             if (body != null)
               'Content-Type': format == CratestackWireFormat.json
                   ? 'application/json'

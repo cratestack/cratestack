@@ -202,6 +202,7 @@ pub(crate) fn build_procedure(
     occupied_type_names: &BTreeSet<String>,
     enum_names: &BTreeSet<&str>,
 ) -> ProcedureView {
+    let streamed = crate::streamed_procedure::streamed_item(procedure, enum_names);
     ProcedureView {
         name: procedure.name.clone(),
         op_id: cratestack_core::procedure_op_key(procedure, true),
@@ -225,5 +226,7 @@ pub(crate) fn build_procedure(
             cratestack_core::ProcedureKind::Mutation => "mutation",
         },
         frames: procedure.frames().map(cratestack_core::FramesMode::as_str),
+        streamed_item_type: streamed.clone().map(|(item_type, _)| item_type),
+        streamed_item_decode_expr: streamed.map(|(_, decode)| decode),
     }
 }

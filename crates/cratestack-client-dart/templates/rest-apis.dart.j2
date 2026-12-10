@@ -49,6 +49,34 @@ class {{ client_class_name }} {
     );
   }
 
+{% if has_streamed_procedures %}
+  /// [execute] for a list-returning route, as a stream of its items. It
+  /// needs the generated HTTP adapter, which owns the transport.
+  Stream<Object?> executeStream(
+    String method,
+    String path, {
+    Object? body,
+    Map<String, Object?>? queryParameters,
+    CratestackCallOptions? options,
+  }) {
+    final adapter = _adapter;
+    if (adapter is! CratestackHttpAdapter) {
+      return Stream<Object?>.error(UnsupportedError(
+        'Streaming needs a CratestackHttpAdapter; ${adapter.runtimeType} cannot stream.',
+      ));
+    }
+    return adapter.executeStream(
+      CratestackRequest(
+        method: method,
+        path: '$basePath$path',
+        queryParameters: queryParameters,
+        body: body,
+      ),
+      options: options,
+    );
+  }
+
+{% endif %}
 {% for accessor in model_accessors %}
   {{ accessor.api_class_name }} get {{ accessor.accessor }} => {{ accessor.api_class_name }}(this);
 {% endfor %}
@@ -312,6 +340,27 @@ class ProceduresApi {
     return {{ procedure.return_decode_expr }};
   }
 
+{% endfor %}
+{% for procedure in procedures %}
+{% if procedure.streamed_item_type %}
+  /// Streaming sibling of [{{ procedure.method_name }}]: asks for
+  /// `application/cbor-seq` and yields each item as it arrives. A failure
+  /// mid-stream is the stream's [CratestackRestException]; a server that
+  /// answers with one buffered array is read in full and replayed.
+  Stream<{{ procedure.streamed_item_type }}> {{ procedure.method_name }}Streamed({{ procedure.args_name }} args, {
+    CratestackCallOptions? options,
+  }) {
+    return _client
+        .executeStream(
+          'POST',
+          '{{ procedure.route }}',
+          body: args.toWire(),
+          options: options,
+        )
+        .map((item) => {{ procedure.streamed_item_decode_expr }});
+  }
+
+{% endif %}
 {% endfor %}
 {% for procedure in subscription_procedures %}
   /// Subscribes to `{{ procedure.name }}`. A policy or setup refusal is the

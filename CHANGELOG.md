@@ -26,6 +26,17 @@
 
 No user-visible change; no decoder bug was found. `just verify-dart` now runs every `conformance/cbor-seq/*.json` vector (whole, byte by byte and split at every offset, the same as the Rust and TypeScript runners) through the generated `CratestackCborSeqScanner`, and CI's Dart and TypeScript jobs now also run when `conformance/**` changes. With this, all three framers consume one vector set.
 
+### Signed offline queue: sign at creation, persist the exact bytes and the counter atomically (#1015, Rust client, SQLite store)
+
+**Additive; no breaking change.** Refs #1015 (ADR 0006 §5, §7; Q4 decided SQLite for `window`). TypeScript and Dart clients, the Redis store and the JSON-file store are follow-ups.
+
+- **Sign at creation:** `OfflineQueue::enqueue(call, url)` (`cratestack-client-rust`, feature `cose`) seals a call with the device's next counter as its `cti` and stores the exact sealed bytes, with the headers the seal depends on. `iat` records when the mutation was made, and nothing is re-signed at upload.
+- **Counter and bytes in one write:** the counter lives in the store (`OfflineQueueStore::last_counter`) and `OfflineQueueStore::enqueue` advances it and stores the item in one transaction, so a crash leaves both or neither and a counter is never reissued. If another writer takes the counter meanwhile, `enqueue` seals again under the new one. Purging delivered items never lowers the counter.
+- **Flush:** `OfflineQueue::flush(&reqwest::Client)` replays the stored bytes unchanged in counter order. `2xx` is delivered. A `401` (the one answer a `window` server gives to a replay, a counter below the window or a bad signature) or any other `4xx` but `408`/`429` marks the item rejected, reports it in `FlushReport::rejected` and is never retried; the flush goes on. A transport error, `408`, `429` or `5xx` stops the flush and leaves the item pending, so the same bytes are resent later.
+- **New API:** `cratestack_core::{OfflineQueueStore, QueuedRequest, QueueItem, QueueStatus, Enqueued}`; `cratestack_client_store_sqlite::SqliteStateStore` implements `OfflineQueueStore` (new tables, created on open); `cratestack_cose::CoseEnvelope::{kid, counter_cti, with_counter}`; `SealCall::counter`, `ClientEnvelope::kid`, `OfflineQueue`, `FlushReport`, `FlushStop`, `Rejection`.
+- **Not in this change:** verifying the answer's signature on flush (the stored request digest and binding are not persisted yet), upload over `/rpc/batch` (the next ticket), the idempotency-key retry path, the TypeScript, Dart and Redis queues, docs and skills pages.
+- Tests: `crates/cratestack-client-store-sqlite/tests/offline_queue_store.rs` (injected failures between the counter and the item, restart, exact bytes, verify after restart), `offline_queue_flush.rs` (end to end against `CoseEnvelope::server_windowed` with `InMemoryReplayWindowStore`: accepted then replay refused, out of order inside the window, below the window, transient failure), `crates/cratestack-cose/tests/counter_seal.rs`.
+
 ### Signed streams: chain mode, the server half (#1008, first slice)
 
 **Additive; no breaking change.** A signed request had no way to receive a `@stream` answer: it got one buffered, sealed array, or a sealed `406`. Refs #1008 (client decoding is #1009, the per-op cadence override is open).
@@ -60,6 +71,16 @@ No user-visible change; no decoder bug was found. `just verify-dart` now runs ev
 - **Limits:** `compactKeys` is JSON-only and stays inert under a non-JSON codec; `prepare()` / `executePrepared()` always speak JSON. A `Bytes` field travels as a CBOR byte string and a `bigint` / `Decimal` as its canonical string, as on RPC.
 - **Tests:** `crates/cratestack-client-typescript/tests/rest_cbor_generator.rs` (every preset) and `tests/rest_cbor_round_trip.rs` (a real HTTP server on the published `@cratestack/cbor`: model round trip, CBOR error body, custom codec, JSON default, absent peer). `tests/snapshots/tiny_rest` and `examples/react-vite-swr/client` are regenerated.
 - **Not in this change:** cbor-seq streaming (#997 onward), COSE.
+
+### Dart REST client: list-returning procedures stream as `application/cbor-seq` (#998)
+
+**Additive; no breaking change.** Refs #998 (child of #1022).
+
+- **New API (generated Dart REST client):** every procedure that returns a plain list (`T[]`) gets a `<name>Streamed` sibling returning `Stream<T>`. It sends `Accept: application/cbor-seq` and yields each item as its bytes arrive, the body never buffered. The buffered `<name>` call is unchanged.
+- **Errors:** a mid-stream `Tag(48900)` item ends the stream with the existing `CratestackRestException` (`code`, `message`, `details` read as on any REST error), not a decode failure; a non-2xx answer throws the same exception before any item; a server that answers with one buffered array (`application/cbor`, JSON) is read in full and replayed item by item. A body that stops mid-item is a `FormatException`.
+- **Shared decoder, no second copy:** the REST runtime includes the RPC runtime's `CborSeqDecoderHandle`, `CborSeqStreamTransformer` and pure-Dart `CratestackCborSeqScanner`. `CratestackHttpAdapter` takes the same optional `cborSeqDecoder:` hook as `CratestackRpcHttpAdapter`, so an FFI-backed scanner plugs into both. Items decode through the package's own codec, native `cratestack_cbor` or pure Dart. The new surface (`CratestackHttpAdapter.executeStream`, the client's `executeStream`) is emitted only for a schema with a list-returning procedure.
+- **Not in this slice:** Riverpod stream providers; model list routes (`GET /<model>`).
+- Generated output of every REST package changes slightly (the adapter's request builder takes a `stream:` flag); `examples/flutter-riverpod/client` is regenerated. Tests: `crates/cratestack-client-dart/tests/streamed_procedures_rest.rs`, and `tests/fixtures/streamed_procedures_rest_test.dart` under `just verify-dart` (incremental delivery, mid-stream error).
 
 ### Publish the server's COSE keys at `/.well-known/cratestack/cose-keys` and pin them at enrolment (#1012, first slice)
 

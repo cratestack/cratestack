@@ -1,6 +1,7 @@
 //! [`CoseEnvelope`]: the COSE implementation of `CratestackEnvelope`.
 
 mod builder;
+mod counter;
 mod open_api;
 mod trait_impl;
 mod windowed;
@@ -174,8 +175,7 @@ impl CoseEnvelope {
         .await
     }
 
-    /// [`seal_response`](Self::seal_response) for a value, encoded in
-    /// place as [`seal_request_value`](Self::seal_request_value) does.
+    /// [`seal_response`](Self::seal_response) for a value, encoded in place.
     pub async fn seal_response_value<C, T>(
         &self,
         codec: &C,

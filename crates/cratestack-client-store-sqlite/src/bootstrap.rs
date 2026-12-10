@@ -32,6 +32,9 @@ pub(crate) fn bootstrap(
             ",
         )
         .map_err(sqlite_error)?;
+    connection
+        .execute_batch(crate::offline_queue::OFFLINE_SCHEMA)
+        .map_err(sqlite_error)?;
     let exists = connection
         .query_row("SELECT 1 FROM state_meta WHERE singleton = 1", [], |row| {
             row.get::<_, i64>(0)

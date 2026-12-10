@@ -44,6 +44,17 @@ impl SqliteStateStore {
     pub fn path(&self) -> &Path {
         &self.path
     }
+
+    /// Runs `f` on the locked connection.
+    pub(crate) fn with_connection<T>(
+        &self,
+        f: impl FnOnce(&mut Connection) -> Result<T, CratestackError>,
+    ) -> Result<T, CratestackError> {
+        let mut connection = self.connection.lock().map_err(|error| {
+            CratestackError::Internal(format!("failed to lock SQLite state store: {error}"))
+        })?;
+        f(&mut connection)
+    }
 }
 
 impl ClientStateStore for SqliteStateStore {
