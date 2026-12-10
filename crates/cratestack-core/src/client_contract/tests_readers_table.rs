@@ -95,7 +95,14 @@ pub(super) const READERS: &[(&str, &[&str])] = &[
             "cratestack-macros/src/view/descriptor.rs",
         ],
     ),
-    ("@@audit", &["cratestack-macros/src/model/descriptor.rs"]),
+    (
+        "@@audit",
+        &[
+            "cratestack-macros/src/model/descriptor.rs",
+            "cratestack-sqlx/src/query/write/create_without_returning.rs",
+            "cratestack-sqlx/src/query/write/insert_if_absent_no_returning.rs",
+        ],
+    ),
     ("@@retain", &["cratestack-macros/src/model/descriptor.rs"]),
     (
         "@@soft_delete",
@@ -164,6 +171,8 @@ pub(super) const READERS: &[(&str, &[&str])] = &[
             "cratestack-core/src/events.rs",
             "cratestack-macros/src/event.rs",
             "cratestack-macros/src/procedure/registry_method.rs",
+            "cratestack-sqlx/src/query/write/create_without_returning.rs",
+            "cratestack-sqlx/src/query/write/insert_if_absent_no_returning.rs",
             "cratestack-studio/src/api/records/guards.rs",
             "cratestack-studio/src/data/model_info.rs",
         ],
