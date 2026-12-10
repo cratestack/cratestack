@@ -101,3 +101,6 @@ procedure ticks(args: TickerArgs): Tick[]
         attrs,
     );
 }
+
+#[path = "tests_stream_resumable.rs"]
+mod resumable;

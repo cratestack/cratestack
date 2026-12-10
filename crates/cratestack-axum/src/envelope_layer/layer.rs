@@ -4,6 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::time::Duration;
 
+use cratestack_core::schema::ResumableStreams;
 use cratestack_core::{AcceptedContracts, StreamCadence, SubscriptionFrames};
 use tower::Layer;
 
@@ -30,6 +31,9 @@ pub(super) struct Config {
     /// The subscriptions marked `@frames(unsigned)`, per op key: the ones
     /// that may be opened signed (`signed_subscription.rs`, cratestack#1378).
     pub(super) subscriptions: SubscriptionFrames,
+    /// The `@stream(resumable)` ops, per op key: the only ones that accept
+    /// `Cratestack-Resume` (`resume.rs`, cratestack#1019).
+    pub(super) resumable: ResumableStreams,
     /// The longest a signed subscription streams.
     pub(super) max_signed_stream_life: Duration,
     /// When a signed stream emits a checkpoint.
@@ -86,6 +90,7 @@ impl EnvelopeLayer {
             contracts,
             max_contract_trials: DEFAULT_MAX_CONTRACT_TRIALS,
             subscriptions: &[],
+            resumable: &[],
             max_signed_stream_life: DEFAULT_MAX_SIGNED_STREAM_LIFE,
             stream_cadence: StreamCadence::default(),
             policy: None,
@@ -122,6 +127,7 @@ impl fmt::Debug for EnvelopeLayer {
             .field("mount_prefix", &self.config.mount_prefix)
             .field("allow_unresolved", &self.config.allow_unresolved)
             .field("max_body_bytes", &self.config.max_body_bytes)
+            .field("resumable_streams", &self.config.resumable.len())
             .field(
                 "unsigned_frames_subscriptions",
                 &self.config.subscriptions.len(),

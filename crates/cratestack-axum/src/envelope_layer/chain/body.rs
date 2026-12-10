@@ -30,9 +30,15 @@ use futures_util::stream::{self, Stream, StreamExt};
 use tokio::time::{Instant, timeout_at};
 
 use super::frames::{Frame, Kind, MAX_ITEM_BYTES, classify, next_item};
+use super::resume::Feed;
 
 /// The body of a chain-mode response over the handler's `inner` body.
-pub(super) fn chain_body(inner: Body, sealer: Box<dyn StreamSealer>, interval: Duration) -> Body {
+pub(super) fn chain_body(
+    inner: Body,
+    sealer: Box<dyn StreamSealer>,
+    interval: Duration,
+    feed: Option<Feed>,
+) -> Body {
     let state = Chain {
         source: Box::pin(inner.into_data_stream()),
         buffer: BytesMut::new(),
@@ -40,6 +46,7 @@ pub(super) fn chain_body(inner: Body, sealer: Box<dyn StreamSealer>, interval: D
         out: VecDeque::new(),
         due: None,
         interval,
+        feed,
         done: false,
     };
     Body::from_stream(frames(state))
@@ -61,6 +68,8 @@ struct Chain {
     /// When the first item without a checkpoint is due one.
     due: Option<Instant>,
     interval: Duration,
+    /// Cursors for a resumable stream's checkpoints.
+    feed: Option<Feed>,
     done: bool,
 }
 
@@ -121,6 +130,9 @@ impl Chain {
                 let Some(sealer) = self.sealer.as_mut() else {
                     return;
                 };
+                if let Some(feed) = &self.feed {
+                    feed.note(sealer.as_mut(), &item);
+                }
                 match sealer.seal_item(item).await {
                     Ok(sealed) => {
                         self.out.push_back(sealed.item);

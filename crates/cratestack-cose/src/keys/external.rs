@@ -157,6 +157,10 @@ impl CoseSigner for ExternalSigner {
         &self.kid
     }
 
+    fn own_verify_key(&self) -> Option<CoseVerifyKey> {
+        Some(self.key.clone())
+    }
+
     async fn sign(&self, to_be_signed: &[u8]) -> Result<Vec<u8>, CratestackError> {
         let signature = (self.sign)(to_be_signed.to_vec()).await?;
         let signature = match self.alg {

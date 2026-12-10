@@ -26,7 +26,7 @@ pub(super) fn validate_procedure_isolation_scope(
     if procedure
         .attributes
         .iter()
-        .any(|attribute| attribute.raw == "@stream")
+        .any(cratestack_core::schema::is_stream_attribute)
     {
         return Err(span_error(
             format!(

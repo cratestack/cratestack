@@ -13,7 +13,7 @@ use std::sync::Arc;
 use axum::body::Body;
 use axum::extract::Request;
 use axum::response::Response;
-use cratestack_core::{NONCE_HEADER, RequestNonce, request_digest_unsigned};
+use cratestack_core::{CratestackError, NONCE_HEADER, RequestNonce, request_digest_unsigned};
 use http::request::Parts;
 
 use super::bound::Bound;
@@ -36,6 +36,17 @@ pub(super) async fn handle<S: Inner>(
     seal_required: bool,
 ) -> Response {
     let path = parts.uri.path().to_owned();
+    // Resuming an unsigned stream is out of scope (cratestack#1019): a
+    // restart from the top, answered as if it were a resume, would mislead.
+    if parts
+        .headers
+        .contains_key(cratestack_core::schema::RESUME_HEADER)
+    {
+        let error = CratestackError::BadRequest(
+            "`Cratestack-Resume` resumes a signed stream only: sign the request".to_owned(),
+        );
+        return refusal::bad_request(&parts.headers, &path, error);
+    }
     let Some(nonce) = nonce(&parts) else {
         if seal_required {
             return unsealable::refuse(&parts.headers, &path, Unsealable::Nonce);
@@ -96,6 +107,7 @@ pub(super) async fn handle<S: Inner>(
         context: SealContext::empty(),
         strict: seal_required,
         chain: false,
+        resume: None,
         headers: parts.headers.clone(),
         path,
     };

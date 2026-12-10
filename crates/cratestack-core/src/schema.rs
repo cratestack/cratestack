@@ -32,6 +32,7 @@ pub mod spatial;
 mod sql_body;
 pub mod sql_reserved_words;
 pub mod storage_names;
+pub mod stream_attribute;
 pub mod topic;
 mod type_ref_cursor;
 pub mod view;
@@ -79,6 +80,10 @@ pub use spatial::{canonical_geometry_subtype, geometry_subtype_names};
 pub use storage_names::{
     MAP_ARGUMENT_FORM, RESERVED_TABLE_PREFIXES, SQL_IDENTIFIER_MAX_BYTES, StorageNameKind,
     map_marker_name, parse_map_name, validate_sql_identifier,
+};
+pub use stream_attribute::{
+    RESUME_HEADER, ResumableStreams, STREAM_ATTRIBUTE, StreamOptions, is_stream_attribute,
+    parse_stream_attribute,
 };
 pub use topic::Topic;
 pub use view::{View, ViewSource};

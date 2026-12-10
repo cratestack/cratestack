@@ -110,6 +110,7 @@ impl EnvelopeLayerBuilder {
                 contracts: self.contracts,
                 max_contract_trials: self.max_contract_trials,
                 subscriptions: self.subscriptions,
+                resumable: self.resumable,
                 max_signed_stream_life: self.max_signed_stream_life,
                 stream_cadence: self.stream_cadence,
                 max_body_bytes: self.max_body_bytes,

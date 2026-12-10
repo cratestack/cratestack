@@ -46,6 +46,7 @@ mod lock_prune;
 mod ops;
 mod owned;
 mod project;
+mod resumable_table;
 mod table;
 #[cfg(test)]
 mod tests;
@@ -94,6 +95,7 @@ pub use lock::{ContractLock, Generation, LOCK_FORMAT, LockError};
 pub use lock_ops::Incompatible;
 pub use lock_prune::Pruned;
 pub use ops::{ClientOp, OpTarget, client_ops, op_keys};
+pub use resumable_table::{is_resumable_stream, resumable_streams};
 pub use table::{
     AcceptedContracts, BATCH_CONTRACT_KEY, OpContracts, bound_contracts, find_contract,
 };

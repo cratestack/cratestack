@@ -5,11 +5,14 @@
 
 use axum::body::Body;
 use axum::response::Response;
-use cratestack_core::{COSE_SEQ_MEDIA_TYPE, PAYLOAD_TYPE_HEADER, ResponseBinding};
+use cratestack_core::{
+    COSE_SEQ_MEDIA_TYPE, CratestackError, PAYLOAD_TYPE_HEADER, ResponseBinding, ResumeCursors,
+};
 use http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use http::{HeaderValue, StatusCode};
 
 use super::body::chain_body;
+use super::resume::Feed;
 use crate::envelope_layer::media;
 use crate::envelope_layer::seal::Sealer;
 use crate::transport::CBOR_SEQUENCE_CONTENT_TYPE;
@@ -45,20 +48,38 @@ impl Sealer {
             CBOR_SEQUENCE_CONTENT_TYPE,
         );
         let config = &self.inputs.config;
-        let sealer =
-            match config
+        let from = self.resume.as_ref().and_then(|resume| resume.from.as_ref());
+        let sealer = match from {
+            Some(from) => config
                 .envelope
-                .stream_sealer(&bind, config.stream_cadence, &self.context)
-            {
-                Ok(Some(sealer)) => sealer,
-                Ok(None) => return Chained::Passed(response),
-                Err(error) => {
-                    return Chained::Sent(
-                        self.seal_error(StatusCode::INTERNAL_SERVER_ERROR, error)
-                            .await,
-                    );
-                }
-            };
+                .resumed_stream_sealer(&bind, config.stream_cadence, from),
+            None => config
+                .envelope
+                .stream_sealer(&bind, config.stream_cadence, &self.context),
+        };
+        let sealer = match sealer {
+            Ok(Some(sealer)) => sealer,
+            // A resumed stream the envelope cannot continue is not an
+            // unresumed one: answering it would restart the stream.
+            Ok(None) if from.is_none() => return Chained::Passed(response),
+            Ok(None) => {
+                let error = CratestackError::Internal("cannot continue a resumed stream".into());
+                return Chained::Sent(
+                    self.seal_error(StatusCode::INTERNAL_SERVER_ERROR, error)
+                        .await,
+                );
+            }
+            Err(error) => {
+                return Chained::Sent(
+                    self.seal_error(StatusCode::INTERNAL_SERVER_ERROR, error)
+                        .await,
+                );
+            }
+        };
+        let feed = Feed::new(
+            self.resume.as_ref(),
+            response.extensions().get::<ResumeCursors>().cloned(),
+        );
         let (mut parts, body) = response.into_parts();
         parts.headers.remove(CONTENT_LENGTH);
         parts
@@ -68,7 +89,7 @@ impl Sealer {
             PAYLOAD_TYPE_HEADER,
             HeaderValue::from_static(CBOR_SEQUENCE_CONTENT_TYPE),
         );
-        let body = chain_body(body, sealer, config.stream_cadence.interval);
+        let body = chain_body(body, sealer, config.stream_cadence.interval, feed);
         Chained::Sent(Response::from_parts(parts, Body::new(body)))
     }
 }
