@@ -34,7 +34,7 @@ pub(super) fn compose_server_schema(
         schema,
         sha: schema_sha_consts,
         files: included_files,
-    } = match parse_schema_literal_with(schema_path, true) {
+    } = match parse_schema_literal_with(schema_path, matches!(db, ServerDb::Postgres)) {
         Ok(parsed) => parsed,
         Err(error) => return error,
     };
