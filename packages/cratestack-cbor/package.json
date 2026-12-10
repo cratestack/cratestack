@@ -24,6 +24,10 @@
   "types": "./dist/web.d.ts",
   "exports": {
     ".": {
+      "react-native": {
+        "types": "./dist/react-native.d.ts",
+        "import": "./dist/react-native.js"
+      },
       "node": {
         "types": "./dist/node.d.ts",
         "import": "./dist/node.js"
@@ -58,6 +62,10 @@
         "types": "./dist/cose-web.d.ts",
         "import": "./dist/cose-web.js"
       }
+    },
+    "./react-native": {
+      "types": "./dist/react-native.d.ts",
+      "import": "./dist/react-native.js"
     }
   },
   "files": [
