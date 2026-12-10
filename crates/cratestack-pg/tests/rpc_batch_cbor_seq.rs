@@ -355,3 +355,58 @@ async fn an_oversized_array_body_is_still_413() {
     let (status, _, _) = send(&router, "application/cbor", Body::from(body)).await;
     assert_eq!(status, StatusCode::PAYLOAD_TOO_LARGE);
 }
+
+/// A frame is dispatched through one function in both forms, so the same
+/// frames (a repeated `idem`, an unknown op, an input that does not decode)
+/// get the same answers, frame by frame.
+#[tokio::test]
+async fn the_same_frames_get_the_same_answers_in_both_forms() {
+    let request = |id: u64, op: &str, input: serde_json::Value, idem: Option<&str>| RpcRequest {
+        id,
+        op: op.to_owned(),
+        input: RpcFrameValue::from(input),
+        idem: idem.map(str::to_owned),
+    };
+    let ok = json!({ "args": { "message": "same" } });
+    let frames = vec![
+        request(1, "procedure.ping", ok.clone(), Some("key-1")),
+        request(2, "procedure.ping", ok.clone(), Some("key-1")),
+        request(3, "procedure.nope", json!({}), None),
+        request(
+            4,
+            "procedure.ping",
+            json!({ "args": { "message": 1 } }),
+            None,
+        ),
+    ];
+    let (_, _, array) = send(
+        &router(),
+        "application/cbor",
+        Body::from(CborCodec.encode(&frames).unwrap()),
+    )
+    .await;
+    let array: Vec<RpcResponseFrame> = CborCodec.decode(&array).unwrap();
+    let seq_body: Vec<u8> = frames
+        .iter()
+        .flat_map(|f| CborCodec.encode(f).unwrap())
+        .collect();
+    let (_, _, seq) = send(&router(), SEQ, Body::from(seq_body)).await;
+    let (seq, error) = read_seq(&seq);
+    assert!(error.is_none());
+    let as_json = |frames: &[RpcResponseFrame]| {
+        serde_json::to_value(
+            frames
+                .iter()
+                .map(|f| {
+                    (
+                        f.id,
+                        f.output.clone().map(Into::into),
+                        f.error.as_ref().map(|e| e.code.clone()),
+                    )
+                })
+                .collect::<Vec<(u64, Option<serde_json::Value>, Option<String>)>>(),
+        )
+        .unwrap()
+    };
+    assert_eq!(as_json(&array), as_json(&seq));
+}

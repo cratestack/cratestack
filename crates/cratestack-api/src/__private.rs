@@ -17,6 +17,7 @@ pub use cratestack_axum::rpc::{
     procedure_query_args, serve_subscription_admitted, serve_subscription_with,
     subscribe_input_query, until_credential_expires, until_principal_ends,
 };
+pub use cratestack_axum::rpc::{cbor_frame_headers, is_cbor_seq_batch, serve_cbor_seq_batch};
 /// Re-exports for the macro-emitted RPC batch dispatcher
 /// (`crates/cratestack-macros/src/include/server/rpc_module/batch.rs`).
 /// Not part of the public API surface — schema authors should never
@@ -27,4 +28,3 @@ pub use cratestack_axum::rpc::{
 /// `db = Postgres` runtime handle, which this crate cannot offer
 /// without `cratestack-sqlx`.
 pub use cratestack_axum::rpc::{decode_rpc_body, encode_rpc_value, response_to_frame};
-pub use cratestack_axum::rpc::{cbor_frame_headers, is_cbor_seq_batch, serve_cbor_seq_batch};

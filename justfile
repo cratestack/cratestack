@@ -1248,6 +1248,13 @@ verify-dart:
 	    cp "crates/cratestack-client-dart/tests/fixtures/auth_refusal_${transport}_test.dart" "$pkg/test/"
 	    echo "=== flutter test (AuthProvider refusal members + challenges): $pkg ==="
 	    (lib="$(native_cbor_vendored_lib_for "$pkg")" && cd "$pkg" && CRATESTACK_CBOR_NATIVE_LIB="$lib" flutter test "test/auth_refusal_${transport}_test.dart")
+	    # cratestack#1000: `batchSeq` sends `/rpc/batch` as cbor-seq, one
+	    # `RpcRequest` item per frame, and yields each answer as it arrives.
+	    if [ "$transport" = "rpc" ]; then
+	      cp "crates/cratestack-client-dart/tests/fixtures/batch_seq_rpc_test.dart" "$pkg/test/"
+	      echo "=== flutter test (cbor-seq batch upload): $pkg ==="
+	      (lib="$(native_cbor_vendored_lib_for "$pkg")" && cd "$pkg" && CRATESTACK_CBOR_NATIVE_LIB="$lib" flutter test test/batch_seq_rpc_test.dart)
+	    fi
 	    # cratestack#1244: a step-up refusal typed as `stepUp`, and the
 	    # retry-at-most-once helper `retryAfterStepUp`.
 	    cp "crates/cratestack-client-dart/tests/fixtures/step_up_${transport}_test.dart" "$pkg/test/"

@@ -237,8 +237,8 @@ fn generated_rpc_runtime_satisfies_exact_optional_property_types() {
     );
     assert_eq!(
         runtime.matches("signal: options.signal ?? null,").count(),
-        3,
-        "call()/batch()/stream() should all coalesce signal to null:\n{runtime}"
+        4,
+        "call()/batch()/batchSeq()/stream() should all coalesce signal to null:\n{runtime}"
     );
     assert!(
         !runtime.contains("idempotencyKey: options.idempotencyKey,"),
@@ -541,7 +541,8 @@ fn rpc_runtime_supports_composable_stream_links_chain() {
          the terminal stream link unchanged:\n{runtime}"
     );
     assert!(
-        runtime.contains("import { terminalStreamLink } from \"./stream-terminal.js\";"),
+        runtime
+            .contains("import { postBatchSeq, terminalStreamLink } from \"./stream-terminal.js\";"),
         "runtime.ts must import the stream chain's terminal link from ./stream-terminal:\n{runtime}"
     );
     let stream_body = &runtime[runtime.find("async *stream").expect("stream() must exist")..];

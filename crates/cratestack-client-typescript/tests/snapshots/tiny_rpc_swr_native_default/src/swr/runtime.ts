@@ -13,7 +13,7 @@
 // separate contracts.
 
 import type { RpcLink, RpcLinkNext, RpcLinkRequest, RpcStreamLink, RpcStreamLinkNext } from "./links.js";
-import { terminalStreamLink } from "./stream-terminal.js";
+import { postBatchSeq, terminalStreamLink } from "./stream-terminal.js";
 import { encodeBinaryAsJson, encodeWireFields } from "../models.js";
 import { createCborCodec } from "@cratestack/cbor";
 import { RpcCompactSession } from "./compact.js";
@@ -750,6 +750,31 @@ export class CratestackRpcRuntime {
     });
 
     return (await this.readUnaryResponse(response)) as RpcResponseFrame<O>[];
+  }
+
+  /** POST /rpc/batch as `application/cbor-seq` (cratestack#1000): each
+   *  request goes up as one CBOR item, the server dispatches it as it
+   *  arrives, and each `RpcResponseFrame` is yielded as it is answered.
+   *  Per-frame errors do not poison the batch. An error that ends the
+   *  stream (more than 1000 frames, a body over the size limit, a
+   *  malformed body) throws {@link CratestackRpcStreamError} after the
+   *  frames answered before it. Needs the CBOR codec; it does not run
+   *  through `links` (a link sees a buffered `batch()`), and is signed, if
+   *  at all, against an empty body. */
+  async *batchSeq<O = JsonValue>(
+    requests: RpcRequest[],
+    options: CratestackRpcCallOptions = {},
+  ): AsyncIterable<RpcResponseFrame<O>> {
+    const headers = await this.buildHeaders(options.headers);
+    const codec = await this.resolveCodec();
+    yield* postBatchSeq({
+      url: this.url("/rpc/batch"),
+      headers,
+      codec,
+      requests,
+      signal: options.signal ?? null,
+      fetchFn: this.fetchFn,
+    }) as AsyncIterable<RpcResponseFrame<O>>;
   }
 
   /** POST /rpc/{op_id} — sequence-returning call. Runs through the
