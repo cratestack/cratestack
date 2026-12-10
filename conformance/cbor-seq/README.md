@@ -4,6 +4,8 @@ One JSON file per vector, consumed by every `application/cbor-seq` framer:
 
 - Rust: `crates/cratestack-codec-cbor/tests/cbor_seq_vectors.rs` (`CborSeqChunkDecoder`)
 - TypeScript: `packages/cratestack-ts-types/tests/cbor-seq-vectors.test.ts` (`CborSeqBoundaryScanner`)
+- Flutter FFI: `crates/cratestack-client-flutter/tests/cbor_seq_vectors.rs`
+  (`FlutterCborSeqDecoder::feed_frames`, and `feed` for the checkpoint refusal)
 - Dart: `crates/cratestack-client-dart/tests/fixtures/cbor_seq_vectors_test.dart`
   (`CratestackCborSeqScanner`, generated from
   `crates/cratestack-client-dart/templates/rpc_runtime/cbor_seq_scanner.dart.j2`).
