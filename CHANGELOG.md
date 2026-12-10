@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Lock-free `insert_if_absent`: `INSERT ... ON CONFLICT DO NOTHING RETURNING` with no UPDATE privilege (#1376)
+
+**Additive; no breaking change.** `.upsert(..).do_nothing()` resolves the conflict under a `SELECT ... FOR UPDATE` row lock, which Postgres only grants to a role with UPDATE privilege, and it needs a client-supplied id. The new variant fits append-only stores (nonce stores, idempotency ledgers, evidence logs) whose role may only INSERT and SELECT.
+
+- **New API:** `db.<model>().insert_if_absent(input)` and `.bind(ctx).insert_if_absent(input)` on the Postgres delegates, and `insert_if_absent(input)` on the SQLite (`cratestack-rusqlite`) delegate. Builder methods: `.on_conflict(ConflictTarget)` (the primary key by default; `ConflictTarget::columns(&["token"])` for another unique index, so a model with a server-generated id works), `.without_read_back()`, `.preview_sql()`, `.run(&ctx)` and `.run_in_tx(&mut tx, &ctx)` (`.run()` / `.run_in_tx(&conn)` on SQLite). It takes the same input as `.create(..)`.
+- **Outcome:** `InsertIfAbsentOutcome::{Inserted(M), Existing(Option<M>)}`. The statement is one `INSERT ... ON CONFLICT (<target>) DO NOTHING RETURNING *`; only on a conflict does a plain `SELECT` read the row back. `Existing(None)` means no read-back was asked for, the read policy hides the row, it is soft-deleted, or it vanished in between.
+- **Races:** two concurrent calls give one `Inserted` and one `Existing`, and neither errors. The read-back is a snapshot, not a lock: it can see a row committed after the insert attempt, and the row may change right after. Use `.upsert(..).do_nothing()` when the answer must hold until commit.
+- **Same as `do_nothing()`:** create policy applies; `Created` event and audit entry are written on `Inserted` only. An existing row is read back under the detail read policy instead of the update policy, because nothing is updated.
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes (AGENTS.md rule 4 concerns generated surfaces; there is none here).
+- **Unchanged:** `.upsert(..).do_nothing()` keeps its locked semantics.
+
 ### Domain errors: an application's own status and body, on every transport
 
 **Additive; no breaking change.** A host could not answer with an error CrateStack does not own: a status no variant names (410, 413, 502, 504), with a body its clients already parse. A gateway that proxies an upstream API lost the upstream's error body inside the envelope. See [docs/domain-errors.md](docs/domain-errors.md).
