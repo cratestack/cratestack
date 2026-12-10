@@ -3,7 +3,8 @@
 //! scanner) and hands each one over; every hash, checkpoint signature and
 //! binding check is `cratestack-cose`'s `ChainVerifier`.
 
-use cratestack_cose::{ChainEnd, ChainFrame, ChainVerifier, Checkpoint};
+use bytes::Bytes;
+use cratestack_cose::{ChainEnd, ChainFrame, ChainVerifier, Checkpoint, ResumeCheckpoint};
 
 use super::drive::ready;
 use super::envelope::Envelope;
@@ -37,23 +38,27 @@ pub(crate) struct Opener {
 impl Envelope {
     /// A verifier for the stream answering `sealed_request` with `status`.
     /// Only a COSE_Sign1 envelope can verify a chain (a Mac0 holder could
-    /// forge it), and the answer must name `application/cbor-seq`.
+    /// forge it), and the answer must name `application/cbor-seq`. `from` is
+    /// the checkpoint the request resumed (`Cratestack-Resume`, cratestack#1019):
+    /// the chain then continues there instead of starting at its first item.
     pub(crate) fn open_stream(
         &self,
         binding: &BindingSpec,
         sealed_request: &[u8],
         status: u16,
         response_payload_type: Option<&str>,
+        from: Option<&ResumeCheckpoint>,
     ) -> Result<Opener, Fail> {
         let call = binding.to_call(&self.audience)?;
         if response_payload_type != Some(CBOR_SEQ) {
             return Err(Fail::rejected());
         }
         let bind = call.chain_response(sealed_request, status).into_owned();
-        let verifier = self
-            .inner
-            .chain_verifier(bind)?
-            .ok_or_else(|| Fail::misuse("a Mac0 envelope cannot verify a signed stream"))?;
+        let verifier = match from {
+            None => self.inner.chain_verifier(bind)?,
+            Some(from) => self.inner.resumed_chain_verifier(bind, from)?,
+        }
+        .ok_or_else(|| Fail::misuse("a Mac0 envelope cannot verify a signed stream"))?;
         Ok(Opener {
             verifier: Some(verifier),
         })
@@ -93,6 +98,12 @@ impl Opener {
         }
     }
 
+    /// The latest checkpoint that verified and carried a resume token: what a
+    /// later request may resume from. Set only by a verified checkpoint.
+    pub(crate) fn resume_checkpoint(&self) -> Option<ResumeCheckpoint> {
+        self.verifier.as_ref()?.resume_checkpoint().cloned()
+    }
+
     /// Items hashed so far, authenticated or not.
     pub(crate) fn items(&self) -> u64 {
         self.verifier.as_ref().map_or(0, ChainVerifier::items)
@@ -101,4 +112,30 @@ impl Opener {
 
 fn spent() -> Fail {
     Fail::misuse("the stream was refused or has ended")
+}
+
+/// A checkpoint a caller kept, as the verifier takes it back. Its `frame` is
+/// not read here: the server refuses a checkpoint it did not sign for the call
+/// (and the chain refuses a `seq` or `hash` that is not the checkpoint's).
+pub(crate) fn checkpoint(frame: &[u8], seq: f64, hash: &[u8]) -> Result<ResumeCheckpoint, Fail> {
+    let hash: [u8; 32] = hash
+        .try_into()
+        .map_err(|_| Fail::misuse("a resume checkpoint's `hash` must be 32 bytes"))?;
+    // A JS number: whole, and no more than 2^53 - 1 (the largest it holds exactly).
+    if !(seq.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(&seq)) {
+        return Err(Fail::misuse(
+            "a resume checkpoint's `seq` must be a non-negative integer",
+        ));
+    }
+    let seq = seq as u64;
+    if frame.is_empty() {
+        return Err(Fail::misuse(
+            "a resume checkpoint's `frame` must not be empty",
+        ));
+    }
+    Ok(ResumeCheckpoint {
+        frame: Bytes::copy_from_slice(frame),
+        seq,
+        hash,
+    })
 }

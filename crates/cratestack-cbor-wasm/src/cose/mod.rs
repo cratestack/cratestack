@@ -26,6 +26,7 @@ mod error;
 mod external;
 mod opened;
 mod outcome;
+mod resume;
 mod stream;
 
 #[cfg(test)]

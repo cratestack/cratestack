@@ -15,6 +15,7 @@ import {
   type CoseClientOptions,
   CoseFailure,
   type CoseOpened,
+  type CoseResumeCheckpoint,
   type CoseServerKey,
   type CoseSignerOptions,
   type CoseStreamEvent,
@@ -35,6 +36,7 @@ export type {
   CoseClientOptions,
   CoseExternalSign,
   CoseOpened,
+  CoseResumeCheckpoint,
   CoseServerKey,
   CoseSignerOptions,
   CoseStreamEvent,
@@ -120,6 +122,9 @@ function streamOpener(wasm: WasmStreamOpener): CoseStreamOpener {
     get items() {
       return wasm.items;
     },
+    get resumeCheckpoint() {
+      return guard(() => wasm.resumeCheckpoint as CoseResumeCheckpoint | undefined);
+    },
   };
 }
 
@@ -172,10 +177,10 @@ export async function createCoseClient(options: CoseClientOptions): Promise<Cose
         throw asCoseFailure(error);
       }
     },
-    openStream: (binding, sealedRequest, status, responsePayloadType) => {
+    openStream: (binding, sealedRequest, status, responsePayloadType, resume) => {
       try {
         return streamOpener(
-          envelope.openStream(binding, sealedRequest, status, responsePayloadType),
+          envelope.openStream(binding, sealedRequest, status, responsePayloadType, resume),
         );
       } catch (error) {
         throw asCoseFailure(error);
