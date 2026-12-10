@@ -111,11 +111,18 @@ pub(crate) fn render_filter_expr(
                 *bind_index += 1;
                 binds.push(value.clone());
             }
-            // Postgres arrays only; no schema reaches this on SQLite (the
-            // parser refuses list columns and the delegates take no
-            // `any_of`), so a hand-built one is a programming error.
+            // Postgres arrays only: the parser refuses list columns on
+            // SQLite, but `FieldRef::any_of` is reachable through `where_`.
+            // Bind the array so the call fails with the binder's
+            // `ToSqlConversionFailure`, an error instead of a panic.
             FilterOp::ArrayHas | FilterOp::AnyOf => {
-                unreachable!("array filters are Postgres-only: SQLite has no array type");
+                let FilterValue::Single(value) = &filter.value else {
+                    unreachable!("array filters require FilterValue::Single");
+                };
+                let _ = write!(sql, "{} = ", filter.column);
+                dialect.write_placeholder(sql, *bind_index);
+                *bind_index += 1;
+                binds.push(value.clone());
             }
             FilterOp::EqOrNull => {
                 let FilterValue::Single(value) = &filter.value else {

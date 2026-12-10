@@ -53,8 +53,8 @@ pub(super) fn render_json(
                 | FilterOp::StartsWith
                 | FilterOp::EqOrNull
                 | FilterOp::IsNotDistinctFrom
-        | FilterOp::ArrayHas
-        | FilterOp::AnyOf => {
+                | FilterOp::ArrayHas
+                | FilterOp::AnyOf => {
                     unreachable!("JsonFilter::GetText built with unsupported op {:?}", op,);
                 }
             }
