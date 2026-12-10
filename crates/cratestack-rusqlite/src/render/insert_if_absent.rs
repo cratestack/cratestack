@@ -25,16 +25,8 @@ pub fn render_insert_if_absent<M, PK>(
         dialect.write_placeholder(&mut sql, idx + 1);
         binds.push(value.value.clone());
     }
-    sql.push_str(") ON CONFLICT (");
-    match conflict_target.as_columns() {
-        None => sql.push_str(descriptor.primary_key),
-        Some(cols) => sql.push_str(&cols.join(", ")),
-    }
     sql.push(')');
-    if let Some(predicate) = conflict_target.predicate() {
-        sql.push_str(" WHERE ");
-        sql.push_str(predicate);
-    }
+    sql.push_str(&conflict_target.render_on_conflict(descriptor.primary_key));
     sql.push_str(" DO NOTHING RETURNING ");
     sql.push_str(&descriptor.select_projection());
     (sql, binds)

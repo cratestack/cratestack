@@ -21,6 +21,7 @@ mod query;
 mod record_policy;
 mod render;
 mod retriable;
+mod set_local;
 #[cfg(feature = "postgis")]
 mod spatial;
 #[cfg(test)]
@@ -128,18 +129,19 @@ pub use cratestack_sql::{SpatialDistanceExpr, SpatialFilter, SpatialPoint, point
 pub use delegate::{
     ModelDelegate, ScopedAggregate, ScopedAggregateColumn, ScopedAggregateCount, ScopedBatchCreate,
     ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert, ScopedClaim,
-    ScopedClaimSet, ScopedCreateRecord, ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany,
-    ScopedFindManyWith, ScopedFindUnique, ScopedGroupedAggregate, ScopedInsertIfAbsent,
-    ScopedModelDelegate, ScopedProjectedFindMany, ScopedProjectedFindUnique, ScopedUpdateMany,
-    ScopedUpdateManySet, ScopedUpdateRecord, ScopedUpdateRecordSet, ScopedUpsertRecord,
-    ScopedUpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique,
+    ScopedClaimSet, ScopedCreateRecord, ScopedCreateWithoutReturning, ScopedDeleteMany,
+    ScopedDeleteRecord, ScopedFindMany, ScopedFindManyWith, ScopedFindUnique,
+    ScopedGroupedAggregate, ScopedInsertIfAbsent, ScopedModelDelegate, ScopedProjectedFindMany,
+    ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet, ScopedUpdateRecord,
+    ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing, ViewDelegate,
+    ViewDelegateNoUnique,
 };
 pub use descriptor::{SqlxRuntime, enqueue_event_outbox, ensure_event_outbox_table};
 pub use query::{
     Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
-    BatchUpdate, BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord, DeleteMany,
-    DeleteRecord, FindMany, FindManyWith, FindUnique, GroupedAggregate, InsertIfAbsent, Lock,
-    NoValues, ProjectedFindMany, ProjectedFindUnique, UpdateMany, UpdateManySet, UpdateRecord,
-    UpdateRecordSet, UpsertOutcome, UpsertRecord, UpsertRecordDoNothing, WideInt, agg,
-    create_record_with_executor, update_record_with_executor,
+    BatchUpdate, BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord,
+    CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
+    GroupedAggregate, InsertIfAbsent, Lock, NoValues, ProjectedFindMany, ProjectedFindUnique,
+    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
+    UpsertRecordDoNothing, WideInt, agg, create_record_with_executor, update_record_with_executor,
 };

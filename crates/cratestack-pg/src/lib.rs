@@ -228,17 +228,17 @@ pub use cratestack_sqlx::{
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
     Aggregate, AggregateColumn, AggregateCount, AggregateExpr, Claim, ClaimSet, CreateRecord,
-    DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique, FromPartialPgRow,
-    GroupedAggregate, InsertIfAbsent, Lock, ModelDelegate, NoValues, ProjectedFindMany,
-    ProjectedFindUnique, RunInTxOutcome, ScopedAggregate, ScopedAggregateColumn,
-    ScopedAggregateCount, ScopedClaim, ScopedClaimSet, ScopedCreateRecord, ScopedDeleteMany,
-    ScopedDeleteRecord, ScopedFindMany, ScopedFindManyWith, ScopedFindUnique,
-    ScopedGroupedAggregate, ScopedInsertIfAbsent, ScopedModelDelegate, ScopedProjectedFindMany,
-    ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet, ScopedUpdateRecord,
-    ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing, SqlxIdempotencyStore,
-    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
-    UpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique, WideInt, agg,
-    create_record_with_executor, update_record_with_executor,
+    CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
+    FromPartialPgRow, GroupedAggregate, InsertIfAbsent, Lock, ModelDelegate, NoValues,
+    ProjectedFindMany, ProjectedFindUnique, RunInTxOutcome, ScopedAggregate, ScopedAggregateColumn,
+    ScopedAggregateCount, ScopedClaim, ScopedClaimSet, ScopedCreateRecord,
+    ScopedCreateWithoutReturning, ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany,
+    ScopedFindManyWith, ScopedFindUnique, ScopedGroupedAggregate, ScopedInsertIfAbsent,
+    ScopedModelDelegate, ScopedProjectedFindMany, ScopedProjectedFindUnique, ScopedUpdateMany,
+    ScopedUpdateManySet, ScopedUpdateRecord, ScopedUpdateRecordSet, ScopedUpsertRecord,
+    ScopedUpsertRecordDoNothing, SqlxIdempotencyStore, UpdateMany, UpdateManySet, UpdateRecord,
+    UpdateRecordSet, UpsertOutcome, UpsertRecord, UpsertRecordDoNothing, ViewDelegate,
+    ViewDelegateNoUnique, WideInt, agg, create_record_with_executor, update_record_with_executor,
 };
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
