@@ -20,6 +20,7 @@ mod pool_config;
 mod query;
 mod record_policy;
 mod render;
+mod replay_window;
 mod retriable;
 mod set_local;
 #[cfg(feature = "postgis")]
@@ -113,6 +114,7 @@ pub use migrations::{
 pub use record_policy::{
     may_read_some_row, missing_policy_columns, record_readable, refuse_unreadable_subscription,
 };
+pub use replay_window::{REPLAY_WINDOW_TABLE, SqlxReplayWindowStore};
 pub use transaction::Tx;
 pub use tx_options::TxOptions;
 pub use tx_retry::{MAX_ATTEMPTS_CEILING, RetryPolicy};

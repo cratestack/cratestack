@@ -15,6 +15,17 @@
 - **Still open on #1008:** `@stream(checkpoint: 16|64|256)` (grammar, parser and descriptor change); measured overhead on the checked-in fixture; chain mode for an unsigned request sealed under a `Cratestack-Nonce`, for Mac0, and for subscriptions (#1020). Client verification and the shared 48901 vectors are #1009.
 - Tests: `crates/cratestack-cose/tests/chain.rs`, `crates/cratestack-axum/src/envelope_layer/tests/chain*.rs` (happy path, tampered, dropped, reordered, injected, truncated, wrong key, forged error, cross-response splice; REST and RPC).
 
+### `window` replay mode for device keys, with in-memory, Redis and Postgres stores (#1014, server side)
+
+**Additive; no breaking change.** Refs #1014 (ADR 0006 §5). The client side (the counter persisted with the queued frame) is the next ticket.
+
+- **New API (`cratestack-core`):** `ReplayWindowStore::accept(kid, counter) -> ReplayVerdict` (`Accepted`, `Replay`, `TooOld`) atomically tests and records one device counter in a per-kid window (highest counter plus a ring bitmap, 64 counters by default, up to 256). `InMemoryReplayWindowStore` implements it for one process; `WindowState` is the pure rule the other stores mirror.
+- **New API (`cratestack-redis`):** `RedisReplayWindowStore`, one Lua script per counter (two keys sharing a hash tag), so replicas racing on one counter cannot both win. State is O(1) per device and does not expire.
+- **New API (`cratestack-sqlx`, re-exported by `cratestack-pg`):** `SqlxReplayWindowStore`, one conditional `INSERT .. ON CONFLICT DO UPDATE .. WHERE` per counter over a `bit(256)` column; `ensure_schema()` creates the table (`cratestack_replay_window`, or `with_table(..)`).
+- **New API (`cratestack-cose`):** `CoseEnvelope::server_windowed(mode, signer, resolver, window_store)`. The request `cti` is a minimal big-endian counter of 1 to 4 bytes; `iat` is not checked against the clock, so a request signed days ago opens while its counter is new. A random 16-byte `cti` or a non-minimal counter is a `401`. `nonce` mode (`CoseEnvelope::server`) is unchanged and stays the mode for service keys; pick per key class by building one envelope of each (for example under `CompositeEnvelope`).
+- **Fail direction: closed.** A counter at or below the floor (`highest - window`) or already seen is the coarse `401`. A store that cannot answer (Redis or Postgres down) is a `500` and the handler never runs; nothing is ever accepted on an error. The counter is recorded only after the signature verified, so a forged message cannot burn it.
+- **Not in this change:** the client-side counter (and its persistence), the idempotency key derived from `(kid, cti)`, the axum layer's selection of `window` per key class, docs and skills pages (follow-ups).
+
 ### TypeScript REST client: a `codec` option, so `codec: "cbor"` puts CBOR on the wire (#996)
 
 **Additive; no breaking change.** The generated REST runtime hardcoded JSON for requests and responses; the RPC runtime has had a codec seam since #746. Refs #996 (see the first bullet for the one deliberate difference from the ticket).
