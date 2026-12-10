@@ -10,6 +10,7 @@
 - **Unchanged:** every other schema lowers to the same tokens (no `.cstack` in the repository other than the `contract ops` agreement fixture used a refused spelling). Commas, brackets, a lone `=`, `&` or `|` inside a literal are values, and a bracket inside a literal no longer makes a comparison read as a membership test.
 - **Not done (step 2, still open):** unescaping literals the way `@regex` does and sharing the reader with `@regex`/`@default`. Legalising the refused spellings changes what they mean, so it stays a separate breaking release. Docs and skills companions follow after merge.
 - **Tests:** `cratestack-macros` `tests_literal_readings` (one test per defect), `cratestack-policy` literal, ast, in-list and analysis tests, and `crates/cratestack-pg/tests/contract_ops_agreement.rs` against real Postgres (the refused fixture models are gone).
+
 ### Resumable signed streams: the TypeScript client resumes (#1019)
 
 **Additive.** Refs #1019 (ADR 0006 section 6). A dropped signed `@stream(resumable)` can be resumed from `@cratestack/cbor`, as the Rust client does; the Dart client is still open.
