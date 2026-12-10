@@ -122,6 +122,8 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             filters: Vec::new(),
+            bound: Default::default(),
+            set_exprs: Vec::new(),
         }
     }
 
@@ -155,6 +157,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             filters: Vec::new(),
+            bound: Default::default(),
         }
     }
 }

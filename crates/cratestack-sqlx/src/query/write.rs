@@ -3,6 +3,7 @@
 //! emits audit + event-outbox rows inside the same transaction as the
 //! mutation, so a committed row always has its audit entry too.
 
+mod bulk_bound;
 mod claim;
 mod claim_exec;
 mod create;
@@ -15,10 +16,12 @@ mod insert_if_absent;
 mod insert_if_absent_exec;
 mod insert_if_absent_read_back;
 mod preview;
+mod set_expr_sql;
 mod update;
 mod update_exec;
 mod update_many;
 mod update_many_exec;
+mod update_many_run;
 mod update_run;
 mod upsert;
 mod upsert_do_nothing;
@@ -46,7 +49,7 @@ pub use insert_if_absent::InsertIfAbsent;
 pub use preview::{render_update_many_preview_sql, render_update_preview_sql};
 pub use update::{UpdateRecord, UpdateRecordSet};
 pub use update_exec::update_record_with_executor;
-pub use update_many::{UpdateMany, UpdateManySet};
+pub use update_many::{NoValues, UpdateMany, UpdateManySet};
 pub use upsert::UpsertRecord;
 pub use upsert_do_nothing::UpsertRecordDoNothing;
 pub use upsert_outcome::UpsertOutcome;

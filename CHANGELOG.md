@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### `update_many`/`delete_many`: set expressions, bounded batches and null-safe filters (#1450)
+
+**Additive; no breaking change** (one new `FilterOp` variant, below). A guarded write advanced state with raw SQL because `update_many().set(input)` takes values only, neither bulk write could be bounded, and no filter compared nullable columns null-safely. Refs #1450.
+
+- **Set expressions (Postgres):** `update_many().where_(..).set_expr(column, expr)`, repeatable and combinable with `.set(input)`. `expr` is a `ValueExpr`: `item::attempts() + 1`, `item::attempts() - n`, `ValueExpr::greatest([..])`, `least`, `coalesce`, `array_append(array, element)`. Every literal is a bind. The right-hand side reads the pre-update row; a column set twice is refused; `@version` still auto-bumps.
+- **Bounded batches (Postgres):** `update_many()` and `delete_many()` take `.order_by(..)` and `.limit(n)` (`n >= 1`; an ordering without a limit is refused), rendered as `WHERE pk IN (SELECT pk FROM t WHERE <filters> AND <policy> ORDER BY .. LIMIT n)`. The subselect takes no row locks, so two concurrent bounded writers can pick the same rows; use `claim()` when they must not. A filter is still required.
+- **Null-safe filters (Postgres and SQLite):** `field.is_not_distinct_from(value)` (`col IS NOT DISTINCT FROM $n`, SQLite `col IS ?`), new `FilterOp::IsNotDistinctFrom` (also evaluated by the in-memory filter), and `where_row_not_distinct_from(values)` on `update_many`/`delete_many` for a whole-row match over an input's `sql_values()`. `IntoSqlValue` is now implemented for `SqlValue`, so a typed `Null*` can be a filter value.
+- **Not in this change:** `where_row_not_distinct_from` on `find_unique`, `set_expr` / `.order_by` / `.limit` on the SQLite delegates, array-typed binds for `col = ANY($1)` (the separate types ticket), and a REST/RPC surface and generated-client forms. This is the server-side Rust API only, so no generated client changes. Tests: `crates/cratestack-pg/tests/bulk_writes.rs`.
+
 ### Row-locking reads (`.lock(Lock::..)`) and the database clock (`tx.now()`) (#1418)
 
 **Additive; one narrowing (below).** A generated model could not take a row lock, and no call read the database's clock, so serializing two writers on one row needed raw SQL. Refs #1418.

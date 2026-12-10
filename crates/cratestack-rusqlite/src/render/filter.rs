@@ -100,6 +100,16 @@ pub(crate) fn render_filter_expr(
             FilterOp::IsNotNull => {
                 let _ = write!(sql, "{} IS NOT NULL", filter.column);
             }
+            // SQLite's `IS` is the null-safe equality.
+            FilterOp::IsNotDistinctFrom => {
+                let FilterValue::Single(value) = &filter.value else {
+                    unreachable!("FilterOp::IsNotDistinctFrom requires FilterValue::Single");
+                };
+                let _ = write!(sql, "{} IS ", filter.column);
+                dialect.write_placeholder(sql, *bind_index);
+                *bind_index += 1;
+                binds.push(value.clone());
+            }
             FilterOp::EqOrNull => {
                 let FilterValue::Single(value) = &filter.value else {
                     unreachable!("FilterOp::EqOrNull requires FilterValue::Single");
