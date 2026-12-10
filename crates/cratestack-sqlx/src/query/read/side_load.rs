@@ -60,7 +60,7 @@ where
                 order_by: Vec::new(),
                 limit: None,
                 offset: None,
-                for_update: false,
+                lock: Default::default(),
             };
             probe.filters.push(FilterExpr::from(crate::Filter {
                 column: primary_key,

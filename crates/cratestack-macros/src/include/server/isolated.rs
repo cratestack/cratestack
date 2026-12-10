@@ -152,6 +152,11 @@ pub(super) fn isolated_handle_tokens(
                 self.inner.transaction(body).await
             }
 
+            /// The database's `clock_timestamp()`; see `Cratestack::now`.
+            pub async fn now(&self) -> Result<::cratestack::DateTime, ::cratestack::CratestackError> {
+                self.inner.now().await
+            }
+
             /// Queue `AuditEvent`s from `run_in_tx` outcomes for the
             /// installed `AuditSink`; they are dispatched once, after the
             /// procedure's transaction commits, and dropped if it does not.
