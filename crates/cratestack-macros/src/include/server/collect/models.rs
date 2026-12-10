@@ -15,6 +15,7 @@ use crate::model::{
     generate_model_struct_only, generate_pg_from_row_impl, generate_primary_key_accessor_impl,
     generate_update_input_struct, generate_upsert_input_struct,
 };
+use crate::shared::composite_key::KeyBackend;
 use crate::transport::{
     generate_model_subscribe_route_transport, generate_model_transport_constants,
     generate_model_transport_entries,
@@ -74,7 +75,7 @@ pub(super) fn collect_models(
     let primary_key_accessor_impls = schema
         .models
         .iter()
-        .map(generate_primary_key_accessor_impl)
+        .map(|model| generate_primary_key_accessor_impl(model, KeyBackend::Postgres))
         .collect();
     let descriptors = schema
         .models

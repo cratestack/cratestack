@@ -84,15 +84,15 @@ where
         if !self.read_back {
             return Ok(InsertIfAbsentOutcome::Existing(None));
         }
-        let columns: &[&'static str] = match self.conflict_target.as_columns() {
-            None => std::slice::from_ref(&self.descriptor.primary_key),
-            Some(cols) => cols,
+        let columns: Vec<&'static str> = match self.conflict_target.as_columns() {
+            None => self.descriptor.key_columns(),
+            Some(cols) => cols.to_vec(),
         };
         let mut conflict: Vec<(&'static str, SqlValue)> = Vec::with_capacity(columns.len());
-        for column in columns {
+        for column in columns.iter().copied() {
             let value = values
                 .iter()
-                .find(|value| value.column == *column)
+                .find(|value| value.column == column)
                 .map(|value| value.value.clone())
                 .ok_or_else(|| {
                     RusqliteError::Validation(format!(
@@ -101,7 +101,7 @@ where
                          input sets, or call `.without_read_back()`",
                     ))
                 })?;
-            conflict.push((*column, value));
+            conflict.push((column, value));
         }
         let (sql, binds) = render_insert_if_absent_read_back(
             &dialect,

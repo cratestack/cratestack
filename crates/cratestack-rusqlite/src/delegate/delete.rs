@@ -1,8 +1,10 @@
 //! `DeleteRecord` — single-row DELETE / soft-delete UPDATE RETURNING.
 
-use cratestack_sql::{IntoSqlValue, ModelDescriptor, SqliteDialect};
+use cratestack_sql::{ModelDescriptor, SqliteDialect};
 
-use crate::{FromRusqliteRow, RusqliteError, RusqliteRuntime, render::render_delete};
+use crate::{
+    FromRusqliteRow, RusqliteError, RusqliteRuntime, SqliteKey, render::render_delete_by_key,
+};
 
 use super::support::run_insert_returning;
 
@@ -14,14 +16,14 @@ pub struct DeleteRecord<'a, M: 'static, PK: 'static> {
 
 impl<'a, M: 'static, PK: 'static> DeleteRecord<'a, M, PK>
 where
-    PK: IntoSqlValue + Clone,
+    PK: SqliteKey + Clone,
 {
     pub fn preview_sql(&self) -> String {
         let dialect = SqliteDialect;
-        let (sql, _) = render_delete(
+        let (sql, _) = render_delete_by_key(
             &dialect,
             self.descriptor,
-            self.id.clone().into_sql_value(),
+            self.id.clone().into_key_values(),
             cratestack_core::DateTime::now(),
         );
         sql
@@ -32,10 +34,10 @@ where
         M: FromRusqliteRow,
     {
         let dialect = SqliteDialect;
-        let (sql, binds) = render_delete(
+        let (sql, binds) = render_delete_by_key(
             &dialect,
             self.descriptor,
-            self.id.clone().into_sql_value(),
+            self.id.clone().into_key_values(),
             cratestack_core::DateTime::now(),
         );
         self.runtime
@@ -49,10 +51,10 @@ where
         M: FromRusqliteRow,
     {
         let dialect = SqliteDialect;
-        let (sql, binds) = render_delete(
+        let (sql, binds) = render_delete_by_key(
             &dialect,
             self.descriptor,
-            self.id.clone().into_sql_value(),
+            self.id.clone().into_key_values(),
             cratestack_core::DateTime::now(),
         );
         run_insert_returning(conn, &sql, &binds)

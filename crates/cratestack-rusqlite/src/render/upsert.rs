@@ -49,7 +49,7 @@ pub fn render_upsert_with_conflict<M, PK>(
     sql.push_str(") ON CONFLICT (");
     match conflict_target.as_columns() {
         None => {
-            sql.push_str(descriptor.primary_key);
+            sql.push_str(&descriptor.key_columns().join(", "));
         }
         Some(cols) => {
             for (idx, column) in cols.iter().enumerate() {

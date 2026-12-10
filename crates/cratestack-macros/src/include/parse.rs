@@ -42,10 +42,10 @@ pub(super) fn parse_schema_literal(schema_path: &LitStr) -> Result<SchemaLiteral
     parse_schema_literal_with(schema_path, false)
 }
 
-/// [`parse_schema_literal`], with `allow_composite_ids` for the one composer
-/// (`include_server_schema!`, Postgres) whose typed builders take `@@id` keys.
-/// REST/RPC routing, the generated clients and the embedded runtime do not
-/// yet, so every other entry point keeps refusing them.
+/// [`parse_schema_literal`], with `allow_composite_ids` for the composers
+/// (`include_server_schema!` on Postgres, `include_embedded_schema!`) whose
+/// typed builders take `@@id` keys. REST/RPC routing and the generated clients
+/// do not yet, so every other entry point keeps refusing them.
 pub(super) fn parse_schema_literal_with(
     schema_path: &LitStr,
     allow_composite_ids: bool,

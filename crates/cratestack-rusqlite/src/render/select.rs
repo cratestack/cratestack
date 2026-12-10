@@ -6,6 +6,7 @@ use std::fmt::Write;
 use cratestack_sql::{Dialect, FilterExpr, OrderClause, ReadSource, SqlValue};
 
 use super::filter::render_filter_expr;
+use super::key_match::write_key_match;
 use super::order::render_order_clause;
 
 /// Render a `SELECT ... FROM table WHERE ... ORDER BY ... LIMIT ?N OFFSET ?N`
@@ -126,16 +127,24 @@ pub fn render_select_by_pk<M, PK>(
     descriptor: &dyn ReadSource<M, PK>,
     id: SqlValue,
 ) -> (String, Vec<SqlValue>) {
+    render_select_by_key(dialect, descriptor, vec![id])
+}
+
+/// [`render_select_by_pk`] for a key of one value per key column: a scalar
+/// `@id`, or the parts of an `@@id([a, b])`, in declaration order.
+pub fn render_select_by_key<M, PK>(
+    dialect: &dyn Dialect,
+    descriptor: &dyn ReadSource<M, PK>,
+    key: Vec<SqlValue>,
+) -> (String, Vec<SqlValue>) {
     let mut sql = format!(
-        "SELECT {} FROM {} WHERE {} = ",
+        "SELECT {} FROM {} WHERE ",
         descriptor.select_projection(),
         descriptor.table_name(),
-        descriptor.primary_key(),
     );
-    let mut binds = vec![id];
-    dialect.write_placeholder(&mut sql, 1);
+    write_key_match(dialect, &mut sql, &descriptor.key_columns(), key.len(), 1);
     if let Some(deleted_at) = descriptor.soft_delete_column() {
         let _ = write!(&mut sql, " AND {deleted_at} IS NULL");
     }
-    (sql, std::mem::take(&mut binds))
+    (sql, key)
 }

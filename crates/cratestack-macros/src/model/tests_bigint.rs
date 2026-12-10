@@ -9,6 +9,7 @@ use cratestack_core::{Schema, TypeArity};
 
 use super::find_many_where::{generate_where_struct, is_filterable_scalar};
 use super::{generate_model_struct_only, generate_primary_key_accessor_impl};
+use crate::shared::composite_key::KeyBackend;
 use crate::shared::test_support::{builtin_scalars, field, render, with_rust_decimal};
 use crate::shared::{model_name_set, query_scalar_parser_tokens};
 
@@ -58,7 +59,10 @@ fn the_model_struct_holds_bigint_fields_and_keeps_default() {
 #[test]
 fn the_primary_key_accessor_is_typed_by_the_newtype() {
     let schema = schema();
-    let rendered = render(&generate_primary_key_accessor_impl(&schema.models[0]));
+    let rendered = render(&generate_primary_key_accessor_impl(
+        &schema.models[0],
+        KeyBackend::Postgres,
+    ));
     assert!(
         rendered.contains(&format!("ModelPrimaryKey < {BIGINT} >")),
         "{rendered}"

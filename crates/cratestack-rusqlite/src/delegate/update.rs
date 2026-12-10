@@ -3,9 +3,11 @@
 
 use std::marker::PhantomData;
 
-use cratestack_sql::{IntoSqlValue, ModelDescriptor, SqliteDialect, UpdateModelInput};
+use cratestack_sql::{ModelDescriptor, SqliteDialect, UpdateModelInput};
 
-use crate::{FromRusqliteRow, RusqliteError, RusqliteRuntime, render::render_update};
+use crate::{
+    FromRusqliteRow, RusqliteError, RusqliteRuntime, SqliteKey, render::render_update_by_key,
+};
 
 use super::support::run_insert_returning;
 
@@ -37,17 +39,17 @@ pub struct UpdateRecordSet<'a, M: 'static, PK: 'static, I> {
 
 impl<'a, M: 'static, PK: 'static, I> UpdateRecordSet<'a, M, PK, I>
 where
-    PK: IntoSqlValue + Clone,
+    PK: SqliteKey + Clone,
     I: UpdateModelInput<M>,
 {
     pub fn preview_sql(&self) -> String {
         let dialect = SqliteDialect;
         let values = self.input.sql_values();
-        let (sql, _) = render_update(
+        let (sql, _) = render_update_by_key(
             &dialect,
             self.descriptor,
             &values,
-            self.id.clone().into_sql_value(),
+            self.id.clone().into_key_values(),
         );
         sql
     }
@@ -58,11 +60,11 @@ where
     {
         let dialect = SqliteDialect;
         let values = self.input.sql_values();
-        let (sql, binds) = render_update(
+        let (sql, binds) = render_update_by_key(
             &dialect,
             self.descriptor,
             &values,
-            self.id.clone().into_sql_value(),
+            self.id.clone().into_key_values(),
         );
         self.runtime
             .with_connection(|conn| run_insert_returning(conn, &sql, &binds))
@@ -76,11 +78,11 @@ where
     {
         let dialect = SqliteDialect;
         let values = self.input.sql_values();
-        let (sql, binds) = render_update(
+        let (sql, binds) = render_update_by_key(
             &dialect,
             self.descriptor,
             &values,
-            self.id.clone().into_sql_value(),
+            self.id.clone().into_key_values(),
         );
         run_insert_returning(conn, &sql, &binds)
     }

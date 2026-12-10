@@ -14,6 +14,10 @@
 - **Clients:** the Rust, TypeScript and Dart models and inputs carry the list.
 - **Tests:** `crates/cratestack-pg/tests/array_columns{,_rest,_rpc}.rs`, parser and migrate tests, `postgres_introspect.rs`, TypeScript and Dart `array_columns.rs`.
 
+### Composite primary keys: embedded (SQLite) `@@id([a, b])` models (#1449)
+
+**Additive; no breaking change.** Refs #1449. `include_embedded_schema!` now accepts `@@id([a, b])`. A composite model gets `find_unique`, `update`, `delete` and `upsert` keyed on every key column, plus the table-level `PRIMARY KEY (a, b)` in the generated DDL. The key types implement the new `SqliteKey` trait (a blanket impl covers every single-column key, so single `@id` models are unchanged). REST routes, RPC ops, the generated clients and composite foreign keys are still pending, and the client and CLI generators still refuse `@@id`.
+
 ### Resumable signed streams: the TypeScript client resumes (#1019)
 
 **Additive.** Refs #1019 (ADR 0006 section 6). A dropped signed `@stream(resumable)` can be resumed from `@cratestack/cbor`, as the Rust client does; the Dart client is still open.

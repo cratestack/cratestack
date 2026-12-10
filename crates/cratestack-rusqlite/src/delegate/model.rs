@@ -1,8 +1,8 @@
 //! `ModelDelegate` — entry point that hands out per-operation builders.
 
-use cratestack_sql::{ConflictTarget, IntoSqlValue, ModelDescriptor};
+use cratestack_sql::{ConflictTarget, ModelDescriptor};
 
-use crate::RusqliteRuntime;
+use crate::{RusqliteRuntime, SqliteKey};
 
 use super::aggregate::Aggregate;
 use super::create::CreateRecord;
@@ -46,7 +46,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
 
     pub fn find_unique(&self, id: PK) -> FindUnique<'a, M, PK>
     where
-        PK: IntoSqlValue + Clone,
+        PK: SqliteKey + Clone,
     {
         FindUnique {
             runtime: self.runtime,

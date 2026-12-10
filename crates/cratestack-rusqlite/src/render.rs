@@ -17,6 +17,7 @@ mod filter_group;
 mod insert;
 mod insert_if_absent;
 mod json;
+mod key_match;
 mod order;
 mod relation;
 mod select;
@@ -35,13 +36,14 @@ mod tests_select;
 #[cfg(test)]
 mod tests_upsert;
 
-pub use delete::render_delete;
+pub use delete::{render_delete, render_delete_by_key};
 pub use delete_many::render_delete_many;
 pub use insert::render_insert;
 pub use insert_if_absent::{render_insert_if_absent, render_insert_if_absent_read_back};
-pub use select::{render_count, render_select, render_select_by_pk};
-pub use update::render_update;
+pub use select::{render_count, render_select, render_select_by_key, render_select_by_pk};
+pub use update::{render_update, render_update_by_key};
 pub use update_many::render_update_many;
 pub use upsert::{render_upsert, render_upsert_with_conflict};
 
 pub(crate) use filter::render_filter_expr;
+pub(crate) use key_match::write_key_match;
