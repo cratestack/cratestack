@@ -59,16 +59,18 @@ fn list_fields_are_lists_on_the_model_and_the_inputs_but_not_in_the_where() {
             .join("\n");
         for name in ["Bag", "CreateBagInput", "UpdateBagInput"] {
             let body = class(&files, name);
-            for field in [
-                "String> tags",
-                "String> refs",
-                "int> counts",
-                "bool> flags",
-                "double> ratios",
+            for (ty, field) in [
+                ("List<String>", "tags"),
+                ("List<String>", "refs"),
+                ("List<int>", "counts"),
+                ("List<bool>", "flags"),
+                ("List<double>", "ratios"),
             ] {
+                let required = format!("{ty} {field}");
+                let optional = format!("{ty}? {field}");
                 assert!(
-                    body.contains(field),
-                    "{preset:?} {name}: want `{field}` in {body}"
+                    body.contains(&required) || body.contains(&optional),
+                    "{preset:?} {name}: want `{ty} {field}` in {body}"
                 );
             }
         }
