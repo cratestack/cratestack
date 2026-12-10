@@ -151,9 +151,16 @@ fn parse(payload: &[u8]) -> Result<(u64, [u8; 32], Option<ChainEnd>), ChainError
         .map_err(malformed)?
         .try_into()
         .map_err(|_| ChainError::Malformed)?;
+    // A `resume` token must be exactly one byte string: nothing may follow it.
+    if len == 3 && reader.rest().first().is_some_and(|head| head >> 5 == MAJOR_BSTR) {
+        reader.bstr().map_err(malformed)?;
+        return match reader.rest() {
+            [] => Ok((seq, hash, None)),
+            _ => Err(ChainError::Malformed),
+        };
+    }
     let end = match (len, reader.rest()) {
         (2, []) => None,
-        (3, [head, ..]) if head >> 5 == MAJOR_BSTR => None,
         (3, [0xf5]) => Some(ChainEnd::Complete),
         (3, [head, ..]) if head >> 5 == MAJOR_MAP => {
             Some(ChainEnd::Failed(Bytes::copy_from_slice(reader.rest())))
