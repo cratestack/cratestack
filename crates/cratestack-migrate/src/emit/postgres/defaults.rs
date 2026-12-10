@@ -14,6 +14,8 @@ pub(super) fn render_default(default: &ColumnDefault) -> Option<Cow<'_, str>> {
         ColumnDefault::Generated(GeneratedDefault::Now) => Some("now()".into()),
         // Built into Postgres since 13; pgcrypto provided it before.
         ColumnDefault::Generated(GeneratedDefault::Uuid) => Some("gen_random_uuid()".into()),
+        // PostgreSQL 18; the parser refuses it without `postgres_min_version`.
+        ColumnDefault::Generated(GeneratedDefault::UuidV7) => Some("uuidv7()".into()),
         ColumnDefault::Generated(GeneratedDefault::Cuid)
         | ColumnDefault::DbGenerated
         | ColumnDefault::Identity { .. }

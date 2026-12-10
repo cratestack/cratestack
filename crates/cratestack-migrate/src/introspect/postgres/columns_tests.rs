@@ -17,6 +17,10 @@ fn classifies_function_calls_vs_literals() {
         ColumnDefault::Generated(GeneratedDefault::Uuid)
     );
     assert_eq!(
+        parse_default("uuidv7()"),
+        ColumnDefault::Generated(GeneratedDefault::UuidV7)
+    );
+    assert_eq!(
         parse_default("my_fn()"),
         ColumnDefault::Function("my_fn()".into())
     );

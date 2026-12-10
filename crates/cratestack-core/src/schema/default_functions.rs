@@ -6,10 +6,11 @@
 //!
 //! - the markers, `dbgenerated()` and the refused `autoincrement()`; see
 //!   [`super::default_markers`];
-//! - cratestack's own generators, [`BuiltinDefault`]: `now()`, `uuid()` and
-//!   `cuid()`. The runtime fills them in Rust on create, on every backend,
+//! - cratestack's own generators, [`BuiltinDefault`]: `now()`, `uuid()`,
+//!   `cuid()` and `uuidv7()`. The runtime fills them in Rust on create, on every backend,
 //!   and the migration emitter writes the matching database default where
-//!   the database has one;
+//!   the database has one. `uuidv7()` is the exception: the database fills
+//!   it (PostgreSQL 18), so it needs `postgres_min_version = 18`;
 //! - functions the schema registers as provided by its database, with
 //!   `datasource db { functions = ["my_fn"] }`. Registering is an assertion,
 //!   like `dbgenerated()`: cratestack writes the call verbatim, and the
@@ -18,8 +19,8 @@
 //! `@default(auth().field)` is none of these: it is filled from the auth
 //! context and never reaches DDL.
 
-use super::Datasource;
 use super::default_markers::{MarkerCall, marker_call};
+pub use super::registered_functions::registered_functions;
 
 /// A `@default(...)` function cratestack itself defines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -31,10 +32,14 @@ pub enum BuiltinDefault {
     /// `cuid()`: a cuid2-shaped id ([`crate::cuid::new_cuid`]), for a
     /// `Cuid` or `String` field.
     Cuid,
+    /// `uuidv7()`: a time-ordered (v7) UUID filled by the database
+    /// (`DEFAULT uuidv7()`, PostgreSQL 18), for a `Uuid` or `String` field.
+    /// Needs `datasource { postgres_min_version = 18 }`.
+    UuidV7,
 }
 
 impl BuiltinDefault {
-    pub const ALL: [Self; 3] = [Self::Now, Self::Uuid, Self::Cuid];
+    pub const ALL: [Self; 4] = [Self::Now, Self::Uuid, Self::Cuid, Self::UuidV7];
 
     /// The function's exact spelling.
     pub fn name(self) -> &'static str {
@@ -42,6 +47,7 @@ impl BuiltinDefault {
             Self::Now => "now",
             Self::Uuid => "uuid",
             Self::Cuid => "cuid",
+            Self::UuidV7 => "uuidv7",
         }
     }
 
@@ -58,7 +64,7 @@ impl BuiltinDefault {
     pub fn field_types(self) -> &'static [&'static str] {
         match self {
             Self::Now => &["DateTime"],
-            Self::Uuid => &["Uuid", "String"],
+            Self::Uuid | Self::UuidV7 => &["Uuid", "String"],
             Self::Cuid => &["Cuid", "String"],
         }
     }
@@ -119,45 +125,6 @@ pub fn function_call(inner: &str) -> Option<FunctionCall<'_>> {
         trailing: "",
         closed: false,
     })
-}
-
-/// The functions `datasource { functions = [...] }` registers, in order.
-/// `Ok(empty)` when there is no datasource or no `functions` entry; `Err`
-/// with a message when the entry is not a list of quoted function names.
-pub fn registered_functions(datasource: Option<&Datasource>) -> Result<Vec<&str>, String> {
-    let Some(entry) =
-        datasource.and_then(|datasource| datasource.entries.iter().find(|e| e.key == "functions"))
-    else {
-        return Ok(Vec::new());
-    };
-    let expected = "`functions` must be a list of quoted function names, like \
-                    `functions = [\"my_fn\", \"public.other_fn\"]`";
-    let list = entry
-        .value
-        .trim()
-        .strip_prefix('[')
-        .and_then(|rest| rest.strip_suffix(']'))
-        .ok_or_else(|| expected.to_owned())?;
-    let mut names = Vec::new();
-    for item in list
-        .split(',')
-        .map(str::trim)
-        .filter(|item| !item.is_empty())
-    {
-        let name = item
-            .strip_prefix('"')
-            .and_then(|rest| rest.strip_suffix('"'))
-            .filter(|name| is_function_name(name))
-            .ok_or_else(|| format!("{expected}; `{item}` is not one"))?;
-        names.push(name);
-    }
-    Ok(names)
-}
-
-fn is_function_name(name: &str) -> bool {
-    !name.ends_with('.')
-        && !name.contains("..")
-        && function_call(&format!("{name}()")).is_some_and(|c| c.name == name && c.is_bare())
 }
 
 /// What a `@default(...)` inner text is.

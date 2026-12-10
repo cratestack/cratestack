@@ -34,6 +34,7 @@ mod models;
 mod no_idempotency;
 mod patch_touch_flag_collisions;
 mod policy_attributes;
+mod postgres_min_version;
 mod procedure_attributes;
 mod procedure_handler_collisions;
 mod procedure_idents;
@@ -252,6 +253,7 @@ fn validate_datasource(schema: &Schema) -> Result<(), SchemaError> {
             &format!("datasource `{}`", datasource.name),
         )?;
         default_functions::validate_registered_functions(datasource)?;
+        postgres_min_version::validate_postgres_min_version(schema, datasource)?;
         let provider = datasource_provider(schema);
 
         if let Some(provider) = provider

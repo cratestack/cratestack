@@ -155,14 +155,15 @@ fn storage_default(row: &Row) -> Option<ColumnDefault> {
 /// in a Phase C report, not a correctness bug in the mapped/unmapped
 /// column classification above.
 ///
-/// `now()` and `gen_random_uuid()` are what cratestack's own `now()` and
-/// `uuid()` defaults render to (cratestack#1209), so they read back as
+/// `now()`, `gen_random_uuid()` and `uuidv7()` are what cratestack's own
+/// `now()`, `uuid()` and `uuidv7()` defaults render to (cratestack#1209), so they read back as
 /// those, not as functions the schema would have to register.
 fn parse_default(expr: &str) -> ColumnDefault {
     let stripped = strip_trailing_cast(expr);
     match stripped.as_str() {
         "now()" => return ColumnDefault::Generated(GeneratedDefault::Now),
         "gen_random_uuid()" => return ColumnDefault::Generated(GeneratedDefault::Uuid),
+        "uuidv7()" => return ColumnDefault::Generated(GeneratedDefault::UuidV7),
         _ => {}
     }
     if stripped.ends_with(')') && !is_quoted(&stripped) {
