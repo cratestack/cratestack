@@ -1,0 +1,32 @@
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+// cratestack#1443. The notification-outbox shape: two unique indexes
+// (`token` and an expression index on `lower(member)`), written by
+// a role granted INSERT only.
+model Outbox {
+  id Uuid @id @default(uuid())
+  token String
+  member String
+  body String
+
+  @@map("outboxes")
+  @@allow("create", auth() != null)
+}
+
+// `@@emit(created)` records the inserted row, so `create_without_returning`
+// must refuse it.
+model Emitting {
+  id Uuid @id @default(uuid())
+  body String
+
+  @@emit(created)
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+}

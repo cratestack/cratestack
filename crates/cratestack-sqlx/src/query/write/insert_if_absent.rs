@@ -31,6 +31,10 @@ where
     /// Choose the conflict target: the primary key (the default) or
     /// `ConflictTarget::columns(..)` naming a unique index. Works with
     /// a server-generated id when the target is another unique column.
+    /// `ConflictTarget::any()` (targetless) and
+    /// `ConflictTarget::expression(..)` (expression index) also work,
+    /// but cannot read the row back: pair them with
+    /// `.without_read_back()` (cratestack#1443).
     pub fn on_conflict(mut self, target: ConflictTarget) -> Self {
         self.conflict_target = target;
         self
@@ -57,18 +61,12 @@ where
             .map(|value| value.column)
             .collect::<Vec<_>>()
             .join(", ");
-        let conflict_tuple = match self.conflict_target.as_columns() {
-            None => self.descriptor.primary_key.to_owned(),
-            Some(cols) => cols.join(", "),
-        };
-        let conflict_predicate = match self.conflict_target.predicate() {
-            Some(predicate) => format!(" WHERE {predicate}"),
-            None => String::new(),
-        };
         format!(
-            "INSERT INTO {table} ({columns}) VALUES ({placeholders}) \
-             ON CONFLICT ({conflict_tuple}){conflict_predicate} DO NOTHING \
+            "INSERT INTO {table} ({columns}) VALUES ({placeholders}){on_conflict} DO NOTHING \
              RETURNING {projection}",
+            on_conflict = self
+                .conflict_target
+                .render_on_conflict(self.descriptor.primary_key),
             table = self.descriptor.table_name,
             projection = self.descriptor.select_projection(),
         )

@@ -1,4 +1,5 @@
 mod conflict;
+mod conflict_shapes;
 mod decimal_like;
 mod include;
 mod input_traits;
