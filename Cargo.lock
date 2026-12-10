@@ -1598,6 +1598,7 @@ version = "0.23.1"
 dependencies = [
  "cratestack-api",
  "cratestack-core",
+ "cratestack-migrate",
  "cratestack-parser",
  "cratestack-policy",
  "proc-macro2",
@@ -1780,6 +1781,7 @@ dependencies = [
  "bigdecimal",
  "cratestack-core",
  "cratestack-sql",
+ "rsqlite-vfs",
  "rusqlite",
  "rust_decimal",
  "serde",

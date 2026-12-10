@@ -92,3 +92,6 @@ pub use cratestack_rusqlite::{
     DateTimeColumn, FromPartialRusqliteRow, FromRusqliteRow, JsonColumn, RusqliteError,
     RusqliteRuntime, SqlValueParam, UuidColumn, rusqlite,
 };
+// Store lifecycle (cratestack#1382): `delete_store` removes a file store with its sidecars.
+#[cfg(not(target_arch = "wasm32"))]
+pub use cratestack_rusqlite::delete_store;

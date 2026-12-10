@@ -100,12 +100,80 @@ pub async fn install_opfs_vfs(options: &OpfsOptions) -> Result<(), OpfsInstallEr
     sahpool_install::<WasmOsCallback>(&cfg, options.set_as_default)
         .await
         .map(|_| ())
-        .map_err(|error| {
+        .map_err(classify_install)
+}
+
+/// Errors surfaced by [`delete_store`].
+#[derive(Debug)]
+pub enum OpfsDeleteError {
+    /// A connection to the store is still open (in this worker, or the pool
+    /// is held by another context), so the files cannot be removed. Close
+    /// every connection first.
+    InUse(String),
+    /// Opening the pool failed, see [`OpfsInstallError`].
+    Install(OpfsInstallError),
+    /// Removal failed for any other reason.
+    Vfs(String),
+}
+
+impl std::fmt::Display for OpfsDeleteError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::InUse(name) => write!(f, "OPFS store {name:?} is in use; close its connections"),
+            Self::Install(error) => write!(f, "{error}"),
+            Self::Vfs(message) => write!(f, "OPFS store delete failed: {message}"),
+        }
+    }
+}
+
+impl std::error::Error for OpfsDeleteError {}
+
+/// Delete the OPFS store `name` with its `-journal`, `-wal` and `-shm`
+/// sidecars. Missing files are ignored. Must run inside a Dedicated Worker.
+///
+/// The pool refuses to remove a file with an open connection, so deleting a
+/// store that is still open (same worker) returns [`OpfsDeleteError::InUse`]
+/// and removes nothing it cannot. A second tab cannot even acquire the pool's
+/// exclusive handles; that surfaces as an install error, never a silent delete.
+///
+/// `options` must name the same `vfs_name` and `directory` the store was
+/// opened with. This never wipes the pool and never changes the default VFS.
+pub async fn delete_store(name: &str, options: &OpfsOptions) -> Result<(), OpfsDeleteError> {
+    use rsqlite_vfs::VfsFilesManager;
+
+    let cfg = OpfsSAHPoolCfgBuilder::new()
+        .vfs_name(&options.vfs_name)
+        .directory(&options.directory)
+        .clear_on_init(false)
+        .initial_capacity(options.initial_capacity as usize)
+        .build();
+    let util = sahpool_install::<WasmOsCallback>(&cfg, false)
+        .await
+        .map_err(|error| OpfsDeleteError::Install(classify_install(error)))?;
+    // Sidecars first, so a failure never leaves a main file without them.
+    for file in [
+        format!("{name}-journal"),
+        format!("{name}-wal"),
+        format!("{name}-shm"),
+        name.to_owned(),
+    ] {
+        util.remove(&file).map_err(|error| {
             let text = format!("{error:?}");
-            if text.contains("NotSupported") {
-                OpfsInstallError::NotSupported
+            if text.contains("FileInUse") {
+                OpfsDeleteError::InUse(name.to_owned())
             } else {
-                OpfsInstallError::Vfs(text)
+                OpfsDeleteError::Vfs(text)
             }
-        })
+        })?;
+    }
+    Ok(())
+}
+
+fn classify_install(error: impl std::fmt::Debug) -> OpfsInstallError {
+    let text = format!("{error:?}");
+    if text.contains("NotSupported") {
+        OpfsInstallError::NotSupported
+    } else {
+        OpfsInstallError::Vfs(text)
+    }
 }

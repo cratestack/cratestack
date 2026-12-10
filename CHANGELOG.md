@@ -19,6 +19,15 @@ One vector set in `conformance/cbor-seq/` (one JSON file per vector: input bytes
 
 - **Behaviour change (Rust `CborSeqChunkDecoder`, and `check_depth`):** the decoder now returns an error for input it used to accept, matching the TypeScript scanner. An item nested deeper than 256 levels, and a stray break (`0xff` outside an indefinite-length item, e.g. `a1ff00`), were taken as valid items. Valid streams are unaffected.
 
+### Embedded stores: `include_embedded_schema!` bootstraps and deletes its own store
+
+**Additive; no breaking change.** An embedded app hand-assembled its store: it ran each model's DDL itself, had no way to tell that the schema had changed, and left `-wal`, `-shm` and `-journal` files behind when it deleted a store. Refs #1382.
+
+- **New in the generated `store` module:** `plan()`, `bootstrap(conn)`, `bootstrap_or_reset(conn)`, `open(path)` and `open_or_reset(path)`. One transaction creates every table and index (`@unique`, `@@unique`, `@@index`, with `where:`, named as `cratestack migrate` names them) and records `SCHEMA_SHA256` and the crate version in a `_cratestack_store` table.
+- **New in `cratestack_rusqlite::bootstrap`** (reachable as `rusqlite_backend::bootstrap`): `bootstrap`, `bootstrap_or_reset`, `open`, `open_or_reset`, `BootstrapPlan`, `BootstrapOutcome` (`Created`, `UpToDate`, `Reset`), `BootstrapError` (with `SchemaMismatch`) and `stored_schema`.
+- **A different digest is an error that changes nothing**; the `_or_reset` forms drop every table and view, then re-create them. A store with no recorded digest (built by hand from the same DDL) is adopted with its rows. Only the digest decides a mismatch, not the version.
+- **`delete_store(path)`** (native) removes the file and its `-wal`, `-shm` and `-journal` files, ignoring missing ones. On wasm, `opfs::delete_store(name, &OpfsOptions)` does the same through the SAH pool; a store with an open connection returns `OpfsDeleteError::InUse`. This needs a Dedicated Worker, and the browser path is compile-checked only, not browser-tested.
+
 ### Domain errors: an application's own status and body, on every transport
 
 **Additive; no breaking change.** A host could not answer with an error CrateStack does not own: a status no variant names (410, 413, 502, 504), with a body its clients already parse. A gateway that proxies an upstream API lost the upstream's error body inside the envelope. See [docs/domain-errors.md](docs/domain-errors.md).

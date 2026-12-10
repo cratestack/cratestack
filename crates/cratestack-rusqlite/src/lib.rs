@@ -12,8 +12,11 @@ mod delegate;
 mod render;
 mod row;
 mod runtime;
+#[cfg(not(target_arch = "wasm32"))]
+mod store_files;
 mod value;
 
+pub mod bootstrap;
 pub mod ddl;
 pub mod ffi;
 #[cfg(target_arch = "wasm32")]
@@ -50,6 +53,8 @@ pub use render::{
 };
 pub use row::{FromPartialRusqliteRow, FromRusqliteRow};
 pub use runtime::{RusqliteError, RusqliteRuntime};
+#[cfg(not(target_arch = "wasm32"))]
+pub use store_files::delete_store;
 pub use value::{
     DateTimeColumn, DecimalColumn, JsonColumn, SqlValueParam, UuidColumn, decode_datetime,
     decode_decimal, decode_json, decode_uuid,
