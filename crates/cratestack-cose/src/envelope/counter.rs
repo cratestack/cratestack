@@ -29,6 +29,13 @@ impl CoseEnvelope {
     /// `cti` (see [`counter_cti`](Self::counter_cti)). The copy shares the
     /// signer, resolver, clock and stores; it is a few `Arc` clones.
     #[must_use]
+    #[cfg_attr(
+        target_arch = "wasm32",
+        allow(
+            clippy::arc_with_non_send_sync,
+            reason = "as in `CoseEnvelopeBuilder::build`: on wasm32 `Inner` is not `Send + Sync` by design"
+        )
+    )]
     pub fn with_counter(&self, counter: u32) -> Self {
         let old = &self.inner;
         let cti = Self::counter_cti(counter);
