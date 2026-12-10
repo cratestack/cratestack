@@ -33,13 +33,13 @@ mod tests_builder_collisions;
 mod tests_builder_collisions_derived;
 #[cfg(test)]
 mod tests_client_method_collisions;
+mod tests_column_generation;
 #[cfg(test)]
 mod tests_computed;
 #[cfg(test)]
 mod tests_computed_params;
 mod tests_computed_stream;
 mod tests_computed_type_valued;
-#[cfg(test)]
 mod tests_db_enforce_eligibility;
 #[cfg(test)]
 mod tests_detached_attributes;

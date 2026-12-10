@@ -37,12 +37,14 @@ pub(crate) fn is_paged_model(model: &Model) -> bool {
         .any(|attribute| attribute.raw == "@@paged")
 }
 
-/// Field carries `@readonly`.
+/// Field carries `@readonly`, or `@identity` / `@generated`: the column
+/// is written by the database, so no create or update input carries it.
 pub(crate) fn is_readonly_field(field: &Field) -> bool {
-    field
-        .attributes
-        .iter()
-        .any(|attribute| attribute.raw == "@readonly")
+    field.is_database_generated()
+        || field
+            .attributes
+            .iter()
+            .any(|attribute| attribute.raw == "@readonly")
 }
 
 /// Field carries `@server_only`.
@@ -88,8 +90,10 @@ pub(crate) fn auth_default_field(field: &Field) -> Option<&str> {
     })
 }
 
+/// The database or the auth context fills the column: a `@default`, or
+/// `@identity` / `@generated`, which no generated create writes.
 pub(crate) fn is_generated_on_create(field: &Field) -> bool {
-    has_default(field)
+    has_default(field) || field.is_database_generated()
 }
 
 /// Field carries `@version` — the optimistic-lock column.

@@ -4,10 +4,15 @@ use std::fmt::Write as _;
 
 use crate::ir::{CreateTable, RenameTable};
 
-use super::columns::render_column;
+use super::columns::{generation_note, render_column};
 use super::idents::quote_ident;
 
 pub(super) fn emit_create_table(sql: &mut String, create: &CreateTable) {
+    for column in &create.columns {
+        if let Some(note) = generation_note(&create.name, column, false) {
+            sql.push_str(&note);
+        }
+    }
     writeln!(sql, "CREATE TABLE {} (", quote_ident(&create.name)).unwrap();
     let mut lines: Vec<String> = create
         .columns

@@ -10,7 +10,7 @@ use crate::ir::{
 };
 use crate::naming;
 
-use super::defaults::render_default;
+use super::defaults::{render_default, render_generation};
 use super::idents::quote_ident;
 
 pub(super) fn emit_add_column(sql: &mut String, add: &AddColumn) {
@@ -84,6 +84,9 @@ pub(super) fn emit_alter_column_nullability(sql: &mut String, alter: &AlterColum
 }
 
 pub(super) fn emit_alter_column_default(sql: &mut String, alter: &AlterColumnDefault) {
+    if super::generation::emit_alter_generation(sql, alter) {
+        return;
+    }
     match &alter.to {
         // `@default(dbgenerated())` asserts that a real database-level
         // default *exists*, supplied some way cratestack cannot see: a
@@ -162,6 +165,10 @@ pub(super) fn render_column(column: &Column) -> String {
     if let Some(rendered) = column.default.as_ref().and_then(render_default) {
         buf.push_str(" DEFAULT ");
         buf.push_str(&rendered);
+    }
+    if let Some(generation) = column.default.as_ref().and_then(render_generation) {
+        buf.push(' ');
+        buf.push_str(&generation);
     }
     buf
 }

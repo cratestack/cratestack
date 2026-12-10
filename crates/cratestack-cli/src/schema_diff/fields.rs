@@ -107,6 +107,7 @@ fn has_default(field: &Field) -> bool {
         .attributes
         .iter()
         .any(|attribute| attribute.raw.starts_with("@default"))
+        || field.is_database_generated()
 }
 
 fn is_server_only(field: &Field) -> bool {

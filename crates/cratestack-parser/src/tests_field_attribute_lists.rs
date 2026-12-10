@@ -6,7 +6,7 @@
 
 use super::{FieldHost, field_attribute_names, parse_schema};
 
-pub(crate) const UNION: [&str; 20] = [
+pub(crate) const UNION: [&str; 22] = [
     "@id",
     "@unique",
     "@default",
@@ -15,6 +15,8 @@ pub(crate) const UNION: [&str; 20] = [
     "@readonly",
     "@server_only",
     "@version",
+    "@identity",
+    "@generated",
     "@pii",
     "@sensitive",
     "@db_enforce",
@@ -133,6 +135,7 @@ fn a_name_of_another_kind_is_refused() {
                 "@rename" => "@rename(from = \"old\")".to_owned(),
                 "@map" => "@map(\"x\")".to_owned(),
                 "@from" => "@from(A.id)".to_owned(),
+                "@generated" => "@generated(\"1\")".to_owned(),
                 other => other.to_owned(),
             };
             let message = refusal(host, "Int", &attribute);

@@ -11,10 +11,31 @@ use crate::ir::{
     ColumnDefault, DropColumn, RenameColumn,
 };
 
-use super::defaults::render_default;
+use super::defaults::{render_default, render_generation};
 use super::idents::quote_ident;
 
+/// A note for what SQLite cannot do for `column` of `table`: it has no
+/// identity column, and refuses `ADD COLUMN` of a stored generated one.
+pub(super) fn generation_note(table: &str, column: &Column, adding: bool) -> Option<String> {
+    match column.default.as_ref()? {
+        ColumnDefault::Identity { .. } => Some(format!(
+            "-- SQLite has no identity column: {table}.{} gets no value from the database. \
+             Make it the INTEGER PRIMARY KEY, or fill it from a trigger.\n",
+            column.name
+        )),
+        ColumnDefault::Stored(_) if adding => Some(format!(
+            "-- SQLite refuses to add a STORED generated column: {table}.{} needs the \
+             table rebuilt, in this file.\n",
+            column.name
+        )),
+        _ => None,
+    }
+}
+
 pub(super) fn emit_add_column(sql: &mut String, add: &AddColumn) {
+    if let Some(note) = generation_note(&add.table, &add.column, true) {
+        sql.push_str(&note);
+    }
     let expression_default = add
         .column
         .default
@@ -136,6 +157,10 @@ pub(super) fn render_column(column: &Column) -> String {
     if let Some(rendered) = column.default.as_ref().and_then(render_default) {
         buf.push_str(" DEFAULT ");
         buf.push_str(&rendered);
+    }
+    if let Some(generation) = column.default.as_ref().and_then(render_generation) {
+        buf.push(' ');
+        buf.push_str(&generation);
     }
     buf
 }

@@ -3,6 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
+use cratestack_core::schema::IdentityKind;
 use cratestack_core::schema::default_literal::literal_default;
 use cratestack_core::schema::default_markers::default_inner;
 use cratestack_core::{EnumDecl, Field, TypeArity};
@@ -50,10 +51,14 @@ pub(super) fn field_to_column(
         ColumnType::Scalar(ty_name.to_owned())
     };
 
-    let default = field_default(field).map(|default| match default {
-        ColumnDefault::Literal(inner) => literal_sql(inner, field, &ty, known_enums.get(ty_name)),
-        other => other,
-    });
+    let default = generation_default(field)
+        .or_else(|| field_default(field))
+        .map(|default| match default {
+            ColumnDefault::Literal(inner) => {
+                literal_sql(inner, field, &ty, known_enums.get(ty_name))
+            }
+            other => other,
+        });
 
     Column {
         name: field.sql_column_name(),
@@ -164,6 +169,17 @@ pub(super) fn is_relation_field(field: &Field) -> bool {
 /// same way relation virtual fields don't (mirrors [`is_relation_field`]).
 pub(super) fn is_computed_field(field: &Field) -> bool {
     cratestack_core::is_computed_field(field)
+}
+
+/// `@identity` and `@generated(...)`: the database fills the column, and
+/// the parser refuses either beside a `@default`.
+fn generation_default(field: &Field) -> Option<ColumnDefault> {
+    if let Some(kind) = field.identity() {
+        return Some(ColumnDefault::Identity {
+            always: kind == IdentityKind::Always,
+        });
+    }
+    field.generated_expression().map(ColumnDefault::Stored)
 }
 
 fn field_default(field: &Field) -> Option<ColumnDefault> {

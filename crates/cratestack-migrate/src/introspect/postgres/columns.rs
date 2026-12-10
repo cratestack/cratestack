@@ -32,6 +32,10 @@ struct Row {
     typcategory: String,
     not_null: bool,
     default_expr: Option<String>,
+    /// `pg_attribute.attidentity`: `a` always, `d` by default, empty none.
+    identity: String,
+    /// `pg_attribute.attgenerated`: `s` for a stored generated column.
+    generated: String,
 }
 
 pub(super) async fn introspect_columns(
@@ -40,7 +44,8 @@ pub(super) async fn introspect_columns(
 ) -> Result<Vec<ColumnOutcome>, IntrospectError> {
     let rows = sqlx_core::query::query(
         "SELECT a.attname, t.typname, t.typtype::text, t.typcategory::text, \
-                a.attnotnull, pg_get_expr(ad.adbin, ad.adrelid) AS default_expr \
+                a.attnotnull, pg_get_expr(ad.adbin, ad.adrelid) AS default_expr, \
+                a.attidentity::text, a.attgenerated::text \
          FROM pg_attribute a \
          JOIN pg_type t ON t.oid = a.atttypid \
          LEFT JOIN pg_attrdef ad ON ad.adrelid = a.attrelid AND ad.adnum = a.attnum \
@@ -62,6 +67,8 @@ pub(super) async fn introspect_columns(
             typcategory: row.try_get(3)?,
             not_null: row.try_get(4)?,
             default_expr: row.try_get(5)?,
+            identity: row.try_get(6)?,
+            generated: row.try_get(7)?,
         };
         out.push(resolve_column(parsed));
     }
@@ -88,6 +95,7 @@ fn resolve_column(row: Row) -> ColumnOutcome {
         };
     };
 
+    let default = storage_default(&row);
     ColumnOutcome::Mapped(Column {
         name: row.name,
         ty: ColumnType::Scalar(scalar.to_owned()),
@@ -96,11 +104,25 @@ fn resolve_column(row: Row) -> ColumnOutcome {
         } else {
             ColumnArity::Optional
         },
-        default: row.default_expr.as_deref().map(parse_default),
+        default,
         // Set by the caller once the primary key columns are known
         // (`pg_constraint` and `pg_attribute` are queried separately).
         primary_key: false,
     })
+}
+
+/// An identity column has no `pg_attrdef` row, and a stored generated
+/// column keeps its expression in one, which is not a default.
+fn storage_default(row: &Row) -> Option<ColumnDefault> {
+    match (row.identity.as_str(), row.generated.as_str()) {
+        ("a", _) => Some(ColumnDefault::Identity { always: true }),
+        ("d", _) => Some(ColumnDefault::Identity { always: false }),
+        (_, "s") => row
+            .default_expr
+            .as_ref()
+            .map(|expression| ColumnDefault::Stored(expression.clone())),
+        _ => row.default_expr.as_deref().map(parse_default),
+    }
 }
 
 /// Best-effort classification of a `pg_get_expr`-rendered default
@@ -155,37 +177,5 @@ fn is_quoted(value: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn strips_a_single_trailing_type_cast() {
-        assert_eq!(strip_trailing_cast("'active'::text"), "'active'");
-        assert_eq!(strip_trailing_cast("0::bigint"), "0");
-    }
-
-    #[test]
-    fn classifies_function_calls_vs_literals() {
-        assert_eq!(
-            parse_default("now()"),
-            ColumnDefault::Generated(GeneratedDefault::Now)
-        );
-        assert_eq!(
-            parse_default("gen_random_uuid()"),
-            ColumnDefault::Generated(GeneratedDefault::Uuid)
-        );
-        assert_eq!(
-            parse_default("my_fn()"),
-            ColumnDefault::Function("my_fn()".into())
-        );
-        assert_eq!(
-            parse_default("'pending'::text"),
-            ColumnDefault::Literal("'pending'".into())
-        );
-        assert_eq!(
-            parse_default("0::bigint"),
-            ColumnDefault::Literal("0".into())
-        );
-        assert_eq!(parse_default("true"), ColumnDefault::Literal("true".into()));
-    }
-}
+#[path = "columns_tests.rs"]
+mod tests;
