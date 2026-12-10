@@ -32,6 +32,9 @@ pub(crate) struct TemplateContext {
     /// Any subscription op: gates the runtime's subscription half and its
     /// imports, so every other package renders exactly as before.
     pub(crate) has_subscriptions: bool,
+    /// `transport rpc cbor_only` (cratestack#1380): subscriptions open over
+    /// `cborSeq` alone, never SSE or a JSON socket.
+    pub(crate) cbor_only: bool,
     /// Any list-returning procedure: gates the REST runtime's cbor-seq half.
     pub(crate) has_streamed_procedures: bool,
     pub(crate) sample_model: Option<SampleModelView>,

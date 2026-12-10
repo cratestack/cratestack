@@ -165,6 +165,19 @@ pub async fn client(app: Router, cap: usize) -> CratestackClient<CborCodec> {
     CratestackClient::new(config, CborCodec)
 }
 
+/// [`client`] with the given binding, and no cap beyond the default.
+pub async fn client_with(
+    app: Router,
+    transport: SubscriptionTransport,
+) -> CratestackClient<CborCodec> {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(listener, app).await });
+    let config = ClientConfig::new(Url::parse(&format!("http://{addr}")).unwrap())
+        .with_subscription_transport(transport);
+    CratestackClient::new(config, CborCodec)
+}
+
 pub fn target(name: &str) -> SubscriptionTarget {
     SubscriptionTarget {
         op_id: format!("procedure.{name}"),
@@ -172,6 +185,7 @@ pub fn target(name: &str) -> SubscriptionTarget {
         sse_path: format!("/rpc/subscribe/procedure.{name}"),
         sse_query: None,
         socket_path: "/rpc/ws",
+        cbor_only: false,
         frames: None,
         seal_route: String::new(),
     }

@@ -13,7 +13,7 @@ use cratestack_core::Schema;
 use proc_macro::TokenStream;
 use syn::LitStr;
 
-use crate::client::generate_client_module;
+use crate::client::generate_client_module_with;
 use crate::computed::{
     computed_bearing_names, generate_compose_helpers, generate_model_computed_field_descriptors,
     generate_model_computed_field_resolver_methods, generate_type_computed_field_descriptors,
@@ -35,6 +35,8 @@ pub(super) type Ts = proc_macro2::TokenStream;
 pub(super) struct ServerCollected {
     pub(super) transport_style_str: String,
     pub(super) is_rpc: bool,
+    /// `transport rpc cbor_only` (cratestack#1380).
+    pub(super) cbor_only: bool,
     pub(super) mixin_names: Vec<syn::LitStr>,
     pub(super) model_names: Vec<syn::LitStr>,
     pub(super) type_names: Vec<syn::LitStr>,
@@ -281,12 +283,13 @@ pub(super) fn collect_server_schema(
         .filter(|m| !models::is_composite(m))
         .cloned()
         .collect();
-    let generated_client_module = generate_client_module(
+    let generated_client_module = generate_client_module_with(
         &wire_models,
         &schema.procedures,
         &schema.subscription_procedures,
         schema.transport,
         &bearing,
+        schema.cbor_only,
     )
     .map_err(|e| compile_error(schema_path, e))?;
     let generated_event_module =
@@ -367,6 +370,7 @@ pub(super) fn collect_server_schema(
     Ok(ServerCollected {
         transport_style_str: schema.transport.as_str().to_owned(),
         is_rpc,
+        cbor_only: schema.cbor_only,
         mixin_names,
         model_names,
         type_names,

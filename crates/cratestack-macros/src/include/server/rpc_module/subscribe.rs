@@ -10,16 +10,30 @@
 
 use quote::quote;
 
+use super::subscribe_flavor::Flavor;
+
 /// `ops`: the schema's subscription op ids. `dispatcher`: the expression,
 /// over `state`, that builds the schema's `SubscriptionDispatch`.
+///
+/// `cbor_only` (`transport rpc cbor_only`, cratestack#1380): negotiate the
+/// CBOR sequence binding alone and refuse in CBOR. A schema with no
+/// subscription op then has no subscribe handler at all, and the router
+/// mounts no route for it.
 pub(super) fn build_subscribe_block(
     ops: &[proc_macro2::TokenStream],
     dispatcher: &proc_macro2::TokenStream,
+    cbor_only: bool,
 ) -> proc_macro2::TokenStream {
     if ops.is_empty() {
-        return no_subscriptions_block();
+        return if cbor_only {
+            quote! {}
+        } else {
+            no_subscriptions_block()
+        };
     }
-    let authenticate = authenticate_tokens();
+    let flavor = Flavor::of(cbor_only);
+    let Flavor { error, serve, .. } = &flavor;
+    let authenticate = authenticate_tokens(&flavor);
     quote! {
         const RPC_SUBSCRIPTION_OPS: &[&str] = &[#(#ops),*];
 
@@ -30,7 +44,7 @@ pub(super) fn build_subscribe_block(
                 cratestack_op_id = op_id,
                 "unknown subscription op id",
             );
-            ::cratestack::__private::encode_subscribe_error(&::cratestack::CratestackError::NotFound(
+            #error(&::cratestack::CratestackError::NotFound(
                 format!("unknown subscription op `{op_id}`"),
             ))
         }
@@ -58,7 +72,7 @@ pub(super) fn build_subscribe_block(
             let body: &[u8] = &[];
             let method = "GET";
             #authenticate
-            ::cratestack::__private::serve_subscription_admitted(
+            #serve(
                 binding,
                 &client_ip_ctx.extensions,
                 slot,
@@ -89,13 +103,13 @@ pub(super) fn build_subscribe_block(
             }
             let input = match ::cratestack::__private::decode_subscribe_open_body(&headers, &body) {
                 Ok(input) => input,
-                Err(error) => return ::cratestack::__private::encode_subscribe_error(&error),
+                Err(error) => return #error(&error),
             };
             let body: &[u8] = &body;
             let method = "POST";
             #authenticate
             let open = ::cratestack::SubscriptionOpen { op_id, input, ctx };
-            ::cratestack::__private::serve_subscription_admitted(
+            #serve(
                 binding,
                 &client_ip_ctx.extensions,
                 slot,
@@ -133,11 +147,14 @@ fn no_subscriptions_block() -> proc_macro2::TokenStream {
 /// Negotiates the binding from `Accept`, then authenticates the canonical
 /// request into `ctx`, then admits the stream under the optional
 /// per-principal cap (cratestack#1424): a refusal is 429 before any frame.
-fn authenticate_tokens() -> proc_macro2::TokenStream {
+fn authenticate_tokens(flavor: &Flavor) -> proc_macro2::TokenStream {
+    let Flavor {
+        negotiate, error, ..
+    } = flavor;
     quote! {
-        let binding = match ::cratestack::__private::negotiate_subscribe_binding(&headers) {
+        let binding = match #negotiate(&headers) {
             Ok(binding) => binding,
-            Err(error) => return ::cratestack::__private::encode_subscribe_error(&error),
+            Err(error) => return #error(&error),
         };
         let canonical_path = format!("/rpc/subscribe/{op_id}");
         let request = request_context(method, &canonical_path, raw_query.as_deref(), &headers, body, &client_ip_ctx.extensions);
@@ -145,7 +162,7 @@ fn authenticate_tokens() -> proc_macro2::TokenStream {
             Ok(ctx) => ::cratestack::enrich_context_from_envelope(::cratestack::enrich_context_from_headers(ctx, &headers, client_ip_ctx.trusted_proxy.as_ref(), client_ip_ctx.peer), &client_ip_ctx.extensions),
             Err(error) => {
                 let error: ::cratestack::CratestackError = error.into();
-                return ::cratestack::__private::encode_subscribe_error(&error);
+                return #error(&error);
             }
         };
         let slot = match ::cratestack::__private::admit_subscribe_stream(
@@ -154,7 +171,7 @@ fn authenticate_tokens() -> proc_macro2::TokenStream {
             client_ip_ctx.peer.map(|peer| peer.ip()),
         ) {
             Ok(slot) => slot,
-            Err(error) => return ::cratestack::__private::encode_subscribe_error(&error),
+            Err(error) => return #error(&error),
         };
     }
 }

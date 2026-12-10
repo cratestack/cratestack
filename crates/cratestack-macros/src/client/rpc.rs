@@ -44,6 +44,7 @@ pub(super) fn generate_generated_rpc_client_module(
     procedures: &[Procedure],
     subscription_methods: &[proc_macro2::TokenStream],
     bearing: &BTreeSet<String>,
+    cbor_only: bool,
 ) -> Result<proc_macro2::TokenStream, String> {
     let mut model_clients = Vec::new();
     for model in models {
@@ -55,6 +56,7 @@ pub(super) fn generate_generated_rpc_client_module(
             model,
             bearing,
             computed_params_ident.as_ref(),
+            cbor_only,
         )?);
     }
     let model_client_accessors = models

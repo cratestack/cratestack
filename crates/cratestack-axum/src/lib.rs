@@ -32,6 +32,7 @@ pub use axum;
 pub use cratestack_cose as cose;
 
 mod auth_challenge;
+pub mod cbor_only;
 pub mod codec;
 pub mod compact_layer;
 #[cfg(feature = "cose")]

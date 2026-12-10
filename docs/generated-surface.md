@@ -75,6 +75,19 @@ dispatched by a generated string `match` on dotted op IDs (`model.<Model>.<verb>
 Spec lives in `docs/design/rpc-transport.md`; generation is under `cratestack-macros/src/transport/` and
 `include/server/rpc_module/`.
 
+### `transport rpc cbor_only`
+
+`transport rpc cbor_only` is the schema-level opt-out of every JSON route (cratestack#1380); only
+`transport rpc` takes it, and `transport rest cbor_only` is a schema error. With it the generated
+`rpc_router` mounts no SSE binding (no `/rpc/subscribe/{op}` route at all when the schema has no
+subscription op, `application/cbor-seq` alone when it has), is wrapped in `cratestack::cbor_only::CborOnlyLayer`
+(a JSON body is a CBOR `415`, an `Accept` naming only JSON a CBOR `406`, JSON is dropped from an `Accept` that
+names more) and refuses in CBOR on the subscribe route too. Layers the service stacks around the router
+(`RateLimitLayer`, `IdempotencyLayer`, `EnvelopeLayer`, `CompactLayer`) negotiate their refusals from
+`Accept`, so put `CborOnlyLayer` outside them. The generated Rust, TypeScript and Dart clients pin
+subscriptions to `cbor-seq`: `auto` never falls back to SSE or a JSON socket, and a pinned `sse`/socket
+transport is refused before anything is sent.
+
 ## Related
 
 - [How the facades work](facades.md)

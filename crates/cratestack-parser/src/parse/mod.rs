@@ -71,6 +71,7 @@ pub(crate) fn parse_file_at(source: &str, base: usize) -> Result<ParsedFile, Sch
     let mut queries: Vec<Query> = Vec::new();
     let mut transport: Option<TransportStyle> = None;
     let mut transport_line: Option<usize> = None;
+    let mut cbor_only = false;
     let mut directives = FileDirectives::default();
     let mut declared_extensions: BTreeSet<ExtensionKind> = BTreeSet::new();
     let mut previous: Option<String> = None;
@@ -224,7 +225,7 @@ pub(crate) fn parse_file_at(source: &str, base: usize) -> Result<ParsedFile, Sch
         }
 
         if line.trimmed.starts_with("transport ") || line.trimmed == "transport" {
-            let style = parse_transport_directive(line)?;
+            let (style, only) = parse_transport_directive(line)?;
             if let Some(prev) = transport_line {
                 return Err(SchemaError::new(
                     format!("duplicate `transport` directive (first declared on line {prev})"),
@@ -233,6 +234,7 @@ pub(crate) fn parse_file_at(source: &str, base: usize) -> Result<ParsedFile, Sch
                 ));
             }
             transport = Some(style);
+            cbor_only = only;
             transport_line = Some(line.number);
             directives.transport_span = Some(trimmed_span(line));
             pending_docs.clear();
@@ -309,8 +311,13 @@ pub(crate) fn parse_file_at(source: &str, base: usize) -> Result<ParsedFile, Sch
         subscription_procedures,
         topics,
         transport: transport.unwrap_or_default(),
+        cbor_only,
         declared_extensions,
         mcp,
     };
     Ok(ParsedFile { schema, directives })
 }
+
+#[cfg(test)]
+#[path = "../tests_cbor_only.rs"]
+mod tests_cbor_only;

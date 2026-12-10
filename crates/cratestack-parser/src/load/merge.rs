@@ -29,6 +29,7 @@ pub(super) fn merge(files: Vec<ParsedFile>) -> Schema {
         subscription_procedures: Vec::new(),
         topics: Vec::new(),
         transport: Default::default(),
+        cbor_only: false,
         declared_extensions: BTreeSet::new(),
         mcp: None,
     };
@@ -47,6 +48,7 @@ pub(super) fn merge(files: Vec<ParsedFile>) -> Schema {
             subscription_procedures,
             topics,
             transport,
+            cbor_only,
             declared_extensions,
             mcp,
         } = file.schema;
@@ -54,6 +56,7 @@ pub(super) fn merge(files: Vec<ParsedFile>) -> Schema {
             merged.datasource = datasource;
             merged.auth = auth;
             merged.transport = transport;
+            merged.cbor_only = cbor_only;
             merged.mcp = mcp;
         }
         merged.config_blocks.extend(config_blocks);
