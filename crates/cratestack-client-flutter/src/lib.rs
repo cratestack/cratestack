@@ -43,5 +43,5 @@ pub use types::{
     FlutterChunkWire, FlutterHeader, FlutterPersistedState, FlutterRequest,
     FlutterRequestJournalEntry, FlutterResponse, FlutterRuntimeCodec, FlutterRuntimeConfig,
     FlutterRuntimeEnvelope, FlutterRuntimeError, FlutterRuntimeTransportConfig,
-    FlutterStateStoreConfig,
+    FlutterStateStoreConfig, FlutterStreamFrame, FlutterStreamFrameKind,
 };

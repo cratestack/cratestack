@@ -2,6 +2,24 @@
 
 use serde::{Deserialize, Serialize};
 
+/// What one framed `application/cbor-seq` item is (ADR 0006 §6).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+pub enum FlutterStreamFrameKind {
+    /// A data item.
+    Item,
+    /// `Tag(48900, RpcErrorBody)`, the unsigned error sentinel.
+    Error,
+    /// `Tag(48901, COSE_Sign1)`, a chain checkpoint.
+    Checkpoint,
+}
+
+/// One complete top-level cbor-seq item and its class.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FlutterStreamFrame {
+    pub kind: FlutterStreamFrameKind,
+    pub bytes: Vec<u8>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FlutterHeader {
     pub name: String,

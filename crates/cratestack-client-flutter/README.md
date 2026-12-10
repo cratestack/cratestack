@@ -153,6 +153,8 @@ if (decoder.pendingLen() > 0) {
 }
 ```
 
+`feed` is the unsigned consumer: it returns item bytes (an item starting with `Tag(48900)` is the stream's error sentinel) and refuses a `Tag(48901)` checkpoint of a signed chain-mode stream with a codec error, because the Flutter runtime does not verify chains yet (cratestack#1009). `feed_frames` returns each item as a `FlutterStreamFrame { kind, bytes }`, with `kind` one of `Item`, `Error` or `Checkpoint`, and never refuses a checkpoint; a COSE_Sign1 item (tag 18) is an `Item`. It is checked against the shared vectors in `conformance/cbor-seq/`.
+
 A generated Dart client does this wiring for you: `CratestackRpcHttpAdapter(CratestackDioTransport(dio), baseUri: ...)` reads an `application/cbor-seq` answer frame by frame through a `CborSeqDecoderHandle`, with the HTTP stack chosen by the transport. Its default scanner is pure Dart; a host that wants this FFI decoder passes a `CborSeqDecoderHandle` backed by it as `cborSeqDecoder:`.
 
 The decoder is a pure data structure — no I/O. The boundary-detection logic stays in Rust (where `minicbor::Decoder::skip` already lives); HTTP cancellation, retry, interceptors, and platform networking concerns stay in Dart with dio. Tests in [`tests/cbor_seq_decoder.rs`](tests/cbor_seq_decoder.rs).
