@@ -8,6 +8,7 @@ use bytes::Bytes;
 use cratestack_core::{Binding, CratestackError};
 
 use super::opened::{OpenedRequest, SealContext, Sealed};
+use super::sealed_chunks::SealedChunks;
 use super::server_envelope::ServerEnvelope;
 
 /// An envelope shared with the rest of the application (or built once and
@@ -45,5 +46,14 @@ impl<T: ServerEnvelope + ?Sized> ServerEnvelope for Arc<T> {
         context: &SealContext,
     ) -> Result<Sealed, CratestackError> {
         (**self).seal_response(payload, bind, context).await
+    }
+
+    async fn seal_response_shared(
+        &self,
+        payload: Bytes,
+        bind: &Binding<'_>,
+        context: &SealContext,
+    ) -> Result<SealedChunks, CratestackError> {
+        (**self).seal_response_shared(payload, bind, context).await
     }
 }

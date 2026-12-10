@@ -91,6 +91,8 @@ mod open;
 mod opened;
 mod replay;
 mod seal;
+mod seal_parts;
+mod seal_prepare;
 mod tbs;
 pub mod thumbprint;
 mod wire;
@@ -120,3 +122,4 @@ pub use keys::{
 pub use maybe_send::{MaybeSend, MaybeSendSync};
 pub use opened::Opened;
 pub use replay::{DEFAULT_SKEW_SECS, RANDOM_CTI_LEN, random_request_nonce};
+pub use seal_parts::SealedParts;

@@ -6,6 +6,7 @@ use bytes::Bytes;
 use cratestack_core::{Binding, CratestackError};
 
 use super::opened::{OpenedRequest, SealContext, Sealed};
+use super::sealed_chunks::SealedChunks;
 
 /// What the layer needs from an envelope on the server side: open a request
 /// against its binding, seal a response against its binding.
@@ -197,4 +198,22 @@ pub trait ServerEnvelope: Send + Sync + 'static {
         bind: &Binding<'_>,
         context: &SealContext,
     ) -> Result<Sealed, CratestackError>;
+
+    /// [`seal_response`](Self::seal_response) for a payload the layer holds
+    /// as `Bytes`, returned as up to three chunks so an envelope that can
+    /// seal around the payload need not copy it (cratestack#1076). The
+    /// default seals with `seal_response` into one chunk, so an existing
+    /// implementation keeps working unchanged; the layer calls this method.
+    /// An implementation that overrides it must produce the same bytes
+    /// `seal_response` would, joined.
+    async fn seal_response_shared(
+        &self,
+        payload: Bytes,
+        bind: &Binding<'_>,
+        context: &SealContext,
+    ) -> Result<SealedChunks, CratestackError> {
+        self.seal_response(&payload, bind, context)
+            .await
+            .map(SealedChunks::from)
+    }
 }

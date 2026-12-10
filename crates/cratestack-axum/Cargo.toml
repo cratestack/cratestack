@@ -96,6 +96,7 @@ cratestack-sql.workspace = true
 erased-serde.workspace = true
 futures-util.workspace = true
 http.workspace = true
+http-body.workspace = true
 ipnet.workspace = true
 minicbor = { workspace = true, features = ["alloc"] }
 serde.workspace = true
@@ -117,6 +118,7 @@ url.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
+http-body-util.workspace = true
 minicbor-serde.workspace = true
 tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread", "test-util", "time"] }
 tracing-subscriber.workspace = true

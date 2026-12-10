@@ -156,6 +156,7 @@ mod resolver_rest;
 mod resolver_rpc;
 mod seal;
 mod seal_policy;
+mod sealed_chunks;
 mod server_envelope;
 mod server_envelope_arc;
 mod service;
@@ -183,6 +184,7 @@ pub use resolver::{BindingResolver, Resolution, ResolvedRoute, RouteRequest};
 pub use resolver_rest::RestBindingResolver;
 pub use resolver_rpc::RpcBindingResolver;
 pub use seal_policy::{AcceptNamesEnvelope, ResponseSealPolicy, UnsignedRequest};
+pub use sealed_chunks::SealedChunks;
 pub use server_envelope::ServerEnvelope;
 pub use service::EnvelopeService;
 
