@@ -1,14 +1,11 @@
-//! A policy literal is read exactly as the macros have always read it
-//! (cratestack#1388, "no server change"): a term runs to the next `&&`/`||`
-//! outside every parenthesis, parentheses inside a literal included, and a
-//! comparison divides at the first `==`/`!=` wherever it is. A backslash is an
-//! ordinary character and is never unescaped.
-//!
-//! These rows were taken from the lowering before the shared term reader
-//! existed and are pinned here, errors and their exact text included, so a
-//! "better" reading of literals cannot slip in under an unrelated change. It
-//! is a deliberate, breaking change tracked in its own issue; when it lands,
-//! this file changes with it.
+//! One rule for a policy literal (cratestack#1392). The scanners read a
+//! `"…"`/`'…'` literal whole, and a literal that holds `&&`, `||`, `==`,
+//! `!=`, a parenthesis, a backslash or the other kind of quote does not
+//! compile: the old readers took those differently (a parenthesis held a term
+//! together, an operator divided it, a backslash was never unescaped), so
+//! re-reading them could silently widen a policy on upgrade. The error names
+//! the term and the offending character. A schema with none of those compiles
+//! to what it always did.
 
 use quote::quote;
 
@@ -54,24 +51,79 @@ fn field_eq(column: &str, value: &str) -> String {
     )
 }
 
-#[test]
-fn parentheses_inside_literals_hold_a_term_together() {
-    // One comparison, not a three-way OR: an anonymous caller sees only the
-    // row whose label is that odd string.
-    let lowered = lower(r#"label == "(x" || published || label == ")""#).unwrap();
+/// The compile error for `rule` names its term and `token`.
+fn refused(rule: &str, term: &str, token: &str) {
+    let error = lower(rule).unwrap_err();
     assert!(
-        lowered.contains(&field_eq("label", r#"(x" || published || label == ")"#)),
-        "{lowered}"
+        error.contains(&format!("policy term `{term}` is ambiguous")),
+        "{rule}: {error}"
     );
-    assert_eq!(lowered.matches("FieldEqLiteral").count(), 1, "{lowered}");
-    assert!(!lowered.contains("FieldIsTrue"), "{lowered}");
+    assert!(
+        error.contains(&format!("contains {token}")),
+        "{rule}: {error}"
+    );
 }
 
+/// M1: never the single comparison it used to be, never the OR it looks like.
 #[test]
-fn a_backslash_is_never_unescaped() {
+fn m1_parentheses_inside_literals_do_not_compile() {
+    refused(
+        r#"label == "(x" || published || label == ")""#,
+        r#"label == "(x""#,
+        "`(`",
+    );
+}
+
+/// B1: a backslash was kept raw here and unescaped by `@regex`.
+#[test]
+fn b1_a_backslash_in_a_literal_does_not_compile() {
+    refused(r#"label == "q\"x""#, r#"label == "q\"x""#, "`\\`");
+    refused(r#"label == "a\\""#, r#"label == "a\\""#, "`\\`");
+}
+
+/// L2: the list splitter used to close the literal at the quote after the
+/// backslash. The schema parser already reads the escape (it never closes the
+/// attribute here), so the macro never sees the text; the shared list splitter
+/// refuses it too, in `cratestack-policy`'s `in_list` tests.
+#[test]
+fn l2_an_escape_in_an_in_list_does_not_compile() {
+    let error = cratestack_parser::parse_schema(
+        "model Q {\n  id Int @id\n  label String\n  @@allow(\"read\", label in [\"q\\\", \"z\"])\n}\n",
+    )
+    .unwrap_err();
+    assert!(format!("{error:?}").contains("never closed"), "{error:?}");
+}
+
+/// An operator inside a literal used to divide the term and blame a fragment.
+#[test]
+fn operators_inside_literals_do_not_compile() {
+    refused(r#"x == "a||b""#, r#"x == "a||b""#, "`||`");
+    refused(r#"x != "a == b""#, r#"x != "a == b""#, "`==`");
+    refused(
+        r#"auth().role == "a&&b""#,
+        r#"auth().role == "a&&b""#,
+        "`&&`",
+    );
+    refused(r#"label in ["a && b"]"#, r#"label in ["a && b"]"#, "`&&`");
+    refused(
+        r#"label in ["== auth().id"]"#,
+        r#"label in ["== auth().id"]"#,
+        "`==`",
+    );
+    refused(
+        r#"label == "it's""#,
+        r#"label == "it's""#,
+        "a quote of the other kind",
+    );
+}
+
+/// Everything that still compiles reads as it always did.
+#[test]
+fn an_unambiguous_literal_lowers_unchanged() {
     for (rule, value) in [
-        (r#"label == "q\"x""#, r#"q\"x"#),
-        (r#"label == "a\\""#, r"a\\"),
+        (r#"label == "a=b""#, "a=b"),
+        (r#"label == 'x[1], y'"#, "x[1], y"),
+        (r#"label == "x in [y]""#, "x in [y]"),
     ] {
         let lowered = lower(rule).unwrap();
         assert!(
@@ -79,46 +131,12 @@ fn a_backslash_is_never_unescaped() {
             "{rule}: {lowered}"
         );
     }
-}
-
-#[test]
-fn an_operator_inside_a_literal_divides_the_term_and_is_refused() {
-    for (rule, error) in [
-        (
-            r#"label == "q\" && z""#,
-            r#"unknown model field `z"` in read policy for `Q`"#,
-        ),
-        (r#"x == "a||b""#, "expected string literal for field `x`"),
-        (
-            r#"auth().role == "a&&b""#,
-            "expected string literal for field `role`",
-        ),
-        (
-            r#"x != "a == b""#,
-            r#"unknown model field `x != "a` in read policy for `Q`"#,
-        ),
-        (
-            r#"label in ["a && b"]"#,
-            r#"unknown model field `label in ["a` in read policy for `Q`"#,
-        ),
-        (
-            r#"label == ")" || published"#,
-            r#"unexpected trailing policy expression near ')" || published'"#,
-        ),
-    ] {
-        assert_eq!(lower(rule).unwrap_err(), error, "{rule}");
-    }
-}
-
-/// Membership is read before comparison, so an `==` inside the list is a
-/// value; this is what `contract ops` relies on.
-#[test]
-fn membership_is_read_before_comparison() {
-    for rule in [
-        r#"label in ["== auth().id", "public"]"#,
-        r#"label not in ["!= auth().tier"]"#,
-    ] {
-        let lowered = lower(rule).unwrap();
-        assert!(lowered.contains("InLiterals"), "{rule}: {lowered}");
-    }
+    let lowered = lower(r#"label == "a" || published"#).unwrap();
+    assert_eq!(lowered.matches("FieldEqLiteral").count(), 1, "{lowered}");
+    assert!(lowered.contains("FieldIsTrue"), "{lowered}");
+    assert!(
+        lower(r#"label in ["a,b", "c"]"#)
+            .unwrap()
+            .contains("InLiterals")
+    );
 }

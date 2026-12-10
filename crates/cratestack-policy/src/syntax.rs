@@ -9,6 +9,7 @@
 mod ast;
 mod directive;
 mod in_list;
+mod literal;
 mod model_term;
 mod procedure_term;
 mod scan;

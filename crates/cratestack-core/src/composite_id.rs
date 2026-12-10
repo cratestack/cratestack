@@ -54,9 +54,9 @@ pub fn composite_id_field_names(model: &Model) -> Option<Vec<String>> {
 pub fn composite_id_unsupported_message(model_name: &str) -> String {
     format!(
         "model `{model_name}` declares a composite primary key via `@@id([...])`, which this \
-         entry point does not support yet (only `include_server_schema!` on Postgres has typed \
-         builders for it; REST/RPC routing, generated clients and the embedded runtime still \
-         assume a single scalar `@id`); see https://github.com/cratestack/cratestack/issues/1449 \
+         entry point does not support yet (only `include_server_schema!` on Postgres and \
+         `include_embedded_schema!` have typed builders for it; REST/RPC routing and generated \
+         clients still assume a single scalar `@id`); see https://github.com/cratestack/cratestack/issues/1449 \
          for status"
     )
 }

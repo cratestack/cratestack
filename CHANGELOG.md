@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Breaking: a policy string literal is read as one literal, and the ambiguous spellings no longer compile (#1392)
+
+**Breaking for a schema whose `@allow`/`@deny` literal holds `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash or a quote of the other kind; fail-closed, so no policy changes meaning on upgrade.** Refs #1392 (step 1, plus the shared scanner of step 2). The expression splitter, the comparison split, the `in [...]` bracket and element splits all read a `"..."`/`'...'` literal through one reader in `cratestack-policy` (`syntax/literal.rs`), and `cratestack contract ops` shares it, so it reads what the macros read. The old scanners disagreed: a parenthesis inside a literal held a term together (`label == "(x" || published || label == ")"` was one comparison, not the OR it looks like), a backslash was never unescaped (`@regex` unescapes), `["q\", "z"]` closed at the quote after the backslash, and an operator inside a literal divided the term and blamed a fragment. Re-reading those would silently widen or narrow access, so they are compile errors that name the term and the character.
+
+- **Refused (compile error naming the term):** a policy literal containing `&&`, `||`, `==`, `!=`, `(`, `)`, `\`, or the other kind of quote (`"it's"`, `'say "hi"'`), and a literal that is never closed. Reword the literal, or compare against an enum value or a field.
+- **Unchanged:** every other schema lowers to the same tokens (no `.cstack` in the repository other than the `contract ops` agreement fixture used a refused spelling). Commas, brackets, a lone `=`, `&` or `|` inside a literal are values, and a bracket inside a literal no longer makes a comparison read as a membership test.
+- **Not done (step 2, still open):** unescaping literals the way `@regex` does and sharing the reader with `@regex`/`@default`. Legalising the refused spellings changes what they mean, so it stays a separate breaking release. Docs and skills companions follow after merge.
+- **Tests:** `cratestack-macros` `tests_literal_readings` (one test per defect), `cratestack-policy` literal, ast, in-list and analysis tests, and `crates/cratestack-pg/tests/contract_ops_agreement.rs` against real Postgres (the refused fixture models are gone).
+
 ### `postgres_min_version` datasource setting and `@default(uuidv7())` (#1452, item 1)
 
 **Additive.** Refs #1452. First slice of the PostgreSQL 18/19 proposal: the setting that gates version-specific SQL, and its first user.
@@ -22,6 +31,10 @@
 - **Migrations:** DDL was already `{base}[] NOT NULL`; Postgres introspection now reads a `NOT NULL` array back as the list (a nullable array, and `int4[]`, stay unmapped).
 - **Clients:** the Rust, TypeScript and Dart models and inputs carry the list.
 - **Tests:** `crates/cratestack-pg/tests/array_columns{,_rest,_rpc}.rs`, parser and migrate tests, `postgres_introspect.rs`, TypeScript and Dart `array_columns.rs`.
+
+### Composite primary keys: embedded (SQLite) `@@id([a, b])` models (#1449)
+
+**Additive; no breaking change.** Refs #1449. `include_embedded_schema!` now accepts `@@id([a, b])`. A composite model gets `find_unique`, `update`, `delete` and `upsert` keyed on every key column, plus the table-level `PRIMARY KEY (a, b)` in the generated DDL. The key types implement the new `SqliteKey` trait (a blanket impl covers every single-column key, so single `@id` models are unchanged). REST routes, RPC ops, the generated clients and composite foreign keys are still pending, and the client and CLI generators still refuse `@@id`.
 
 ### Resumable signed streams: the TypeScript client resumes (#1019)
 

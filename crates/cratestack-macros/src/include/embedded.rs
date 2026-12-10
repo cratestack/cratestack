@@ -16,12 +16,13 @@ use crate::model::{
     generate_model_struct_only, generate_primary_key_accessor_impl,
     generate_rusqlite_from_row_impl, generate_update_input_struct, generate_upsert_input_struct,
 };
+use crate::shared::composite_key::KeyBackend;
 use crate::shared::decimal_backend::{DecimalBackend, with_decimal_backend};
 use crate::shared::schema_lit;
 use crate::types::{generate_enum_type, generate_type_struct};
 
 use super::decimal_arg::resolve_decimal_backend;
-use super::parse::parse_schema_literal;
+use super::parse::parse_schema_literal_with;
 
 use computed_guard::guard_embedded_no_computed_fields;
 use query_guard::guard_embedded_no_queries;
@@ -36,7 +37,7 @@ pub(super) fn compose_embedded_schema(
         schema,
         sha: schema_sha_consts,
         files: included_files,
-    } = match parse_schema_literal(schema_path) {
+    } = match parse_schema_literal_with(schema_path, true) {
         Ok(parsed) => parsed,
         Err(error) => return error,
     };
@@ -111,7 +112,7 @@ pub(super) fn compose_embedded_schema(
         let primary_key_accessor_impls = schema
             .models
             .iter()
-            .map(generate_primary_key_accessor_impl)
+            .map(|model| generate_primary_key_accessor_impl(model, KeyBackend::Sqlite))
             .collect::<Vec<_>>();
         let auth = schema.auth.as_ref();
         let model_descriptors = match schema
