@@ -48,7 +48,7 @@ where
     insert_returning_record(&mut *conn, descriptor, &values).await
 }
 
-async fn authorized_create_values<M, PK, I>(
+pub(super) async fn authorized_create_values<M, PK, I>(
     policy: PolicyDb<'_>,
     descriptor: &'static ModelDescriptor<M, PK>,
     input: I,

@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 
 use crate::client::procedures_trait::ProcedureSig;
 use crate::computed::{ProcedureOutputComposition, procedure_output_composition};
-use crate::procedure::procedure_client_output_item_tokens;
+use crate::procedure::{procedure_client_bytes_wire_tokens, procedure_client_output_item_tokens};
 use crate::shared::{ident, to_snake_case};
 
 /// `bearing`-driven output type — see `client::rest`'s twin function for
@@ -44,6 +44,14 @@ pub(super) fn generate_generated_rpc_procedure_client_method(
         _ => None,
     };
     if let Some(item_type) = list_item_type {
+        // A bare `Bytes` stream item decodes through the lenient wire type
+        // (a byte string or an integer array), cratestack#1427.
+        let stream_call = match procedure_client_bytes_wire_tokens(&procedure.return_type) {
+            Some(wire) if composition.is_none() => {
+                quote! { call_streaming_as::<_, #wire, #item_type> }
+            }
+            _ => quote! { call_streaming::<_, #item_type> },
+        };
         let sig = ProcedureSig {
             method: method_ident.clone(),
             module: module_ident.clone(),
@@ -68,7 +76,7 @@ pub(super) fn generate_generated_rpc_procedure_client_method(
                 ::cratestack::client_rust::RpcClientError,
             > {
                 self.rpc
-                    .call_streaming::<_, #item_type>(#op_id, args)
+                    .#stream_call(#op_id, args)
                     .await
             }
         };
@@ -98,6 +106,13 @@ pub(super) fn generate_generated_rpc_procedure_client_method(
         None => quote! { super::procedures::#module_ident::Output },
     };
 
+    // A bare `Bytes` / `Bytes?` result decodes through the lenient wire
+    // type and converts (cratestack#1427).
+    let (wire_type, ctor) = match procedure_client_bytes_wire_tokens(&procedure.return_type) {
+        Some(wire) => (wire, quote! { new_wire }),
+        None => (output_type.clone(), quote! { new }),
+    };
+
     let sig = ProcedureSig {
         method: method_ident.clone(),
         module: module_ident.clone(),
@@ -114,8 +129,8 @@ pub(super) fn generate_generated_rpc_procedure_client_method(
         pub fn #method_ident(
             &self,
             args: &super::procedures::#module_ident::Args,
-        ) -> ::cratestack::client_rust::BatchableCall<C, #output_type> {
-            ::cratestack::client_rust::BatchableCall::new(
+        ) -> ::cratestack::client_rust::BatchableCall<C, #output_type, #wire_type> {
+            ::cratestack::client_rust::BatchableCall::#ctor(
                 self.rpc.clone(),
                 #op_id,
                 args,

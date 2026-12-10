@@ -1,0 +1,44 @@
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+// cratestack#1376. A nonce store: the id is server-generated, so the
+// conflict target is the unique `token`, and the table is append-only
+// (the test connects as a role granted INSERT and SELECT only).
+model Nonce {
+  id Uuid @id @default(uuid())
+  token String @unique
+  note String
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+}
+
+// Same shape with audit + outbox, to prove the Inserted branch records
+// both and the Existing branch records neither.
+model AuditedNonce {
+  id Uuid @id @default(uuid())
+  token String @unique
+  note String
+
+  @@audit
+  @@emit(created)
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+}
+
+// Client-supplied id, so `.upsert(..).do_nothing()` exists on it: the
+// restricted-role test contrasts the two.
+model Claim {
+  id String @id
+  note String
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+  @@allow("update", auth() != null)
+}
