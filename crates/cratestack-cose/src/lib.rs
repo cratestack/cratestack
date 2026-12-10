@@ -53,7 +53,7 @@
 //! claims and no freshness or replay check, for a payload signed offline and
 //! delivered later. Unrelated to the envelope: neither opens as the other.
 //!
-//! **Not here yet:** `chain` streams (P1) and `window` replay (P2).
+//! **Not here yet:** the verifying half of `chain` streams (cratestack#1009) and `window` replay (P2). The signing half is [`CoseEnvelope::chain_sealer`].
 //!
 //! # Where this departs from the ADR's sketch
 //!
@@ -81,6 +81,7 @@ mod alg;
 pub mod auth;
 mod call;
 mod cbor;
+mod chain;
 pub mod claims;
 mod envelope;
 mod error;
@@ -102,6 +103,8 @@ mod wire;
 pub use aad::{BINDING_VERSION, external_aad};
 pub use alg::{CoseAlg, CoseMode};
 pub use call::{CallBinding, contract_header_value};
+#[cfg(not(target_arch = "wasm32"))]
+pub use chain::ChainSealer;
 pub use claims::{
     ClaimsError, CwtClaims, MAX_AUD_LEN, MAX_CTI_LEN, MAX_TYP_LEN, OpenedClaims, open_claims,
     sign_claims,

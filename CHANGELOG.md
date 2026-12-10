@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Signed streams: chain mode, the server half (#1008, first slice)
+
+**Additive; no breaking change.** A signed request had no way to receive a `@stream` answer: it got one buffered, sealed array, or a sealed `406`. Refs #1008 (client decoding is #1009, the per-op cadence override is open).
+
+- **Opt in:** a signed request whose `Accept` names `application/vnd.cratestack.cose-seq+cbor-seq` gets a `@stream` operation's answer (REST and RPC, one code path in the envelope layer) as the bare cbor-seq items the handler wrote, with `Tag(48901, COSE_Sign1)` checkpoints between them (ADR 0006 §6). A request that does not ask is answered exactly as before. A route that does not stream still answers one sealed message.
+- **The chain:** `h0 = SHA-256(external_aad)` of the response binding, `hi = SHA-256(h(i-1) || item_i)` over the item bytes exactly as written. A checkpoint is `[seq, h_seq]`, or `[seq, h_seq, end]`, signed under that same AAD, so it is bound to this request and status; a checkpoint of another response fails.
+- **Mandatory terminal checkpoint** (`end: true`, or the `RpcErrorBody`): a body without it is truncated. In signed mode it replaces the unsigned `Tag(48900, ..)` sentinel, so a forged error is detectable. A read error, half an item, a non-CBOR body, or an item that leads with tag 48901 also ends in a signed error checkpoint. If signing itself fails, the body just ends with no terminal checkpoint.
+- **Cadence:** every 64 items, 32 KiB or 2 s, whichever comes first (`EnvelopeLayerBuilder::stream_checkpoint(StreamCadence { .. })`; zero is refused by `build`). The 2 s limit covers a slow producer: the layer asks for a checkpoint after it, without waiting for the next item.
+- **Deterministic and nonce-free:** Ed25519 and the definite-length payload encoding (`RpcErrorBody::to_deterministic_cbor`, new) make the same stream the same bytes. `seq` belongs to one owned sealer that `finish` consumes. Sign1 only: a Mac0 envelope offers no chain sealer, and its stream is the sealed `406` as before.
+- **New API:** `cratestack_core::rpc::RPC_STREAM_CHECKPOINT_TAG` (48901), `COSE_SEQ_MEDIA_TYPE`, `StreamCadence`; `cratestack_cose::CoseEnvelope::chain_sealer` and `ChainSealer` (a `StreamSealer`); `ServerEnvelope::stream_sealer` (defaults to `None`, so a custom envelope is unaffected). The bound payload type of a chained answer is `application/cbor-seq`.
+- **Still open on #1008:** `@stream(checkpoint: 16|64|256)` (grammar, parser and descriptor change); measured overhead on the checked-in fixture; chain mode for an unsigned request sealed under a `Cratestack-Nonce`, for Mac0, and for subscriptions (#1020). Client verification and the shared 48901 vectors are #1009.
+- Tests: `crates/cratestack-cose/tests/chain.rs`, `crates/cratestack-axum/src/envelope_layer/tests/chain*.rs` (happy path, tampered, dropped, reordered, injected, truncated, wrong key, forged error, cross-response splice; REST and RPC).
+
 ### `window` replay mode for device keys, with in-memory, Redis and Postgres stores (#1014, server side)
 
 **Additive; no breaking change.** Refs #1014 (ADR 0006 §5). The client side (the counter persisted with the queued frame) is the next ticket.
@@ -43,6 +56,7 @@
 - **Response in the request's form:** the form travels in the `SealContext`, so a Mac0 request is answered with `cose-mac0` and a Sign1 request with `cose-sign1`. A response to an unsigned request (`Optional` with a nonce) has no form: it is a local `500` unless `.unsigned_reply(CoseMode)` names one.
 - **Construction checks:** `new` refuses (`Validation`) a swapped pair, a client-role envelope, or two of one mode.
 - **Not in this change:** streams (ADR 0006 P1), docs and skills pages (follow-ups). Tests: `crates/cratestack-axum/src/envelope_layer/tests/composite*.rs`.
+
 
 ### `HAVING` on grouped aggregates, and grouped aggregates on SQLite (#1446, second slice)
 
