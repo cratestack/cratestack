@@ -70,7 +70,7 @@ assert_eq!(err.detail(), Some("connection refused"));
 
 Variants: `BadRequest`, `NotAcceptable`, `Unauthorized`, `UnsupportedMediaType`, `Forbidden`, `NotFound`, `Conflict`, `ConflictTyped`, `Validation`, `PreconditionFailed`, `Codec`, `Database`, `DatabaseTyped`, `Internal`, `Unavailable`. The codec/database/internal variants are 5xx-mapped; `Unavailable` is 503. `CratestackError` is `#[non_exhaustive]`, so downstream matches must include a wildcard arm.
 
-`DatabaseTyped` carries a `DbErrorInfo { detail, sqlstate, constraint }` and is produced by `cratestack_sqlx::cratestack_error_from_sqlx` at sqlx call sites. Use `err.db_sqlstate()` and `err.db_constraint()` to inspect the typed fields instead of substring-matching the stringified detail.
+`DatabaseTyped` carries a `DbErrorInfo { detail, sqlstate, constraint }` and is produced by `cratestack_sqlx::cratestack_error_from_sqlx` at sqlx call sites. Use `err.db_sqlstate()`, `err.db_constraint()`, `err.db_table()`, `err.db_column()` and `err.db_schema()` to inspect the typed fields instead of substring-matching the stringified detail. `Display` and `Debug` are redacted (SQLSTATE, constraint and table only): the driver's message, which can quote row values, is reachable only through `err.db_message()` / `err.detail()`.
 
 ## Auth Context
 

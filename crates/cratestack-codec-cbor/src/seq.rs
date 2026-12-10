@@ -6,6 +6,12 @@
 
 use cratestack_core::CratestackError;
 
+use crate::depth::check_depth;
+
+/// Nesting levels a sequence item may have; the TypeScript and Dart framers
+/// enforce the same 256 (`conformance/cbor-seq/nesting-*`).
+const MAX_ITEM_DEPTH: usize = 256;
+
 /// Stateful boundary scanner for `application/cbor-seq` streams. Bytes
 /// arrive in arbitrary chunks; this type buffers them and emits the
 /// byte ranges of any complete top-level CBOR items observed so far.
@@ -39,6 +45,7 @@ impl CborSeqChunkDecoder {
             if remaining.is_empty() {
                 break;
             }
+            check_depth(remaining, MAX_ITEM_DEPTH)?;
             let mut decoder = minicbor::decode::Decoder::new(remaining);
             match decoder.skip() {
                 Ok(()) => {

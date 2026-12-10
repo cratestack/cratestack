@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+### Lock-free `insert_if_absent`: `INSERT ... ON CONFLICT DO NOTHING RETURNING` with no UPDATE privilege (#1376)
+
+**Additive; no breaking change.** `.upsert(..).do_nothing()` resolves the conflict under a `SELECT ... FOR UPDATE` row lock, which Postgres only grants to a role with UPDATE privilege, and it needs a client-supplied id. The new variant fits append-only stores (nonce stores, idempotency ledgers, evidence logs) whose role may only INSERT and SELECT.
+
+- **New API:** `db.<model>().insert_if_absent(input)` and `.bind(ctx).insert_if_absent(input)` on the Postgres delegates, and `insert_if_absent(input)` on the SQLite (`cratestack-rusqlite`) delegate. Builder methods: `.on_conflict(ConflictTarget)` (the primary key by default; `ConflictTarget::columns(&["token"])` for another unique index, so a model with a server-generated id works), `.without_read_back()`, `.preview_sql()`, `.run(&ctx)` and `.run_in_tx(&mut tx, &ctx)` (`.run()` / `.run_in_tx(&conn)` on SQLite). It takes the same input as `.create(..)`.
+- **Outcome:** `InsertIfAbsentOutcome::{Inserted(M), Existing(Option<M>)}`. The statement is one `INSERT ... ON CONFLICT (<target>) DO NOTHING RETURNING *`; only on a conflict does a plain `SELECT` read the row back. `Existing(None)` means no read-back was asked for, the read policy hides the row, it is soft-deleted, or it vanished in between.
+- **Races:** two concurrent calls give one `Inserted` and one `Existing`, and neither errors. The read-back is a snapshot, not a lock: it can see a row committed after the insert attempt, and the row may change right after. Use `.upsert(..).do_nothing()` when the answer must hold until commit.
+- **Same as `do_nothing()`:** create policy applies; `Created` event and audit entry are written on `Inserted` only. An existing row is read back under the detail read policy instead of the update policy, because nothing is updated.
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes (AGENTS.md rule 4 concerns generated surfaces; there is none here).
+- **Unchanged:** `.upsert(..).do_nothing()` keeps its locked semantics.
+
+### Shared cbor-seq conformance vectors, and two Rust framer fixes they found
+
+One vector set in `conformance/cbor-seq/` (one JSON file per vector: input bytes, expected items, kinds, pending bytes or a framing error), run whole, byte by byte and split at every offset by the Rust (`crates/cratestack-codec-cbor/tests/cbor_seq_vectors.rs`) and TypeScript (`packages/cratestack-ts-types/tests/cbor-seq-vectors.test.ts`) suites. It covers the empty stream, a truncated final item, tag 48900 mid-stream and terminal, and a tagged COSE_Sign1 item (not misclassified). A `cargo fuzz` target for `CborSeqChunkDecoder` is in `crates/cratestack-codec-cbor/fuzz/` (nightly; not run in CI). The Dart runner is not written yet: the files are there for it.
+
+- **Behaviour change (Rust `CborSeqChunkDecoder`, and `check_depth`):** the decoder now returns an error for input it used to accept, matching the TypeScript scanner. An item nested deeper than 256 levels, and a stray break (`0xff` outside an indefinite-length item, e.g. `a1ff00`), were taken as valid items. Valid streams are unaffected.
+
+### Embedded stores: `include_embedded_schema!` bootstraps and deletes its own store
+
+**Additive; no breaking change.** An embedded app hand-assembled its store: it ran each model's DDL itself, had no way to tell that the schema had changed, and left `-wal`, `-shm` and `-journal` files behind when it deleted a store. Refs #1382.
+
+- **New in the generated `store` module:** `plan()`, `bootstrap(conn)`, `bootstrap_or_reset(conn)`, `open(path)` and `open_or_reset(path)`. One transaction creates every table and index (`@unique`, `@@unique`, `@@index`, with `where:`, named as `cratestack migrate` names them) and records `SCHEMA_SHA256` and the crate version in a `_cratestack_store` table.
+- **New in `cratestack_rusqlite::bootstrap`** (reachable as `rusqlite_backend::bootstrap`): `bootstrap`, `bootstrap_or_reset`, `open`, `open_or_reset`, `BootstrapPlan`, `BootstrapOutcome` (`Created`, `UpToDate`, `Reset`), `BootstrapError` (with `SchemaMismatch`) and `stored_schema`.
+- **A different digest is an error that changes nothing**; the `_or_reset` forms drop every table and view, then re-create them. A store with no recorded digest (built by hand from the same DDL) is adopted with its rows. Only the digest decides a mismatch, not the version.
+- **`delete_store(path)`** (native) removes the file and its `-wal`, `-shm` and `-journal` files, ignoring missing ones. On wasm, `opfs::delete_store(name, &OpfsOptions)` does the same through the SAH pool; a store with an open connection returns `OpfsDeleteError::InUse`. This needs a Dedicated Worker, and the browser path is compile-checked only, not browser-tested.
+
+### Zero-copy response sealing in the envelope layer
+
+**Additive; no breaking change; the wire bytes are unchanged.** The server envelope layer re-buffers a handler's response and sealed it with `seal_response(&[u8])`, which copied the payload once into the COSE message (cratestack#1076; ADR 0006 section 1 cannot hold literally there because section 12 makes sealing outermost).
+
+- **New API:** `CoseEnvelope::seal_response_parts(&Bytes, &Binding)` returning `cratestack_cose::SealedParts` (`head()`, `tail()`, `len()`, `to_bytes(payload)`): the message is `head || payload || tail`, and only the small head and tail are built. Joined, it is byte for byte what `seal_response` returns, for every algorithm and payload size.
+- **New API:** `ServerEnvelope::seal_response_shared(Bytes, ..)` returning `SealedChunks`, with a default that calls `seal_response` and returns one chunk, so existing envelopes are unaffected. `CoseEnvelope` overrides it; the layer now calls it and sends the three chunks as one body with an exact size and an explicit `Content-Length`.
+- **Dependencies:** `cratestack-axum` names `http-body` (already in the graph through axum) and, for tests, `http-body-util`.
+- **Not changed:** request-side opening (already zero-copy); a custom `ServerEnvelope` keeps one copy until it overrides `seal_response_shared`.
+
+### Rust REST client: a streamed call for every list-returning procedure
+
+**Additive; no breaking change.** The generated Rust REST client only had the buffered `post_list` call for a `T[]` procedure, though the runtime already had `post_list_streamed` (cratestack#999).
+
+- **New:** `ProceduresClient::<procedure>_streamed(args, headers)` beside each list-returning procedure's method (a `@stream` one or a plain `T[]`, computed-bearing items included), returning `Result<ClientStream<Item>, ClientError>`. `ClientStream<O>` is the new alias for `mpsc::Receiver<Result<O, ClientError>>`, exported from `cratestack-client-rust`.
+- **Behaviour:** against a `@stream` procedure the first item arrives while the handler is still running. Against a plain `T[]` procedure the server answers with a buffered body, which the client reads in full and replays item by item (no time-to-first-byte gain). A mid-stream failure is a terminal `Err` item.
+- **Not on `client::Procedures` or `FakeProcedures`,** which keep only the plain calls. A procedure named `<x>_streamed` next to `<x>` would collide with the new method.
+- RPC already streamed list procedures and is unchanged.
+
 ### Executor: derive the idempotency key from `(kid, cti)` of a signed request
 
 **Additive; no change to any transport.** `cratestack-exec` gains `SignedIdentity { kid, cti }`, `OpInput::with_signed_identity` and `OpInput::effective_idempotency_key`. When an `OpInput` carries no explicit key but a signed identity, `OpExecutor::admit` reserves under `cti:<kid length>:<kid>:<cti hex>`. An explicit `Idempotency-Key` still wins. Nothing in `cratestack-axum` or `cratestack-mcp` builds a `SignedIdentity` yet, so no request changes behaviour until a transport supplies one (cratestack#1017, ADR 0006 section 5).
@@ -40,6 +84,56 @@
 ### rustls 0.23.48's deprecation of `ring`'s provider no longer fails the build
 
 **No behaviour change.** rustls 0.23.48 marks `rustls::crypto::ring::default_provider` deprecated (ring has no post-quantum key exchange), and `-D warnings` turned each of its 23 calls into a clippy error, `main`'s included. Each call keeps `ring`, chosen on purpose (cratestack#440: no C toolchain for musl builds), under a local `#[allow(deprecated)]` that says so. Moving the clients to `aws-lc-rs` is cratestack#334's work, not this fix.
+
+### Fixed
+
+- **TypeScript: `sealedFetch` / `createSealedFetch` refuse a sealed `GET` or `HEAD` locally (#1407).** The sealed COSE body would ride a `GET`, which `fetch` refuses with a `TypeError` in browsers and Node, so a sealed REST read could never be sent. It now rejects with a `CoseFailure("misuse", ..)` before sealing or any `fetch`, naming the route and pointing at the RPC transport. The wire format is unchanged (the server still expects the body), so a body-less sealed REST read form remains open work. The unit tests now include a `fetch` stub that rejects a body on `GET`.
+
+### `@cratestack/cbor`, `@cratestack/cbor-web`: clear failure without WebAssembly (#902, #994)
+
+`@cratestack/cbor-web`'s `createCborCodec()` and `createCompactKeys()` now reject with "needs WebAssembly" naming the package, instead of a bare `ReferenceError`, when the runtime has no `WebAssembly`. The failure is not cached. `@cratestack/cbor` gains a `react-native` export condition (ahead of `node`/`browser`) pointing at a stub entry, also importable as `@cratestack/cbor/react-native`, whose `createCborCodec()` rejects with a clear message until a React Native backend exists (#899, #900). Node and browser resolution are unchanged.
+
+- `generate-wiremock`: a procedure returning a model (directly, as a list or `Page` item, or nested in a `type`) no longer writes the model's `@server_only` fields into the stub body, matching the real response and the model's own stubs (#1454).
+
+### Rust client: a bare `Bytes` procedure return reads a byte string or an integer array (#1427, reader stage)
+
+**Additive; no breaking change, and no wire change yet.** A procedure that returns a bare `Bytes`, `Bytes?`, `Bytes[]` or a `@stream` of `Bytes` still goes out as an integer array. This release only teaches the generated Rust client to read either form, so a later server release can switch the writer to a CBOR byte string without breaking clients on this version. Upgrade clients before that server release.
+
+- **REST and RPC, unary, list, stream and batch:** the generated client decodes the return through `LenientBytes` (new `LenientOptionalBytes` for `Bytes?`) and converts to `Vec<u8>` / `Option<Vec<u8>>`. Method signatures and return types are unchanged.
+- **New API (additive):** `BatchableCall<C, O, W = O>` and `BatchHandle<O, W = O>` (`W` is the decode type, `W: DeserializeOwned + Into<O>`), `BatchableCall::new_wire`, `RpcClient::call_streaming_as`. `BatchableCall::new` still infers `O` as before; `BatchResults::take` takes the handle's `W`.
+- **Not changed:** the server writer (`axum/procedure.rs`, the RPC procedure and batch arms) still emits an integer array; JSON stays an integer array. TypeScript and Dart already read both forms. The writer follows in a later release (#1427 stays open for it).
+
+### Database errors: the driver message is out of `Display` and `Debug` (#1445)
+
+**Behaviour change (log text only).** `CratestackError::DatabaseTyped` and `DbErrorInfo` no longer print the driver's message in `Display` or `Debug`: it can quote row values, or carry a URL and password. `Display` is now `database: sqlstate 23505, constraint k, table t` (the parts the server named); `Debug` shows `detail` as `<redacted>`. The message is reachable only through `CratestackError::db_message()`, `detail()` or the `DbErrorInfo::detail` field. `db_table()`, `db_column()` and `db_schema()` were already exposed; SQLite reports no table, so `db_table()` is `None` there. `ConflictTyped` is unchanged: its message is the public 409 message.
+
+### Transaction-scoped advisory locks on `db.transaction` (cratestack#1442)
+
+**Additive; no breaking change. Postgres only.** The `Tx` that `db.transaction(async |tx| ..)` hands the body can now take Postgres advisory locks on the transaction's own connection, released at commit or rollback and never at session end.
+
+- **New API:** `tx.advisory_xact_lock(key).await?` (waits; `pg_advisory_xact_lock`), `tx.try_advisory_xact_lock(key).await? -> bool` (never waits; `pg_try_advisory_xact_lock`) and `tx.advisory_key(text, seed).await? -> AdvisoryKey` (the value of `hashtextextended(text, seed)`, computed by the database so it always equals the in-SQL or in-trigger call). `key` is anything `Into<AdvisoryKey>`: an `i64` or an `(i32, i32)`. `AdvisoryKey` is exported from `cratestack` and `cratestack_sqlx`.
+- **Lock order is yours:** take locks before the first write and in one global order; advisory locks are not ordered against row locks. See the module docs of `cratestack_sqlx::advisory` (on `Tx`).
+- **Not on SQLite:** SQLite has no `Tx` handle and no advisory locks; its write transactions are already serialised, so there is nothing to add.
+- **REST/RPC/clients:** none. This is an in-process transaction API, with no schema or wire surface.
+
+### Migration runner: apply lock and newer-database refusal (#1440)
+
+**Behaviour change for `apply_pending` and `status`.**
+
+- **One apply at a time.** `apply_pending` holds a Postgres session advisory lock (`MIGRATION_LOCK_KEY`) for the whole apply, so concurrent runners wait and the second finds the first's work `Applied`; released on every exit path. Per-migration transactions (`up_pre` + `up` in one) are unchanged. It uses one extra pool connection while it runs.
+- **Newer database refused.** An applied id the binary does not ship makes `apply_pending` return `PreconditionFailed` with details code `migration_database_ahead` (`DATABASE_AHEAD_CODE`), and `status` reports it as the new `MigrationStatus::Ahead` (the enum gains a variant: an exhaustive `match` needs an arm). **Release note:** a database where an applied migration's file was later deleted is now refused too. The baseline row `cratestack migrate baseline` records is exempt (`is_baseline_row`, `baseline_migration_id`; the CLI uses the same helpers).
+- `status` now returns the `Ahead` entries after the local ones, and `ensure_migrations_table` runs on the apply's locked connection.
+
+### HTTP subscribe: `SubscribeStreamCap`, a per-principal cap on concurrent streams (cratestack#1424)
+
+**Additive; off by default, so no existing deployment changes.** `POST`/`GET /rpc/subscribe/{op}` and REST's `$subscribe` routes bounded only the rate of opens; one principal could hold any number of streams. WebSocket and WebTransport already cap per principal.
+
+- **New API:** `cratestack::rpc::SubscribeStreamCap::new(streams_per_principal)` (optionally `.with_principal_key(fn)`). Apply it as a router extension, as `TrustedProxyConfig` is: `router.layer(axum::Extension(cap))`. Without it nothing is counted.
+- **Counting:** through the same `SessionRegistry` and key as the socket bindings (`default_principal_key`, else the client IP for an anonymous caller). The HTTP binding keeps its own registry: a key's HTTP streams are not added to its WebSocket or WebTransport ones, whose limits are unchanged.
+- **Refusal:** admitted after authentication and before the subscription opens; over the cap is `resource_exhausted` (HTTP 429, REST `TOO_MANY_REQUESTS`) as the JSON subscribe error, before any frame. Both `text/event-stream` and `application/cbor-seq`, on the RPC and REST routes. MCP is exempt (ADR 0002 D5).
+- **Release:** the slot is held by the response stream and frees however it ends (server end, error frame, client disconnect, revocation, lifetime).
+- **Generated clients:** no change. `resource_exhausted` / `TOO_MANY_REQUESTS` is an existing code on every client; a client should retry the open with jittered backoff.
+- **For generated code:** `serve_subscription_admitted` and `admit_subscribe_stream`; the four generated subscribe handlers call them, so **a crate must rebuild against this version**.
 
 ## 0.23.1 (2026-12-05)
 

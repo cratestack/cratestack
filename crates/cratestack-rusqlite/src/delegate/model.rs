@@ -10,6 +10,7 @@ use super::delete::DeleteRecord;
 use super::delete_many::DeleteMany;
 use super::find_many::FindMany;
 use super::find_unique::FindUnique;
+use super::insert_if_absent::InsertIfAbsent;
 use super::update::UpdateRecord;
 use super::update_many::UpdateMany;
 use super::upsert::UpsertRecord;
@@ -59,6 +60,20 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             input,
+        }
+    }
+
+    /// `INSERT ... ON CONFLICT DO NOTHING RETURNING` (cratestack#1376),
+    /// then a plain `SELECT` of the existing row on conflict. Mirrors
+    /// the sqlx delegate's `insert_if_absent`; works with a
+    /// server-generated id when `.on_conflict(..)` names a unique column.
+    pub fn insert_if_absent<I>(&self, input: I) -> InsertIfAbsent<'a, M, PK, I> {
+        InsertIfAbsent {
+            runtime: self.runtime,
+            descriptor: self.descriptor,
+            input,
+            conflict_target: ConflictTarget::PrimaryKey,
+            read_back: true,
         }
     }
 

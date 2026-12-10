@@ -27,6 +27,12 @@ use crate::error::ClientError;
 /// unchanged.
 pub use cratestack_codec_cbor::CborSeqChunkDecoder;
 
+/// The receiver shape of `CratestackClient::post_list_streamed`, and of the
+/// `<procedure>_streamed` methods the generated REST client emits for
+/// list-returning procedures. A name for generated code and for struct
+/// fields, so neither spells the tokio plumbing out.
+pub type ClientStream<O> = tokio::sync::mpsc::Receiver<Result<O, ClientError>>;
+
 /// Pump a reqwest streaming response into an `mpsc::Sender`. Each
 /// complete cbor-seq item gets deserialized to `T` and sent through;
 /// transport / decode errors become terminal `Err` items.

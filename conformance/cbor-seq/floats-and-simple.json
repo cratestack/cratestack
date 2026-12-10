@@ -1,0 +1,22 @@
+{
+  "name": "floats-and-simple",
+  "description": "Half, single, double float, null, true, simple(255 form).",
+  "input": "f93c00fa3f800000fb3ff0000000000000f6f5f8ff",
+  "items": [
+    "f93c00",
+    "fa3f800000",
+    "fb3ff0000000000000",
+    "f6",
+    "f5",
+    "f8ff"
+  ],
+  "kinds": [
+    "output",
+    "output",
+    "output",
+    "output",
+    "output",
+    "output"
+  ],
+  "pending": ""
+}
