@@ -1,0 +1,12 @@
+{
+  "name": "cose-sign1-wrapping-48901",
+  "description": "Tag 18 wrapping a 48901 tag: the leading tag is 18, so an output item (the tag wrapper is the whole test).",
+  "input": "d2d9bf0500",
+  "items": [
+    "d2d9bf0500"
+  ],
+  "kinds": [
+    "output"
+  ],
+  "pending": ""
+}

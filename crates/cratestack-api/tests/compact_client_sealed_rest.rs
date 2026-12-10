@@ -88,15 +88,18 @@ async fn echo(client: &client_schema::client::Client) {
     assert_eq!(back.note, None);
 }
 
-async fn stream_refused(client: &client_schema::client::Client) -> bool {
+async fn stream_ids(client: &client_schema::client::Client) -> Vec<i64> {
     let args = client_schema::procedures::ticks::Args { count: 2 };
-    matches!(
-        client
-            .runtime()
-            .post_list_streamed::<_, client_schema::Item>("/$procs/ticks", &args, &[])
-            .await,
-        Err(ClientError::Envelope(EnvelopeError::StreamsUnsupported))
-    )
+    let mut items = client
+        .procedures()
+        .ticks_streamed(&args, &[])
+        .await
+        .expect("a signed stream opens");
+    let mut ids = Vec::new();
+    while let Some(item) = items.recv().await {
+        ids.push(item.expect("a verified item").id);
+    }
+    ids
 }
 
 sealed_compact_suite!();

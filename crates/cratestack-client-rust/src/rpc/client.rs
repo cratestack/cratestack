@@ -9,7 +9,6 @@ use crate::config::ClientConfig;
 use crate::idempotency::RequestIdempotency;
 use crate::rpc::batch::BatchBuilder;
 use crate::rpc::error::{RpcClientError, client_error_to_rpc, decode_rpc_unary_response};
-use crate::streaming::pump_streamed_response_typed;
 
 /// Thin RPC client built on top of the REST client's transport + codec
 /// plumbing.
@@ -131,17 +130,15 @@ where
             .encode(input)
             .map_err(RpcClientError::Codec)?;
         let path = format!("/rpc/{}", op_id);
-        let (response, items) = self
+        let streamed = self
             .inner
             .at(RouteRef::rpc(op_id))
-            .request_streamed_compact(
+            .request_streamed_call(
                 Method::POST,
                 &path,
                 Some(body),
-                None,
                 &[],
                 self.inner.codec.sequence_accept_header_value(),
-                true,
             )
             .await
             .map_err(client_error_to_rpc)?;
@@ -149,13 +146,12 @@ where
         // Bounded channel — 16 in-flight items matches the REST
         // `post_list_streamed` shape and keeps consumer memory tight.
         let (tx, rx) = tokio::sync::mpsc::channel(16);
-        crate::task::spawn(pump_streamed_response_typed::<C, O, RpcClientError, _>(
+        crate::client::streamed_call::spawn_pump::<C, O, RpcClientError, _>(
             self.inner.codec.clone(),
-            response,
+            streamed,
             tx,
             client_error_to_rpc,
-            items,
-        ));
+        );
         Ok(rx)
     }
 

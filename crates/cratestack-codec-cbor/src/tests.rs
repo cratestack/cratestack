@@ -84,3 +84,24 @@ fn json_null_round_trips_as_cbor_null_through_this_codec() {
     let decoded: serde_json::Value = codec.decode(&bytes).expect("decode json null");
     assert!(decoded.is_null());
 }
+
+#[test]
+fn the_chunk_decoder_classifies_checkpoints_and_error_sentinels() {
+    use cratestack_core::rpc::StreamFrameKind::{Checkpoint, Error, Item};
+    // item, a COSE_Sign1-shaped item (tag 18), checkpoint, sentinel; fed in
+    // two chunks that split the checkpoint's tag head.
+    let body = [
+        &[0x01][..],
+        &[0xd2, 0x80],
+        &[0xd9, 0xbf, 0x05, 0x40],
+        &[0xd9, 0xbf, 0x04, 0xa0],
+    ]
+    .concat();
+    let mut decoder = crate::CborSeqChunkDecoder::new();
+    let mut kinds = Vec::new();
+    for chunk in [&body[..5], &body[5..]] {
+        kinds.extend(decoder.feed_frames(chunk).expect("frames"));
+    }
+    let kinds: Vec<_> = kinds.into_iter().map(|(kind, _)| kind).collect();
+    assert_eq!(kinds, [Item, Item, Checkpoint, Error]);
+}

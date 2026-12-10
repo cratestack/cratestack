@@ -20,6 +20,12 @@ export { MalformedCborSeqError } from "./cbor-item.js";
  *  collision-risk note this repo already accepted. */
 export const RPC_STREAM_ERROR_TAG = 48900;
 
+/** Mirrors `cratestack_core::rpc::RPC_STREAM_CHECKPOINT_TAG`: in a signed
+ *  (chain-mode) stream `Tag(48901, COSE_Sign1)` follows the items it covers
+ *  (ADR 0006 section 6). This framer only classifies it. Verifying the
+ *  chain is Rust's (`cratestack-cose`), never a TypeScript port. */
+export const RPC_STREAM_CHECKPOINT_TAG = 48901;
+
 /** Stateful boundary scanner for `application/cbor-seq` streams. A
  *  `fetch` `ReadableStream` gives no guarantee that a chunk boundary
  *  lines up with an item boundary, so this buffers bytes across calls
@@ -77,6 +83,32 @@ export class CborSeqBoundaryScanner {
   }
 }
 
+/** Thrown by `classifyCborSeqItem` for a chain checkpoint: a signed stream
+ *  must not be read as plain items, because its items are not authenticated
+ *  until a checkpoint verifies, which this client does not do. */
+export class CborSeqCheckpointError extends Error {
+  constructor() {
+    super(
+      "a signed chain-mode cbor-seq stream (Tag 48901 checkpoint) cannot be read as plain items; verify it in Rust",
+    );
+    this.name = "CborSeqCheckpointError";
+  }
+}
+
+/** What a complete top-level item is, by its leading tag alone: `"error"`
+ *  for `Tag(48900)`, `"checkpoint"` for `Tag(48901)`, else `"output"`. A
+ *  nested or wrapped tag (a COSE_Sign1 item, tag 18) is an output. */
+export function classifyCborSeqFrame(itemBytes: Uint8Array): "output" | "error" | "checkpoint" {
+  const tag = readLeadingTag(itemBytes);
+  if (tag === null) {
+    return "output";
+  }
+  if (tag.tagNumber === RPC_STREAM_ERROR_TAG) {
+    return "error";
+  }
+  return tag.tagNumber === RPC_STREAM_CHECKPOINT_TAG ? "checkpoint" : "output";
+}
+
 /** Classify one already-boundary-scanned, complete cbor-seq item: an
  *  ordinary output value, or — if its leading bytes are
  *  `Tag(RPC_STREAM_ERROR_TAG, ...)` — the mid-stream error sentinel.
@@ -89,6 +121,9 @@ export function classifyCborSeqItem<O>(
   fromCompact?: (compactItem: Uint8Array) => Uint8Array,
 ): RpcStreamFrame<O> {
   const tag = readLeadingTag(itemBytes);
+  if (tag !== null && tag.tagNumber === RPC_STREAM_CHECKPOINT_TAG) {
+    throw new CborSeqCheckpointError();
+  }
   if (tag !== null && tag.tagNumber === RPC_STREAM_ERROR_TAG) {
     const error = codec.decode(itemBytes.slice(tag.headerLength)) as RpcErrorBody;
     return { kind: "error", error };

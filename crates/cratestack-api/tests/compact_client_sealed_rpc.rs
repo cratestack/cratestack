@@ -88,15 +88,18 @@ async fn echo(client: &client_schema::client::Client) {
     assert_eq!(back.note, None);
 }
 
-async fn stream_refused(client: &client_schema::client::Client) -> bool {
+async fn stream_ids(client: &client_schema::client::Client) -> Vec<i64> {
     let args = client_schema::procedures::ticks::Args { count: 2 };
-    matches!(
-        client
-            .rpc()
-            .call_streaming::<_, client_schema::Item>("procedure.ticks", &args)
-            .await,
-        Err(RpcClientError::Envelope(EnvelopeError::StreamsUnsupported))
-    )
+    let mut items = client
+        .rpc()
+        .call_streaming::<_, client_schema::Item>("procedure.ticks", &args)
+        .await
+        .expect("a signed stream opens");
+    let mut ids = Vec::new();
+    while let Some(item) = items.recv().await {
+        ids.push(item.expect("a verified item").id);
+    }
+    ids
 }
 
 sealed_compact_suite!();

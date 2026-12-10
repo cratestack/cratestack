@@ -270,8 +270,10 @@ server no longer accepts this client's shape for the op it answers the **unsigne
 as `EnvelopeError::ContractUnsupported { op }` (recognised by the body's `contract_unsupported` /
 `CONTRACT_UNSUPPORTED` code, so a proxy's own `426` stays `Unsigned`; it carries no `Upgrade`
 header, which HTTP/2 forbids): a hint to offer "update the app" for that feature, never proof of
-anything, and other ops are unaffected. Streams are refused with
-`EnvelopeError::StreamsUnsupported`. A key in a platform keystore
+anything, and other ops are unaffected. A `@stream` list or RPC
+call is a signed chain with a Sign1 envelope (`with_stream_consumption`:
+`Verified`, the default, or `Optimistic`); a Mac0 envelope, which cannot sign a
+chain, refuses it with `EnvelopeError::StreamsUnsupported`. A key in a platform keystore
 signs through `ExternalSigner::esp256`, which takes a DER answer; an Ed25519 key behind a
 callback (a Node `KeyObject`, a KMS) through `ExternalSigner::ed25519`.
 
