@@ -5,12 +5,14 @@
 
 mod create;
 mod create_exec;
+mod create_without_returning;
 mod delete;
 mod delete_exec;
 mod delete_many;
 mod delete_many_exec;
 mod insert_if_absent;
 mod insert_if_absent_exec;
+mod insert_if_absent_no_returning;
 mod insert_if_absent_read_back;
 mod preview;
 mod update;
@@ -37,6 +39,7 @@ mod upsert_sql;
 
 pub use create::CreateRecord;
 pub use create_exec::create_record_with_executor;
+pub use create_without_returning::CreateWithoutReturning;
 pub use delete::DeleteRecord;
 pub use delete_many::DeleteMany;
 pub use insert_if_absent::InsertIfAbsent;

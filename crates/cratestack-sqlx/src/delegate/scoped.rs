@@ -11,6 +11,7 @@ use super::scoped_aggregate::ScopedAggregate;
 use super::scoped_batch::{
     ScopedBatchCreate, ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert,
 };
+use super::scoped_create_without_returning::ScopedCreateWithoutReturning;
 use super::scoped_delete::{ScopedDeleteMany, ScopedDeleteRecord};
 use super::scoped_find_many::ScopedFindMany;
 use super::scoped_find_unique::ScopedFindUnique;
@@ -48,6 +49,17 @@ impl<'a, M: 'static, PK: 'static> ScopedModelDelegate<'a, M, PK> {
 
     pub fn create<I>(&self, input: I) -> ScopedCreateRecord<'a, M, PK, I> {
         ScopedCreateRecord::new(self.delegate.create(input), self.ctx.clone())
+    }
+
+    /// Plain `INSERT` with no `RETURNING`; see [`crate::CreateWithoutReturning`].
+    pub fn create_without_returning<I>(
+        &self,
+        input: I,
+    ) -> ScopedCreateWithoutReturning<'a, M, PK, I> {
+        ScopedCreateWithoutReturning::new(
+            self.delegate.create_without_returning(input),
+            self.ctx.clone(),
+        )
     }
 
     /// Lock-free insert-if-absent; see [`crate::InsertIfAbsent`].

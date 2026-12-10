@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### `insert_if_absent`: targetless and expression-index conflict targets, and `create_without_returning` (#1443)
+
+**Additive; no breaking change.** A role with INSERT and no SELECT (the notification-outbox shape) cannot use a read-back, and a table with two unique indexes needs a conflict on either. `ConflictTarget` is `#[non_exhaustive]`, so the four new variants do not break a matching caller.
+
+- **New targets:** `ConflictTarget::any()` renders `INSERT ... ON CONFLICT DO NOTHING` (a conflict on ANY unique index is skipped). `ConflictTarget::expression(&["member", "sha256(signed_bytes)"])` renders `ON CONFLICT (member, (sha256(signed_bytes)))` for an expression index; `.where_index(..)` still adds a partial-index predicate to the expression form, but not to `any()` (rejected). Both work on the Postgres and the SQLite (`cratestack-rusqlite`) `insert_if_absent`.
+- **INSERT-only roles:** the plain `.run(..)` ends in `RETURNING`, which Postgres checks as a SELECT privilege. New `.run_without_returning(&ctx)` / `.run_in_tx_without_returning(tx, &ctx)` (and the `.bind(ctx)` forms without the ctx argument) send a bare `INSERT ... ON CONFLICT DO NOTHING` and return `true` when this call inserted, `false` on a conflict; any target works. `any()` needs INSERT only. An expression target also needs SELECT on the columns it names (Postgres reads them to infer the index), which can be granted per column. Models with `@@emit(created)` or `@@audit` are refused here, since both record the inserted row.
+- **No read-back for these targets:** neither names a plain column to look the row up by, so call `.without_read_back()`; without it the call returns a `Validation` error before writing anything. A conflict reports `Existing(None)`.
+- **New API (Postgres):** `db.<model>().create_without_returning(input)` and `.bind(ctx).create_without_returning(input)`: a plain `INSERT` with no `RETURNING`, for a role granted INSERT only (`.create(..)` fails there, because `RETURNING` needs SELECT). Returns `()`; create policies and unique-violation mapping are as for `.create(..)`. Models with `@@emit(created)` or `@@audit` are refused with a `Validation` error, since both record the inserted row.
+- **Upsert unchanged:** `.upsert(..)` (and `.do_nothing()`) probes and updates by plain columns, so it rejects `any()` and `expression(..)` with a `Validation` error naming `insert_if_absent`. Expression-index upserts are not part of this change.
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes.
+
 ### Lock-free `insert_if_absent`: `INSERT ... ON CONFLICT DO NOTHING RETURNING` with no UPDATE privilege (#1376)
 
 **Additive; no breaking change.** `.upsert(..).do_nothing()` resolves the conflict under a `SELECT ... FOR UPDATE` row lock, which Postgres only grants to a role with UPDATE privilege, and it needs a client-supplied id. The new variant fits append-only stores (nonce stores, idempotency ledgers, evidence logs) whose role may only INSERT and SELECT.
