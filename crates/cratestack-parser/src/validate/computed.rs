@@ -158,7 +158,7 @@ pub(super) fn validate_computed(schema: &Schema) -> Result<(), SchemaError> {
                 ));
             }
         }
-        let is_stream = procedure.attributes.iter().any(|a| a.raw == "@stream");
+        let is_stream = procedure.is_stream();
         if is_stream && let Some(name) = first_bearing_reference(&procedure.return_type, &bearing) {
             return Err(span_error(
                 format!(

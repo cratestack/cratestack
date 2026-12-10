@@ -4,7 +4,9 @@
 
 use async_trait::async_trait;
 use bytes::Bytes;
-use cratestack_core::{Binding, CratestackError, StreamCadence, StreamSealer, VerifiedSigner};
+use cratestack_core::{
+    Binding, CratestackError, ResumePoint, StreamCadence, StreamSealer, VerifiedSigner,
+};
 use cratestack_cose::{CoseEnvelope, Opened};
 
 use crate::envelope_layer::opened::{OpenedRequest, SealContext, Sealed};
@@ -83,6 +85,26 @@ impl ServerEnvelope for CoseEnvelope {
         Ok(self
             .chain_sealer(bind, cadence)?
             .map(|sealer| Box::new(sealer) as Box<dyn StreamSealer>))
+    }
+
+    fn resumed_stream_sealer(
+        &self,
+        bind: &Binding<'_>,
+        cadence: StreamCadence,
+        from: &ResumePoint,
+    ) -> Result<Option<Box<dyn StreamSealer>>, CratestackError> {
+        Ok(self
+            .resumed_chain_sealer(bind, cadence, from)?
+            .map(|sealer| Box::new(sealer) as Box<dyn StreamSealer>))
+    }
+
+    /// Checked with the server's own key only (`own_verify_key`).
+    async fn open_resume(
+        &self,
+        bind: &Binding<'_>,
+        checkpoint: &[u8],
+    ) -> Result<Option<ResumePoint>, CratestackError> {
+        CoseEnvelope::open_resume(self, bind, checkpoint).await
     }
 }
 

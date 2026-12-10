@@ -30,7 +30,7 @@ use sha2::{Digest, Sha256};
 
 use crate::alg::CoseMode;
 use crate::cbor::read::Reader;
-use crate::cbor::write::{MAJOR_ARRAY, MAJOR_MAP};
+use crate::cbor::write::{MAJOR_ARRAY, MAJOR_BSTR, MAJOR_MAP};
 use crate::envelope::{CoseEnvelope, CoseRole};
 use crate::error::misuse;
 
@@ -138,7 +138,9 @@ impl ChainVerifier {
     }
 }
 
-/// `[seq, h_seq, ? end]`, the signed payload of a checkpoint.
+/// `[seq, h_seq, ? end]`, the signed payload of a checkpoint. A third element
+/// that is a byte string is a `resume` token (cratestack#1019): the server's
+/// to read back, opaque to the client, so the checkpoint is an ordinary one.
 fn parse(payload: &[u8]) -> Result<(u64, [u8; 32], Option<ChainEnd>), ChainError> {
     let malformed = |_| ChainError::Malformed;
     let mut reader = Reader::new(payload);
@@ -149,6 +151,14 @@ fn parse(payload: &[u8]) -> Result<(u64, [u8; 32], Option<ChainEnd>), ChainError
         .map_err(malformed)?
         .try_into()
         .map_err(|_| ChainError::Malformed)?;
+    // A `resume` token must be exactly one byte string: nothing may follow it.
+    if len == 3 && reader.rest().first().is_some_and(|head| head >> 5 == MAJOR_BSTR) {
+        reader.bstr().map_err(malformed)?;
+        return match reader.rest() {
+            [] => Ok((seq, hash, None)),
+            _ => Err(ChainError::Malformed),
+        };
+    }
     let end = match (len, reader.rest()) {
         (2, []) => None,
         (3, [0xf5]) => Some(ChainEnd::Complete),

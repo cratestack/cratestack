@@ -70,7 +70,7 @@ pub(super) fn validate_procedure_device_auth_attribute(
     if procedure
         .attributes
         .iter()
-        .any(|a| a.raw.trim() == "@stream")
+        .any(cratestack_core::schema::is_stream_attribute)
     {
         return Err(span_error(
             format!(

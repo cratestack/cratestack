@@ -3,21 +3,20 @@
 
 use async_trait::async_trait;
 use bytes::Bytes;
-use cratestack_core::{Binding, CratestackError, StreamCadence, StreamSealer};
+use cratestack_core::{Binding, CratestackError, ResumePoint, StreamCadence, StreamSealer};
 
 use super::opened::{OpenedRequest, SealContext, Sealed};
 use super::sealed_chunks::SealedChunks;
 
 /// What the layer needs from an envelope on the server side: open a request
-/// against its binding, seal a response against its binding.
+/// and seal a response, each against its binding.
 ///
 /// `cratestack_cose::CoseEnvelope` implements it (feature `cose`).
 /// Implement it yourself to put a different verifier behind the same layer:
 /// an envelope whose keys live in an HSM or a KMS (for COSE, a custom
 /// `CoseSigner` / `CoseVerifierResolver` on a `CoseEnvelope` is usually
 /// less work). The Sign1 + Mac0 composite (cratestack#1078) is
-/// `CompositeEnvelope` (feature `cose`). With the
-/// `envelope` feature alone, no COSE crate is compiled.
+/// `CompositeEnvelope` (feature `cose`). `envelope` alone compiles no COSE crate.
 ///
 /// It is not `cratestack_core::CratestackEnvelope`, which is `Clone` (so not
 /// object-safe) and records its signer on a context; the layer runs before
@@ -174,6 +173,27 @@ pub trait ServerEnvelope: Send + Sync + 'static {
         context: &SealContext,
     ) -> Result<Option<Box<dyn StreamSealer>>, CratestackError> {
         let _ = (bind, cadence, context);
+        Ok(None)
+    }
+
+    /// [`stream_sealer`](Self::stream_sealer) continuing from `from` (#1019).
+    fn resumed_stream_sealer(
+        &self,
+        _bind: &Binding<'_>,
+        _cadence: StreamCadence,
+        _from: &ResumePoint,
+    ) -> Result<Option<Box<dyn StreamSealer>>, CratestackError> {
+        Ok(None)
+    }
+
+    /// Verify `checkpoint` as one **this server** issued for `bind`'s op
+    /// (own key, never a client's); read its position (#1019). `Ok(None)`:
+    /// cannot resume (default). Anything else not accepted: `Unauthorized`.
+    async fn open_resume(
+        &self,
+        _bind: &Binding<'_>,
+        _checkpoint: &[u8],
+    ) -> Result<Option<ResumePoint>, CratestackError> {
         Ok(None)
     }
 }

@@ -106,7 +106,7 @@ const REFUSED: &[(&str, &str)] = &[
         "@authorize(Account, updte, args.accountId)",
         "supports the actions detail, read, update, delete, not `updte`",
     ),
-    ("@stream()", "`@stream` does not take arguments"),
+    ("@stream()", "`@stream()` is not a stream option"),
     (
         "@no_idempotency ()",
         "after `@no_idempotency` is not part of any attribute",

@@ -13,7 +13,7 @@
 //! | `@api_version`    | required  | `cratestack-macros/src/axum/procedure/route_attrs.rs` (`procedure_api_version`) |
 //! | `@status`         | required  | same (`procedure_success_status_tokens`) |
 //! | `@deprecated`     | optional  | same (`procedure_deprecation_header_tokens`) |
-//! | `@stream`         | none      | `cratestack-macros/src/shared/procedure_attrs.rs` |
+//! | `@stream`         | optional  | `cratestack-macros/src/shared/procedure_attrs.rs` |
 //! | `@no_idempotency` | none      | `cratestack-macros/src/transport/idempotency.rs` |
 //! | `@no_rate_limit`  | none      | `cratestack-macros/src/transport/rate_limit.rs` |
 //! | `@isolation`      | required  | `super::procedures`; enforced by the generated dispatch (`cratestack-macros` `procedure/instrument/invoke_isolated.rs`) |
@@ -40,7 +40,7 @@ const PROCEDURE_ATTRIBUTES: &[Known] = &[
     ("@api_version", Arguments::Required),
     ("@status", Arguments::Required),
     ("@deprecated", Arguments::Optional),
-    ("@stream", Arguments::None),
+    ("@stream", Arguments::Optional),
     ("@no_idempotency", Arguments::None),
     ("@no_rate_limit", Arguments::None),
     ("@isolation", Arguments::Required),

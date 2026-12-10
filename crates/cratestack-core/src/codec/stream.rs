@@ -90,6 +90,14 @@ pub trait StreamSealer: Send + 'static {
     /// Feed one item's encoded bytes and return what to write.
     async fn seal_item(&mut self, item: Bytes) -> Result<SealedItem, CratestackError>;
 
+    /// Tell the sealer what a checkpoint must carry as `resume` if one comes
+    /// next, for a `@stream(resumable)` stream (cratestack#1019). The layer
+    /// calls it before it feeds each item, with the cursor valid after that
+    /// item. The default ignores it: such a sealer emits no `resume`.
+    fn note_resume(&mut self, opaque: Bytes) {
+        drop(opaque);
+    }
+
     /// Emit a checkpoint now if any item is not yet covered by one. This is
     /// the hook for the time-based cadence (every 2 s; ADR 0006 Q3), which
     /// can fall due between items. `None` when there is nothing to cover.

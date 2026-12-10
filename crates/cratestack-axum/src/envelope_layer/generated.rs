@@ -55,6 +55,7 @@ macro_rules! __envelope_layer_fn_body {
             )
             .policy(policy)
             .subscriptions(super::SUBSCRIPTION_FRAMES)
+            .resumable_streams(super::RESUMABLE_STREAMS)
             $($transport)*
             .max_body_bytes($crate::envelope_layer::DEFAULT_MAX_BODY_BYTES)
         }

@@ -1262,6 +1262,7 @@ version = "0.24.0"
 dependencies = [
  "async-trait",
  "axum",
+ "base64 0.23.1",
  "bytes",
  "cratestack-codec-cbor",
  "cratestack-codec-json",

@@ -23,7 +23,7 @@ use super::seal::{BindingInputs, Sealer, stream_refused};
 use super::service::{Inner, call};
 use super::signed_principal::admit;
 use super::signed_subscription::{self, Frames};
-use super::{batch, media, payload, refusal, request};
+use super::{batch, chain, media, payload, refusal, request};
 
 pub(super) async fn handle<S: Inner>(
     config: Arc<Config>,
@@ -94,12 +94,13 @@ pub(super) async fn handle<S: Inner>(
         false => negotiated,
     };
     request::rewrite_accept(&mut parts.headers, true, &handler_accept);
-    let sealer = Sealer {
+    let mut sealer = Sealer {
         inputs,
         request: digest,
         context,
         strict: true,
         chain,
+        resume: None,
         headers: parts.headers.clone(),
         path,
     };
@@ -150,6 +151,11 @@ pub(super) async fn handle<S: Inner>(
 
     if let Some(response) = admit(&config, &sealer, signer, &mut parts.extensions).await {
         return response;
+    }
+    // `Cratestack-Resume`, once the principal is known (cratestack#1019).
+    match chain::admit_resume(&config, &sealer, &mut parts).await {
+        Ok(resume) => sealer.resume = resume,
+        Err(response) => return response,
     }
 
     let response = call(inner, Request::from_parts(parts, Body::from(payload))).await;
