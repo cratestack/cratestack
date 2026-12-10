@@ -11,6 +11,17 @@
 - **Enrolment:** `cratestack_auth::EnrollResponse` gains `server_key_thumbprints` (wire name `serverKeys`, skipped when empty, so existing golden bytes are unchanged). **Breaking for code that builds `EnrollResponse` with a struct literal:** add `server_key_thumbprints: Vec::new()`.
 - **Still open on #1012:** the generated clients do not yet fetch the key set or store the pins at enrolment (the Rust client has no enrolment flow to hook into; TypeScript and Dart follow), and the TypeScript/Dart kid vectors. Tests: `crates/cratestack-cose/tests/keyset.rs`, `crates/cratestack-axum/src/cose_keys_tests.rs`.
 
+### `CompositeEnvelope`: Sign1 devices and Mac0 services on one router (#1078)
+
+**Additive; no breaking change.** A `CoseEnvelope` has one mode, so one router could not accept both device (Sign1) and service (Mac0) requests. Refs #1078 (docs and skills companions remain).
+
+- **New API (`cratestack-axum`, feature `cose`):** `envelope_layer::CompositeEnvelope::new(sign1, mac0)` is a `ServerEnvelope` over two server-role `CoseEnvelope`s. It works on the REST and RPC layer under any policy, with the existing `EnvelopeLayer::builder(..)`.
+- **Dispatch by the leading CBOR tag only:** `0xd2` (tag 18) goes to the Sign1 envelope, `0xd1` (tag 17) to the Mac0 one. Any other leading byte is the layer's coarse unsigned `401`. The `Content-Type` `cose-type`, `Accept` and the key id never select an envelope.
+- **No fallback, no crossing:** a refusal by the chosen envelope is final; the other is never tried. Each inner envelope also refuses the other tag and algorithm family on its own, and the composite checks the verified algorithm against the form.
+- **Response in the request's form:** the form travels in the `SealContext`, so a Mac0 request is answered with `cose-mac0` and a Sign1 request with `cose-sign1`. A response to an unsigned request (`Optional` with a nonce) has no form: it is a local `500` unless `.unsigned_reply(CoseMode)` names one.
+- **Construction checks:** `new` refuses (`Validation`) a swapped pair, a client-role envelope, or two of one mode.
+- **Not in this change:** streams (ADR 0006 P1), docs and skills pages (follow-ups). Tests: `crates/cratestack-axum/src/envelope_layer/tests/composite*.rs`.
+
 ### `HAVING` on grouped aggregates, and grouped aggregates on SQLite (#1446, second slice)
 
 **Additive; no breaking change.** Refs #1446.
