@@ -30,7 +30,7 @@ const SKEW_CHECK_HORIZON_SECS: u64 = 1000 * 366 * 24 * 60 * 60;
 /// Configuration for a [`CoseEnvelope`]; see [`CoseEnvelope::server`] and
 /// [`CoseEnvelope::client`]. Nothing is checked until [`build`](Self::build).
 pub struct CoseEnvelopeBuilder {
-    inner: Inner,
+    pub(super) inner: Inner,
 }
 
 impl CoseEnvelope {
@@ -59,7 +59,7 @@ impl CoseEnvelope {
 }
 
 impl CoseEnvelopeBuilder {
-    fn new(
+    pub(super) fn new(
         role: CoseRole,
         mode: CoseMode,
         signer: Arc<dyn CoseSigner>,
@@ -73,6 +73,7 @@ impl CoseEnvelopeBuilder {
                 signer,
                 resolver,
                 nonce_store,
+                window_store: None,
                 skew_secs: DEFAULT_SKEW_SECS,
                 clock: Arc::new(replay::system_clock),
                 cti: Arc::new(replay::random_cti),
