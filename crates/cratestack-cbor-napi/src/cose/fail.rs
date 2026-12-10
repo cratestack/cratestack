@@ -17,6 +17,14 @@ pub(crate) struct Fail {
 }
 
 impl Fail {
+    /// A failed verification: the coarse refusal, with no detail.
+    pub(crate) fn rejected() -> Fail {
+        Fail {
+            code: REJECTED,
+            message: String::new(),
+        }
+    }
+
     pub(crate) fn misuse(message: impl Into<String>) -> Fail {
         Fail {
             code: MISUSE,

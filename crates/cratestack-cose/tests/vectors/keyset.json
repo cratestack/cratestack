@@ -1,0 +1,9 @@
+{
+  "_comment": "A published COSE_KeySet (ADR 0006 section 8) and the pins (RFC 9679 thumbprints, unpadded base64url) a client took at enrolment. `keyset` holds `ed25519`, `p256` and `ed25519_other` of keys.json; a pinned resolver keeps only the pinned ones.",
+  "keyset": "83a501010248be5de2f4bcdc383a0332200621582003a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8a601020248750ca40795ab23e50328200121582060fed4ba255a9d31c961eb74c6356d68c049b8923b61fa6ce669622e60f29fb62258207903fe1008b8bc99a41ae9e95628bc64f2f1b20c2d7e9f5177a3c294d4462299a5010102481595beaccf8469a903322006215820cd14b37f956e953194ff7fb73b3d81dcc561d61a7538094b7c3e1a643ee5f3aa",
+  "pins": {
+    "ed25519": "vl3i9LzcODrdP8mCfTRfGjfGoGAms4aW-zIpwAOzX0k",
+    "ed25519_other": "FZW-rM-EaakPo6hq8xmsZarx3fbBKjxAmAiEymUwxbA",
+    "p256": "dQykB5WrI-Uaddx2-hLAUvb2xXuopzIze5HwllkrbvY"
+  }
+}

@@ -92,15 +92,23 @@ declare module "@cratestack/cbor-web" {
 // transport. Same role as above, a typecheck-time net for the toolchain-free
 // lane; the shape is `@cratestack/ts-types`' `CoseModule`.
 declare module "@cratestack/cbor-node/cose" {
-  import type { CoseClient, CoseClientOptions } from "@cratestack/ts-types";
+  import type { CoseClient, CoseClientOptions, CoseServerKey } from "@cratestack/ts-types";
 
   export function createCoseClient(options: CoseClientOptions): Promise<CoseClient>;
+  export function pinnedServerKeys(
+    keyset: Uint8Array,
+    pins: readonly string[],
+  ): Promise<CoseServerKey[]>;
   export { CoseFailure } from "@cratestack/ts-types";
 }
 
 declare module "@cratestack/cbor-web/cose" {
-  import type { CoseClient, CoseClientOptions } from "@cratestack/ts-types";
+  import type { CoseClient, CoseClientOptions, CoseServerKey } from "@cratestack/ts-types";
 
   export function createCoseClient(options: CoseClientOptions): Promise<CoseClient>;
+  export function pinnedServerKeys(
+    keyset: Uint8Array,
+    pins: readonly string[],
+  ): Promise<CoseServerKey[]>;
   export { CoseFailure } from "@cratestack/ts-types";
 }

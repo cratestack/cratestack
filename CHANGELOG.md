@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### TypeScript clients verify signed streams and pin the server's keys: `openStream`, `createSealedStreamLink`, `pinnedServerKeys` (#1010)
+
+**Additive; one behaviour change.** Refs #1010 (ADR 0006 sections 6, 8 and 11). `@cratestack/cbor-web/cose` and `@cratestack/cbor-node/cose` (and `@cratestack/cbor/cose`) gain the verifying half of chain mode and the key pin of the Rust client; both are `cratestack-cose`'s `ChainVerifier` and `PinnedVerifierResolver` through WASM and the napi addon, so there is no hash or signature logic in TypeScript.
+
+- **`client.openStream(binding, sealedRequest, status, responsePayloadType)`** returns a `CoseStreamOpener`: `frame(item)` yields `{ kind: "item" | "covers" | "end" }` (`end` carries the signed error body of a producer that failed), `finish()` throws unless the terminal checkpoint verified, and every refusal (a tampered, dropped, reordered, injected or spliced item, a checkpoint of another response, status or key, data after the terminal checkpoint, an unsigned `Tag(48900)` item, a body that stops early) is `CoseFailure` `rejected` with no detail. Sign1 only: a Mac0 client throws `misuse`.
+- **`CoseChunkFeeder`** (`@cratestack/ts-types`) is the chunk-fed half: it frames whatever a `fetch` body hands over with the cbor-seq boundary scanner (framing stays TypeScript, as the ADR says) and feeds each item to the opener.
+- **`createSealedStreamLink({ cose, contracts })`** is an `RpcStreamLink` that seals a generated RPC client's `stream()` and asks for `application/vnd.cratestack.cose-seq+cbor-seq`; `createSealedFetch` (REST) and `sealedFetch` do the same for a `POST` that asks for `application/cbor-seq`. The reader downstream gets plain `application/cbor-seq`: items are released only after the checkpoint that covers them verified (the Rust client's `Verified` mode), a failed producer ends in the `Tag(48900)` sentinel, a stream that holds more than 16 MiB of items without a checkpoint is refused (as the Rust client's cap), and a stream that does not verify or is cut short ends the body with `CoseFailure`. An unsigned stream answer is never believed.
+- **Behaviour change:** `createSealedFetch` used to throw `misuse` for any call that asked for `application/cbor-seq`; it now seals it as a chain stream (`text/event-stream` still throws, and a `GET` still cannot be sealed, #1407).
+- **`pinnedServerKeys(keyset, pins)`** narrows a fetched COSE_KeySet (`/.well-known/cratestack/cose-keys`) to the keys whose RFC 9679 thumbprint was pinned at enrolment, as the `serverKeys` of `createCoseClient`; a key that was not pinned is not trusted, and none pinned is `misuse`.
+- **`cratestack-cose`:** `CallBinding::chain_response` (the binding a chain verifies under, shared by both bindings) and `PinnedVerifierResolver::keys`; new shared vectors `tests/vectors/chain.json` (two signed streams and fourteen refusals, each with the frame Rust refused it at) and `keyset.json`, checked by `tests/chain_vectors.rs` and by the napi (`cargo test -p cratestack-cbor-napi`), wasm (`wasm-bindgen-test`) and both TypeScript conformance suites.
+- **Size:** the `cose` WASM artifact of `@cratestack/cbor-web` (not the codec artifact, which is unchanged) grows by about 64 KB raw and 13.5 KB gzipped before `wasm-opt`; the napi prebuilt targets are unchanged.
+
 ### Flutter `FlutterCborSeqDecoder` classifies frames and runs the shared cbor-seq vectors (#1009, #1024)
 
 **Additive; one behaviour change for signed streams.** Refs #1009 (the Flutter slice of frame classification; chain verification is still not in the Flutter runtime) and #1024 (the Flutter runner over `conformance/cbor-seq/`).

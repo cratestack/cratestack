@@ -15,12 +15,17 @@ import {
   type CoseClientOptions,
   CoseFailure,
   type CoseOpened,
+  type CoseServerKey,
   type CoseSignerOptions,
+  type CoseStreamEvent,
+  type CoseStreamOpener,
 } from "@cratestack/ts-types";
 import init, {
   canonicalQuery,
   contractHeaderValue,
   ClientEnvelope as WasmClientEnvelope,
+  type StreamOpener as WasmStreamOpener,
+  pinnedServerKeys as wasmPinnedServerKeys,
 } from "./wasm-pkg-cose/cratestack_cbor_wasm.js";
 
 export type {
@@ -32,6 +37,8 @@ export type {
   CoseOpened,
   CoseServerKey,
   CoseSignerOptions,
+  CoseStreamEvent,
+  CoseStreamOpener,
 } from "@cratestack/ts-types";
 export { CoseFailure } from "@cratestack/ts-types";
 
@@ -99,6 +106,35 @@ async function failing<T>(call: () => T | Promise<T>): Promise<T> {
   }
 }
 
+function streamOpener(wasm: WasmStreamOpener): CoseStreamOpener {
+  const guard = <T>(call: () => T): T => {
+    try {
+      return call();
+    } catch (error) {
+      throw asCoseFailure(error);
+    }
+  };
+  return {
+    frame: (item) => guard(() => wasm.frame(item) as CoseStreamEvent),
+    finish: () => guard(() => wasm.finish()),
+    get items() {
+      return wasm.items;
+    },
+  };
+}
+
+/**
+ * The keys of a published COSE_KeySet that were pinned at enrolment; see
+ * `CoseModule.pinnedServerKeys`.
+ */
+export async function pinnedServerKeys(
+  keyset: Uint8Array,
+  pins: readonly string[],
+): Promise<CoseServerKey[]> {
+  await ensureInitialized();
+  return failing(() => wasmPinnedServerKeys(keyset, [...pins]) as CoseServerKey[]);
+}
+
 /**
  * Builds a {@link CoseClient}: the one-time WASM instantiation, then a signer
  * and the static trust root. Throws a {@link CoseFailure} `misuse` for a bad
@@ -132,6 +168,15 @@ export async function createCoseClient(options: CoseClientOptions): Promise<Cose
     selectorHeaders: (binding: CoseCallBinding): Record<string, string> => {
       try {
         return envelope.selectorHeaders(binding) as Record<string, string>;
+      } catch (error) {
+        throw asCoseFailure(error);
+      }
+    },
+    openStream: (binding, sealedRequest, status, responsePayloadType) => {
+      try {
+        return streamOpener(
+          envelope.openStream(binding, sealedRequest, status, responsePayloadType),
+        );
       } catch (error) {
         throw asCoseFailure(error);
       }

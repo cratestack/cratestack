@@ -6,5 +6,6 @@
 
 mod external;
 mod rejects;
+mod stream;
 mod support;
 mod vectors;

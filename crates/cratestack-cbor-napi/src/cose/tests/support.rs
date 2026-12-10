@@ -132,3 +132,7 @@ pub(super) fn request_of(unary: &Value, response: &Value) -> Option<Vec<u8>> {
         .unwrap();
     Some(hex_field(request, "cose"))
 }
+
+pub(super) const CHAIN: &str = include_str!("../../../../cratestack-cose/tests/vectors/chain.json");
+pub(super) const KEYSET: &str =
+    include_str!("../../../../cratestack-cose/tests/vectors/keyset.json");

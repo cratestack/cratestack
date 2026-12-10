@@ -46,6 +46,11 @@ impl PinnedVerifierResolver {
     pub fn from_keyset(bytes: &[u8], pinned: &[[u8; 32]]) -> Result<Self, CratestackError> {
         Self::new(decode_cose_keyset(bytes)?, pinned)
     }
+
+    /// The pinned keys, for a client that builds its trust root from them.
+    pub fn keys(&self) -> &[CoseVerifyKey] {
+        &self.keys
+    }
 }
 
 #[cfg_attr(not(target_arch = "wasm32"), async_trait::async_trait)]
