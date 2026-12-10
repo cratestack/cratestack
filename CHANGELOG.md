@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Examples: `tauri-native` and `tauri-web` bootstrap through the generated `store` module (#1382)
+
+**Examples only; no change to a library crate.** Both examples ran `conn.execute_batch(&create_table_sql(..))` on a raw connection. They now call `cratestack_schema::store::open` (`tauri-native`) and `store::open_or_reset` (`tauri-web`), so the tables, indexes and schema digest come from one transaction and no SQL is written in the application. `tauri-web` also exports `delete_db(name)`, which closes the open store and calls `opfs::delete_store` (sign-out); a second tab holding the store makes it fail instead of deleting under it. A native test in `tauri-web` covers re-open and `delete_store`. Refs #1382.
+
 ### Flutter: `FlutterRuntime::with_envelope` seals and opens through the Rust client (#1011, unary half)
 
 **Additive; no breaking change** to a default build. `FlutterRuntimeEnvelope::CoseSign1` named an envelope that `FlutterRuntime` had no way to build: the config cannot carry keys and the runtime had no `with_envelope`, so every signed config was refused. Refs #1011 (streamed verification waits on #1009).
