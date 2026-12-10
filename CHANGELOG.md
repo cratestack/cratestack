@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### `tx.set_local(name, value)`: a transaction-local setting on the caller's transaction (#1451)
+
+**Additive; no breaking change.** A trigger or SQL function that reads `current_setting('app.x', true)` had no way to be fed from a transaction: `PgPoolConfig::session_setting` is per pool connection, and a pooled builder would run on some other connection. Refs #1451 (the schema-declared SQL function call is not in this change).
+
+- **New API (Postgres):** `tx.set_local("a24.status_role", role).await?` runs `set_config($1, $2, true)` on the transaction's own connection. The value is visible to every later statement of the transaction, triggers included, and Postgres discards it at `COMMIT` or `ROLLBACK`. Built-in settings work too (`tx.set_local("lock_timeout", "2s")`).
+- **Safe by construction:** name and value are both bound parameters; the name is also validated (ASCII letters, digits, `_`, dot-separated, not starting a part with a digit) and anything else is `BadRequest` before a round trip. A bad value for a built-in setting is Postgres' own error.
+- **Reading it back:** after the transaction ends, a custom setting may read as `''` rather than NULL on the same connection; treat `''` as unset.
+- **Not in this change:** the schema-declared, typed `tx.call_fn(..)` of a named SQL function (scalar or table-returning, with compile-time arity and type checks). It needs a schema syntax decision the issue leaves open.
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes. Tests: `crates/cratestack-pg/tests/set_local.rs`.
+
 ### Row-locking reads (`.lock(Lock::..)`) and the database clock (`tx.now()`) (#1418)
 
 **Additive; one narrowing (below).** A generated model could not take a row lock, and no call read the database's clock, so serializing two writers on one row needed raw SQL. Refs #1418.
