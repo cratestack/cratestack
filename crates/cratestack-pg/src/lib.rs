@@ -234,11 +234,12 @@ pub use cratestack_sqlx::{
     ScopedAggregateCount, ScopedClaim, ScopedClaimSet, ScopedCreateRecord,
     ScopedCreateWithoutReturning, ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany,
     ScopedFindManyWith, ScopedFindUnique, ScopedGroupedAggregate, ScopedInsertIfAbsent,
-    ScopedModelDelegate, ScopedProjectedFindMany, ScopedProjectedFindUnique, ScopedUpdateMany,
-    ScopedUpdateManySet, ScopedUpdateRecord, ScopedUpdateRecordSet, ScopedUpsertRecord,
-    ScopedUpsertRecordDoNothing, SqlxIdempotencyStore, UpdateMany, UpdateManySet, UpdateRecord,
-    UpdateRecordSet, UpsertOutcome, UpsertRecord, UpsertRecordDoNothing, ViewDelegate,
-    ViewDelegateNoUnique, WideInt, agg, create_record_with_executor, update_record_with_executor,
+    ScopedModelDelegate, ScopedProjectedFindMany, ScopedProjectedFindUnique, ScopedShapedFindMany,
+    ScopedUpdateMany, ScopedUpdateManySet, ScopedUpdateRecord, ScopedUpdateRecordSet,
+    ScopedUpsertRecord, ScopedUpsertRecordDoNothing, ShapedFindMany, SqlxIdempotencyStore,
+    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
+    UpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique, WideInt, agg,
+    create_record_with_executor, update_record_with_executor,
 };
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
