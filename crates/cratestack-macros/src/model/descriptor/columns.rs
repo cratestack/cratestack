@@ -88,9 +88,12 @@ pub(super) fn collect_column_lists(model: &Model, models: &[Model]) -> Result<Co
     // The resulting set matches `Update{Model}Input`'s fields, which is
     // the right shape — we're treating upsert's update branch as a
     // forced overwrite of the caller-provided non-defaulted columns.
+    let composite_names =
+        cratestack_core::composite_id::composite_id_field_names(model).unwrap_or_default();
     let upsert_update_columns = scalar_model_fields(model, &model_names)
         .into_iter()
         .filter(|f| !is_primary_key(f) && !is_version_field(f))
+        .filter(|f| !composite_names.contains(&f.name))
         .filter(|f| !is_readonly_field(f) && !is_server_only_field(f))
         .filter(|f| !is_generated_on_create(f))
         .map(|field| {

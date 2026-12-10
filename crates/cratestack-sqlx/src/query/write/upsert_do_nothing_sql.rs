@@ -68,7 +68,7 @@ pub(super) fn insert_on_conflict_do_nothing<M, PK>(
     query.push(")");
     // Targetless and expression targets (cratestack#1443) render here
     // too; unpredicated column targets stay byte-identical.
-    query.push(conflict_target.render_on_conflict(descriptor.primary_key));
+    query.push(conflict_target.render_on_conflict(&descriptor.key_columns().join(", ")));
     query.push(" DO NOTHING");
     query
 }

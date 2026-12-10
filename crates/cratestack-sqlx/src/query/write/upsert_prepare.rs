@@ -68,8 +68,11 @@ where
     // it deliberately rather than special-casing NULL conflict-column
     // values — see `ConflictTarget`'s doc comment for the same point.
     let pk_value = input.primary_key_value();
+    let composite = descriptor.composite_key_columns;
     let conflict_columns: Vec<(&'static str, SqlValue)> = match conflict_target.as_columns() {
-        None => vec![(descriptor.primary_key, pk_value)],
+        None if composite.is_empty() => vec![(descriptor.primary_key, pk_value)],
+        // `@@id([a, b])`: the key is whichever of its columns the input carries.
+        None => lookup_columns(&insert_values, composite)?,
         Some(cols) => {
             let mut out = Vec::with_capacity(cols.len());
             for col in cols {
@@ -85,4 +88,23 @@ where
     };
 
     Ok((insert_values, conflict_columns))
+}
+
+fn lookup_columns(
+    insert_values: &[crate::SqlColumnValue],
+    columns: &'static [&'static str],
+) -> Result<Vec<(&'static str, SqlValue)>, CratestackError> {
+    columns
+        .iter()
+        .map(|column| {
+            find_column_value(insert_values, column)
+                .cloned()
+                .map(|value| (*column, value))
+                .ok_or_else(|| {
+                    CratestackError::Validation(format!(
+                        "upsert input is missing key column `{column}`"
+                    ))
+                })
+        })
+        .collect()
 }

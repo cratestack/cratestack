@@ -44,7 +44,7 @@ pub(super) async fn run_upsert_do_nothing_in_tx<'tx, M, PK, I>(
 where
     I: UpsertModelInput<M>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-    PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + crate::PgKey,
 {
     input.validate()?;
     let (insert_values, conflict_columns) =

@@ -48,11 +48,12 @@ pub(crate) fn push_bulk_where<M, PK>(
     limit: Option<i64>,
     ctx: &CratestackContext,
 ) {
-    let pk = descriptor.primary_key;
+    let pk = descriptor.key_tuple_sql();
+    let pk_list = descriptor.key_columns().join(", ");
     let table = descriptor.table_name;
     query.push(" WHERE ");
     if limit.is_some() {
-        query.push(pk).push(" IN (SELECT ").push(pk);
+        query.push(&pk).push(" IN (SELECT ").push(&pk_list);
         query.push(" FROM ").push(table).push(" WHERE ");
     }
     if let Some(col) = descriptor.soft_delete_column {

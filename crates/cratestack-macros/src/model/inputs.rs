@@ -197,7 +197,15 @@ pub(crate) fn generate_upsert_input_struct(
 ) -> proc_macro2::TokenStream {
     // Server-generated PK → no upsert impl; v1 doesn't support
     // unique-key conflict targets yet.
-    let Some(primary_key) = model.fields.iter().find(|f| is_primary_key(f)) else {
+    // `@@id([a, b])`: the key parts are ordinary create-input fields; the
+    // upsert looks each up by column, so `primary_key_value` only has to
+    // return something typed (the first part).
+    let composite = crate::shared::composite_key::composite_key_fields(model);
+    let Some(primary_key) = composite
+        .as_ref()
+        .and_then(|fields| fields.first().copied())
+        .or_else(|| model.fields.iter().find(|f| is_primary_key(f)))
+    else {
         return quote! {};
     };
     if is_generated_on_create(primary_key) {

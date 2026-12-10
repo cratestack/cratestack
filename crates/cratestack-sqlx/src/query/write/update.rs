@@ -73,7 +73,7 @@ where
     ) -> Result<RunInTxOutcome<M>, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-        PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + Clone + crate::PgKey,
     {
         if self.descriptor.version_column.is_some() && self.if_match.is_none() {
             return Err(CratestackError::PreconditionFailed(
@@ -139,7 +139,7 @@ where
     pub async fn run(self, ctx: &CratestackContext) -> Result<M, CratestackError>
     where
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-        PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + Clone + crate::PgKey,
     {
         // Inside an `@isolation` procedure: run on its transaction and
         // defer the post-commit fan-out (docs/design/procedure-isolation.md

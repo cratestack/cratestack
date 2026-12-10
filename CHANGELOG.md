@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Composite primary keys: typed Postgres builders for `@@id([a, b])` models (#1449)
+
+**Additive; no breaking change.** Refs #1449 (the deferred half of #136). Only the server-side builders ship here: REST routes, RPC ops, the generated clients, the embedded (SQLite) runtime and composite foreign keys are still pending, and `include_client_schema!`, `include_embedded_schema!` and the CLI generators still refuse `@@id`.
+
+- **Builders:** with `include_server_schema!(.., db = Postgres)`, a model declaring `@@id([jobId, seq])` gets `find_unique`, `create`, `update`, `delete` and `upsert` (pool, `bind(ctx)` and `run_in_tx`), with the policies, `@version` probe and audit before-image keyed on every key column.
+- **Key type (decision, easy to change):** the `PK` type is a generated `<Model>Key` struct with one named field per key column (`JobTransitionKey::new(job, 7)`, or `(job, 7).into()`), not a tuple. A tuple cannot implement the new `PgKey` trait next to its blanket scalar impl, and named fields make a missing key part a compile error.
+- **`PgKey` (`cratestack-sqlx`, re-exported by `cratestack-pg`):** the bound single-row builders now use in place of `Type + Encode`; every scalar key still satisfies it. Batch operations keep the scalar bound, so a composite key is a compile error there.
+- **Descriptor:** `ModelDescriptor::composite_key_columns` / `with_composite_key`, `ReadSource::composite_key_columns` / `key_columns`. `claim`, `update_many`, `delete_many` and `insert_if_absent` use the whole key; `find_many` orders by every key column as the tie-break.
+- **No wire surface:** a composite model is left out of the router, `OPS`, `ROUTE_TRANSPORTS` and the generated client module.
+- **Tests:** `crates/cratestack-pg/tests/composite_key.rs` against real Postgres.
+
 ### Resumable signed streams: generated producers and Rust client resume (#1019)
 
 **Additive; one breaking change for `@stream(resumable)` implementors only.** Refs #1019 (ADR 0006 section 6). The protocol (`Cratestack-Resume`, the `resume` checkpoint token, the layer's checks) landed in #1556; this wires it into generated code and the Rust client. REST and RPC share one generated dispatch, so both are covered. A bare `@stream` procedure is unchanged, and so is every generated client's signature (the attribute adds no wire type); resuming is a property of the runtime client.

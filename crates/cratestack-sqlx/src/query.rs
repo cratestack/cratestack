@@ -3,6 +3,7 @@ mod read;
 mod support;
 mod write;
 
+pub use support::PgKey;
 pub use batch::{BatchCreate, BatchDelete, BatchGet, BatchUpdate, BatchUpdateItem, BatchUpsert};
 pub use read::{
     Aggregate, AggregateColumn, AggregateCount, AggregateExpr, FindMany, FindManyWith, FindUnique,

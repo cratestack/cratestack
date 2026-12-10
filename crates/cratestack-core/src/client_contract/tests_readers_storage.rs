@@ -46,6 +46,7 @@ const STORAGE_READERS: &[(&str, &[&str])] = &[
             "cratestack-macros/src/relation/flat.rs",
             "cratestack-macros/src/relation/order_catalog.rs",
             "cratestack-macros/src/relation/types.rs",
+            "cratestack-macros/src/shared/composite_key.rs",
             "cratestack-macros/src/shared/sql.rs",
             "cratestack-macros/src/transport/subscription_module/model_feed.rs",
             "cratestack-migrate/src/convert/fields.rs",

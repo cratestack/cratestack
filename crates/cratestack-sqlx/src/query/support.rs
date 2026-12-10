@@ -29,6 +29,7 @@ mod filter;
 mod filter_coalesce;
 mod filter_subkinds;
 mod order;
+mod pg_key;
 mod policy;
 mod policy_predicate;
 mod policy_relation;
@@ -40,6 +41,8 @@ mod version_probe;
 
 pub(crate) use auth_literal::{Position, auth_literal_sql};
 pub(crate) use comparison::Truth;
+pub use pg_key::PgKey;
+pub(crate) use pg_key::preview_match;
 pub(crate) use conditions::{
     ReadPolicyKind, authorize_record_action, push_scoped_conditions, push_scoped_conditions_keyset,
 };
