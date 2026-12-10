@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Publish the server's COSE keys at `/.well-known/cratestack/cose-keys` and pin them at enrolment (#1012, first slice)
+
+**Additive, with one struct-literal break.** Refs #1012 (ADR 0006 §8).
+
+- **New API (`cratestack-axum`, feature `cose`):** `cose_keys_router(&[CoseVerifyKey])` serves a COSE_KeySet (`application/cose-key-set`, `Cache-Control: public, max-age=300`) at `/.well-known/cratestack/cose-keys`; merge it next to `jwks_router`. It takes verification keys only and refuses HMAC keys, so no private key material can reach the endpoint. List the signing key first and the keys kept for rotation after it.
+- **New API (`cratestack-cose::keyset`):** `encode_cose_keyset` / `decode_cose_keyset` (strict and deterministic: Ed25519 and P-256, `kid` = first 8 bytes of the RFC 9679 thumbprint, and a `d` parameter or a forged `kid` is refused), `pin_of` / `parse_pins`, and `PinnedVerifierResolver`, which resolves only published keys whose thumbprint was pinned. A published but unpinned key is rejected, and a rotation set pins old and new keys side by side.
+- **Enrolment:** `cratestack_auth::EnrollResponse` gains `server_key_thumbprints` (wire name `serverKeys`, skipped when empty, so existing golden bytes are unchanged). **Breaking for code that builds `EnrollResponse` with a struct literal:** add `server_key_thumbprints: Vec::new()`.
+- **Still open on #1012:** the generated clients do not yet fetch the key set or store the pins at enrolment (the Rust client has no enrolment flow to hook into; TypeScript and Dart follow), and the TypeScript/Dart kid vectors. Tests: `crates/cratestack-cose/tests/keyset.rs`, `crates/cratestack-axum/src/cose_keys_tests.rs`.
+
 ### `HAVING` on grouped aggregates, and grouped aggregates on SQLite (#1446, second slice)
 
 **Additive; no breaking change.** Refs #1446.
