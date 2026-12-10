@@ -146,10 +146,10 @@ pub use delegate::{
 };
 pub use descriptor::{SqlxRuntime, enqueue_event_outbox, ensure_event_outbox_table};
 pub use query::{
-    PgKey, Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
+    Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
     BatchUpdate, BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord,
     CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
-    GroupedAggregate, HavingExpr, InsertIfAbsent, Lock, NoValues, ProjectedFindMany,
+    GroupedAggregate, HavingExpr, InsertIfAbsent, Lock, NoValues, PgKey, ProjectedFindMany,
     ProjectedFindUnique, ShapedFindMany, UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet,
     UpsertOutcome, UpsertRecord, UpsertRecordDoNothing, WideInt, agg, create_record_with_executor,
     update_record_with_executor,

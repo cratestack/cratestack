@@ -6,7 +6,6 @@
 
 use cratestack_core::{CratestackContext, CratestackError};
 
-
 use super::model::ModelDelegate;
 
 impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
