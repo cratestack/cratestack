@@ -182,9 +182,11 @@ fn bare_bigint_procedure_returns_ask_for_the_bigint_revival_not_the_shape_no_op(
 #[test]
 fn every_json_encode_path_converts_a_bigint_before_json_stringify() {
     let package = rest();
-    // The REST body and the REST object-valued query entry share one walk.
+    // The REST body (through `jsonRestCodec`, the default codec) and the REST
+    // object-valued query entry share one walk.
     let runtime = file(&package, "src/runtime.ts");
-    assert!(runtime.contains("body = JSON.stringify(encodeBinaryAsJson(options.body));"));
+    assert!(runtime.contains("return JSON.stringify(encodeBinaryAsJson(value) ?? null);"));
+    assert!(runtime.contains("body = codec.encode(options.body);"));
     assert!(runtime.contains("searchParams.set(key, JSON.stringify(encodeBinaryAsJson(value)));"));
     assert!(
         !runtime.contains("searchParams.set(key, JSON.stringify(value));"),

@@ -2,7 +2,7 @@
 // this file in the other direction. The cycle is fine and already
 // established by `rpc-runtime.ts.j2`'s identical import: the other leg is
 // `import type`, which is erased entirely at compile time.
-import { encodeBinaryAsJson } from "./models.js";
+import { encodeBinaryAsJson, encodeWireFields } from "./models.js";
 import { COMPACT_JSON_CONTENT_TYPE, RestCompactSession } from "./compact.js";
 import type { RestCompactCall } from "./compact.js";
 
@@ -41,7 +41,78 @@ export const CLIENT_CONTRACT_SHA256: string = "0a3e98e53e970f4d8ed97572a9a21dcec
 // `compactKeys` is on (see `./compact`).
 export const KEY_TABLES: string = "gwGChmJpZABkbmFtZQBmd2VpZ2h0AIJkbmFtZQCGhHRERUxFVEUgL3dpZGdldHMve2lkfVgg+k/MFgSxokjdpUIuSBc0kFUUL0kuDaYBmRq2tPf8N9AAAYRsR0VUIC93aWRnZXRzWCCPtdTGwOV66ZQ8z+NdRVt+QCFJKtmfEOcazGJTefEjCACCAAGEcUdFVCAvd2lkZ2V0cy97aWR9WCAEDxeyZSkTTsAjRRGlg1rZrz0V9nKKVOVFmsCtZYRXcwABhHNQQVRDSCAvd2lkZ2V0cy97aWR9WCAiQu7Acc0Zdz1cTAaReCsKKul3wS5pfrND2fJ+MTtCnAEBhHVQT1NUIC8kcHJvY3MvZWNob05hbWVYIMoI79/kGEUy6SbJ/ZFUHJTTyr7BqqOnibwwfdKpGuQQAgCEbVBPU1QgL3dpZGdldHNYIK73ls+2PC10qN6c4/7/+SEsoiajlow3yfov60t5ucALAQE=";
 
+/** Plugs into {@link CratestackRuntime} to control how request bodies are
+ *  encoded and response bodies decoded; the same shape as the RPC runtime's
+ *  `CratestackRpcCodec`. `contentType` is sent as both the request
+ *  `Content-Type` and the response `Accept`, so it must be a type the
+ *  server's `CodecSet` serves (`application/json`, `application/cbor`). */
+export interface CratestackRestCodec {
+  readonly contentType: string;
+  encode(value: unknown): BodyInit;
+  decode(bytes: Uint8Array): unknown;
+}
+
+/** The JSON codec: the default. */
+export const jsonRestCodec: CratestackRestCodec = {
+  contentType: "application/json",
+  encode(value: unknown): BodyInit {
+    // `encodeBinaryAsJson` rewrites every `Uint8Array` (a `Bytes` field)
+    // into the integer array the wire uses, and every `bigint` into its
+    // canonical decimal string; plain `JSON.stringify` does neither.
+    return JSON.stringify(encodeBinaryAsJson(value) ?? null);
+  },
+  decode(bytes: Uint8Array): unknown {
+    return bytes.length === 0 ? undefined : JSON.parse(new TextDecoder().decode(bytes));
+  },
+};
+
+/** Loads `@cratestack/cbor`'s codec factory (an OPTIONAL peer
+ *  dependency, so a JSON-only client installs nothing extra) and returns it
+ *  as a REST codec. Rejects when the package is absent. Passing
+ *  `codec: "cbor"` to the runtime does this for you, once, on first use. */
+export async function createCborRestCodec(): Promise<CratestackRestCodec> {
+  let loaded: unknown;
+  try {
+    // @ts-ignore -- an optional peer: absent in an install that never opts into CBOR
+    loaded = await import("@cratestack/cbor");
+  } catch (cause) {
+    throw new Error('`codec: "cbor"` needs the `@cratestack/cbor` package; install it', { cause });
+  }
+  const factory = (loaded as { createCborCodec?: unknown } | null)?.createCborCodec;
+  if (typeof factory !== "function") {
+    throw new Error("the installed `@cratestack/cbor` has no `createCborCodec`; upgrade it");
+  }
+  return (factory as () => Promise<CratestackRestCodec>)();
+}
+
+const wireEncodingCodecs = new WeakMap<CratestackRestCodec, CratestackRestCodec>();
+
+/** Wraps a non-JSON codec so `encode()` runs {@link encodeWireFields} first
+ *  (a `bigint` or `Decimal` becomes its canonical string), keeping the real
+ *  `Uint8Array` for a native codec that writes a compact byte string. The
+ *  JSON codec does the equivalent itself, through `encodeBinaryAsJson`. */
+function withWireEncoding(codec: CratestackRestCodec): CratestackRestCodec {
+  let wrapped = wireEncodingCodecs.get(codec);
+  if (wrapped === undefined) {
+    wrapped = {
+      contentType: codec.contentType,
+      encode: (value: unknown): BodyInit => codec.encode(encodeWireFields(value)),
+      decode: (bytes: Uint8Array): unknown => codec.decode(bytes),
+    };
+    wireEncodingCodecs.set(codec, wrapped);
+  }
+  return wrapped;
+}
+
 export interface CratestackClientOptions {
+  /** Codec for request and response bodies. Default `"json"`, which leaves
+   *  the wire byte-identical to a client without the option. `"cbor"` (or a
+   *  custom {@link CratestackRestCodec}) puts `application/cbor` on the wire
+   *  in both directions; `"cbor"` loads the optional peer `@cratestack/cbor`
+   *  on first use and the call rejects when it is absent. `compactKeys` is
+   *  JSON-only and stays inert under a non-JSON codec, and `prepare()` /
+   *  `executePrepared()` always speak JSON. */
+  codec?: CratestackRestCodec | "json" | "cbor";
   basePath?: string;
   fetch?: typeof fetch;
   headers?: HeadersInit | (() => HeadersInit | Promise<HeadersInit>);
@@ -330,6 +401,8 @@ export class CratestackRuntime {
   readonly fetchFn: typeof fetch;
   readonly defaultHeaders: HeadersInit | (() => HeadersInit | Promise<HeadersInit>) | undefined;
   private readonly compact: RestCompactSession | undefined;
+  private readonly codecOption: CratestackRestCodec | "cbor";
+  private cborCodec: Promise<CratestackRestCodec> | undefined;
 
   constructor(origin: string, options: CratestackClientOptions = {}) {
     this.origin = trimTrailingSlashes(origin);
@@ -344,10 +417,27 @@ export class CratestackRuntime {
     // supplied `options.fetch` is trusted to already be correctly bound.
     this.fetchFn = options.fetch ?? fetch.bind(globalThis);
     this.defaultHeaders = options.headers;
+    const codec = options.codec ?? "json";
+    this.codecOption = codec === "json" ? jsonRestCodec : codec;
     this.compact =
       options.compactKeys === true
         ? new RestCompactSession(KEY_TABLES, Object.keys(OP_CONTRACTS))
         : undefined;
+  }
+
+  /** The codec in force. A rejected `"cbor"` load is not memoized, so the
+   *  next call tries again. */
+  private resolveCodec(): Promise<CratestackRestCodec> {
+    if (this.codecOption === "cbor") {
+      this.cborCodec ??= createCborRestCodec().then(withWireEncoding, (error: unknown) => {
+        this.cborCodec = undefined;
+        throw error;
+      });
+      return this.cborCodec;
+    }
+    return Promise.resolve(
+      this.codecOption === jsonRestCodec ? jsonRestCodec : withWireEncoding(this.codecOption),
+    );
   }
 
   /** Prepare a keyed request for caller-owned durable storage before sending. */
@@ -445,23 +535,27 @@ export class CratestackRuntime {
     if (SCHEMA_SHA256 !== "") {
       headers.set(SCHEMA_SHA_HEADER, SCHEMA_SHA256);
     }
-    headers.set("Accept", "application/json");
+    const codec = await this.resolveCodec();
+    const json = codec === jsonRestCodec;
+    headers.set("Accept", codec.contentType);
 
     const effectiveHeaders = new Headers(headers);
     for (const [key, value] of new Headers(options.headers)) effectiveHeaders.set(key, value);
-    const compact = await this.compact?.begin(method, path, effectiveHeaders.get("Idempotency-Key") ?? undefined);
+    // Compact keys are JSON-only: inert under any other codec.
+    const compact = json
+      ? await this.compact?.begin(method, path, effectiveHeaders.get("Idempotency-Key") ?? undefined)
+      : undefined;
     let body: BodyInit | undefined;
     if (options.body !== undefined) {
-      headers.set("Content-Type", "application/json");
+      headers.set("Content-Type", codec.contentType);
       // `encodeBinaryAsJson` rewrites every `Uint8Array` (a `Bytes`
       // field's client-side type) into the integer array the wire uses —
       // `JSON.stringify` alone turns one into an index-keyed object no
       // server-side `Vec<u8>` can decode — and every `bigint` (a `BigInt`
       // field) into its canonical decimal string, which `JSON.stringify`
-      // alone refuses to serialize at all. Unconditional here, unlike the
-      // RPC transport's codec-dependent handling, because a REST request
-      // body is always JSON.
-      body = JSON.stringify(encodeBinaryAsJson(options.body));
+      // alone refuses to serialize at all. That is `jsonRestCodec`'s
+      // `encode`; a CBOR codec keeps the real `Uint8Array` instead.
+      body = codec.encode(options.body);
     }
     if (compact !== undefined) {
       compact.applyHeaders(headers, body !== undefined);
@@ -485,7 +579,7 @@ export class CratestackRuntime {
       // A `415` sends the op back to named bodies (see `./compact`).
       compact?.noteFailure(response.status);
     }
-    const { payload, text } = await readResponsePayload(response, compact);
+    const { payload, text } = await readResponsePayload(response, compact, codec);
     if (!response.ok) {
       throw new CratestackHttpError(response, payload, text);
     }
@@ -541,9 +635,24 @@ async function resolveHeaders(
 async function readResponsePayload(
   response: Response,
   compact?: RestCompactCall,
+  codec?: CratestackRestCodec,
 ): Promise<{ payload: unknown; text: string | undefined }> {
   if (response.status === 204) {
     return { payload: undefined, text: undefined };
+  }
+
+  // A body in the configured non-JSON codec's own type (CBOR) is bytes, not
+  // text. An answer marked as a domain error is the application's own body,
+  // whatever its type, so it is still read as text.
+  const contentType = response.headers.get("Content-Type") ?? "";
+  if (
+    codec !== undefined &&
+    codec.contentType !== "application/json" &&
+    contentType.split(";", 1)[0]?.trim() === codec.contentType &&
+    !response.headers.has(DOMAIN_ERROR_HEADER)
+  ) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    return { payload: codec.decode(bytes), text: undefined };
   }
 
   const text = await response.text();
