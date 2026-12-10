@@ -133,6 +133,8 @@ pub(crate) struct SwrSchemaContext {
     /// `--swr` layout does not carry subscriptions yet, so its runtime
     /// renders exactly as before.
     pub(crate) has_subscriptions: bool,
+    /// See `crate::context::TemplateContext::has_streamed_lists`.
+    pub(crate) has_streamed_lists: bool,
 }
 
 /// The per-model context `swr-models-{rest,rpc}.ts.j2` renders once per

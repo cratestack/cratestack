@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### TypeScript REST client: `<procedure>Stream` reads a list-returning procedure as `application/cbor-seq` (#997)
+
+**Additive; no breaking change.** The server already answers a list-returning REST procedure as `application/cbor-seq`; the generated TypeScript REST client could only buffer it. Closes #997.
+
+- **New API:** every list-returning (`T[]`, not `Page<T>`) procedure gains `client.procedures.<name>Stream(args, options)` next to the buffered `<name>`, returning an `AsyncIterable<Item>` that sends `Accept: application/cbor-seq` and yields each item as soon as its bytes arrive (the first before the server has produced the last). The runtime method behind it is `CratestackRuntime.stream(method, path, options)`. Items go through the same revival (`Decimal`, `bigint`, `Uuid`, `Bytes`) as the buffered call. The buffered call is unchanged.
+- **Errors:** a non-2xx answer throws `CratestackHttpError` from the first `next()`; the in-band `Tag(48900)` item throws the new `CratestackRestStreamError` after the items already yielded; a dropped connection, a body that ends inside an item and malformed CBOR throw the new `CratestackRestTransportError`; a caller's own abort passes through as the abort. A server that answers with one buffered JSON or CBOR array is read in full and replayed item by item, as the Rust client does.
+- **Presets:** plain gets the client method. `--swr` gets a plain `<name>Stream(runtime, args, options)` function in `src/swr/procedures.ts` and no hook (a cache entry holds one value). `--tanstack`, `--rtk` and `--refine` have no natural streaming API, so they add nothing and the method is reached on the client; each generated file says so.
+- **Mechanics:** the boundary scanner and error-tag handling are the RPC client's own `cbor-seq.ts` template, now free of RPC-only imports (`classifyCborSeqItem` takes a structural decoder), plus `cbor-item.ts`, `cbor-argument.ts` and a new `stream.ts`; a REST package gets these four files (and the runtime's `stream()`) only when its schema has a list-returning procedure (`src/swr/` too under `--swr`); any other schema renders as before apart from a small refactor inside the runtime. Items are CBOR whatever `codec` the request uses, so streaming loads the optional peer `@cratestack/cbor` on first use; `compactKeys` does not apply to a stream. Model `list` routes are not streamed by the server and get no such method. A procedure named `<x>Stream` beside one named `<x>` would collide; there is no collision check for it yet.
+- **Tests:** `crates/cratestack-client-typescript/tests/rest_cbor_seq_generator.rs` (every preset), `tests/rest_cbor_seq_round_trip.rs` (a real Node HTTP server on the published `@cratestack/cbor`: incremental delivery with the server held until the client has item 1, chunk boundaries inside an item, the error item, truncated, reset and garbage bodies, a refusal, buffered fallbacks, early stop, abort, `Bytes[]`, `codec: "cbor"`, plain and `--swr`) and `tests/rest_cbor_seq_typecheck.rs` (`tsc` with every preset on). Snapshots and `examples/react-vite-swr/client` are regenerated.
+- **Not in this change:** signed streams, React hooks over the stream, Dart (#998).
+
 ### Signed streams: chain mode, the server half (#1008, first slice)
 
 **Additive; no breaking change.** A signed request had no way to receive a `@stream` answer: it got one buffered, sealed array, or a sealed `406`. Refs #1008 (client decoding is #1009, the per-op cadence override is open).
