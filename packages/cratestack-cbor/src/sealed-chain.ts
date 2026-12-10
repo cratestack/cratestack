@@ -24,6 +24,7 @@ import {
   CoseFailure,
   RPC_STREAM_ERROR_TAG,
 } from "@cratestack/ts-types";
+import { recordResume, type SealedResume } from "./sealed-resume.js";
 
 const PAYLOAD_TYPE_HEADER = "cratestack-payload-type";
 /** `Tag(48900)`, the head of the mid-stream error sentinel (`d9 bf 04`). */
@@ -35,26 +36,29 @@ const MAX_UNVERIFIED_BYTES = 16 * 1024 * 1024;
 
 /**
  * The stream `response` (the answer to the sealed `sealed`, bound as `binding`)
- * as a `Response` of verified cbor-seq items.
+ * as a `Response` of verified cbor-seq items. `resume.from` is the checkpoint the
+ * request resumed (the chain continues from it); `resume.tracker` is told of each
+ * resumable checkpoint once it verified and its items were released.
  */
 export function verifiedStream(
   cose: CoseClient,
   response: Response,
   binding: CoseCallBinding,
   sealed: Uint8Array,
+  resume?: SealedResume,
 ): Response {
   const source = response.body;
   if (source === null) {
     throw new CoseFailure("rejected", "");
   }
-  const feeder = new CoseChunkFeeder(
-    cose.openStream(
-      binding,
-      sealed,
-      response.status,
-      response.headers.get(PAYLOAD_TYPE_HEADER) ?? undefined,
-    ),
+  const opener = cose.openStream(
+    binding,
+    sealed,
+    response.status,
+    response.headers.get(PAYLOAD_TYPE_HEADER) ?? undefined,
+    resume?.from?.checkpoint,
   );
+  const feeder = new CoseChunkFeeder(opener);
   const reader = source.getReader();
   let pending: Uint8Array[] = [];
   let held = 0;
@@ -71,6 +75,7 @@ export function verifiedStream(
             return;
           }
           let delivered = false;
+          let checkpointed = false;
           for (const { item, event } of feeder.feed(chunk.value)) {
             if (event.kind === "item") {
               held += item.length;
@@ -78,6 +83,7 @@ export function verifiedStream(
               pending.push(item);
               continue;
             }
+            checkpointed = true;
             for (const covered of pending) controller.enqueue(covered);
             delivered ||= pending.length > 0;
             pending = [];
@@ -86,6 +92,12 @@ export function verifiedStream(
               controller.enqueue(Uint8Array.of(...ERROR_SENTINEL, ...event.failed));
               delivered = true;
             }
+          }
+          // After the items a checkpoint covers were handed over; only a
+          // checkpoint that verified is ever the opener's.
+          const kept = checkpointed ? opener.resumeCheckpoint : undefined;
+          if (resume?.tracker !== undefined && kept !== undefined) {
+            recordResume(resume.tracker, kept);
           }
           if (delivered) return;
         }

@@ -202,6 +202,21 @@ const cose = await createCoseClient({
 Mac0 after it, and not at all for anonymous calls. Every failed verification rejects with a `CoseFailure`
 whose `code` is `rejected` and whose message is empty.
 
+**Pinning the server's keys at enrolment.** The enrolment response lists the thumbprints of the keys the server
+signs responses with (`serverKeys`). Fetch the published key set and keep only those keys:
+
+```ts
+import { createCoseClient, fetchPinnedServerKeys } from "@cratestack/cbor/cose";
+
+const serverKeys = await fetchPinnedServerKeys(origin, enrolment.serverKeys);
+const cose = await createCoseClient({ signer, serverKeys, audience: "payments" });
+```
+
+It is the Rust client's `fetch_pinned_server_keys`: a `GET` of `/.well-known/cratestack/cose-keys`, no redirect, exactly
+`application/cose-key-set`, at most 16 KiB. It throws a `ServerKeysError` (`bad-input`, `invalid-response` or `codec`)
+for no pins, a malformed pin, a bad answer, a tampered set or a set with none of the pinned keys. A key that was
+published but not pinned is never trusted.
+
 **A sealed REST `GET` or `HEAD` is refused**, with a `CoseFailure` of code `misuse` before any `fetch`: the server
 expects the COSE message as the request body, and `fetch` (browsers, Node) refuses a body on those methods
 (cratestack#1407). Use the RPC transport for reads that must be sealed from TypeScript.
