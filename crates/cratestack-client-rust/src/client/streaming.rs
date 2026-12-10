@@ -7,7 +7,6 @@ use crate::client::decode::decode_sequence_response;
 use crate::codec::HttpClientCodec;
 use crate::error::{ClientError, HeaderPair};
 use crate::runtime::wire::{RuntimeRequestWire, RuntimeResponseWire};
-use crate::streaming::pump_streamed_response_typed;
 
 impl<C> CratestackClient<C>
 where
@@ -75,28 +74,25 @@ where
             super::compact_identity::refuse_duplicates(headers)?;
         }
         let body = self.codec.encode(input)?;
-        let (response, items) = self
-            .request_streamed_compact(
+        let streamed = self
+            .request_streamed_call(
                 Method::POST,
                 path,
                 Some(body),
-                None,
                 headers,
                 self.codec.sequence_accept_header_value(),
-                true,
             )
             .await?;
 
         // Bounded channel keeps memory tight on the consumer side —
         // 16 items in flight is plenty for a single subscriber.
         let (tx, rx) = tokio::sync::mpsc::channel(16);
-        crate::task::spawn(pump_streamed_response_typed::<C, Output, ClientError, _>(
+        super::streamed_call::spawn_pump::<C, Output, ClientError, _>(
             self.codec.clone(),
-            response,
+            streamed,
             tx,
             std::convert::identity,
-            items,
-        ));
+        );
         Ok(rx)
     }
 

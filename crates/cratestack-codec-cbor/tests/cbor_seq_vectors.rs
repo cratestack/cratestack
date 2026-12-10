@@ -5,10 +5,8 @@
 use std::path::PathBuf;
 
 use cratestack_codec_cbor::CborSeqChunkDecoder;
+use cratestack_core::rpc::StreamFrameKind;
 use serde_json::Value;
-
-/// Tag marking a failed stream's final item (`RPC_STREAM_ERROR_TAG`).
-const STREAM_ERROR_TAG: u64 = 48900;
 
 /// Vectors every framer must carry; a deleted file fails the suite.
 const REQUIRED: &[&str] = &[
@@ -18,6 +16,10 @@ const REQUIRED: &[&str] = &[
     "truncated-final-item",
     "cose-sign1-item",
     "cose-sign1-wrapping-48900",
+    "tag-48901-checkpoint",
+    "cose-sign1-wrapping-48901",
+    "tag-48901-nested-in-array",
+    "tag-48901-then-48900",
 ];
 
 fn from_hex(text: &str) -> Vec<u8> {
@@ -46,20 +48,22 @@ fn load_vectors() -> Vec<Value> {
 }
 
 /// Feeds `chunks`; `Err(())` on a framing error, else items and pending length.
-fn run(chunks: &[&[u8]]) -> Result<(Vec<Vec<u8>>, usize), ()> {
+type Framed = Vec<(StreamFrameKind, Vec<u8>)>;
+
+fn run(chunks: &[&[u8]]) -> Result<(Framed, usize), ()> {
     let mut decoder = CborSeqChunkDecoder::new();
     let mut items = Vec::new();
     for chunk in chunks {
-        items.extend(decoder.feed_chunk(chunk).map_err(|_| ())?);
+        items.extend(decoder.feed_frames(chunk).map_err(|_| ())?);
     }
     Ok((items, decoder.pending_len()))
 }
 
-fn kind(item: &[u8]) -> &'static str {
-    let mut decoder = minicbor::Decoder::new(item);
-    match decoder.tag() {
-        Ok(tag) if tag.as_u64() == STREAM_ERROR_TAG => "error",
-        _ => "output",
+fn kind(kind: StreamFrameKind) -> &'static str {
+    match kind {
+        StreamFrameKind::Item => "output",
+        StreamFrameKind::Error => "error",
+        StreamFrameKind::Checkpoint => "checkpoint",
     }
 }
 
@@ -108,7 +112,7 @@ fn every_vector_decodes_identically_whole_bytewise_and_split_everywhere() {
                 .iter()
                 .map(|v| v.as_str().expect("item"))
                 .collect();
-            let got_items: Vec<String> = items.iter().map(|i| to_hex(i)).collect();
+            let got_items: Vec<String> = items.iter().map(|(_, i)| to_hex(i)).collect();
             assert_eq!(got_items, want_items, "{name}: items");
             let want_pending = vector["pending"].as_str().unwrap_or("").len() / 2;
             assert_eq!(pending, want_pending, "{name}: pending");
@@ -118,7 +122,7 @@ fn every_vector_decodes_identically_whole_bytewise_and_split_everywhere() {
                 .iter()
                 .map(|v| v.as_str().expect("kind"))
                 .collect();
-            let got_kinds: Vec<&str> = items.iter().map(|i| kind(i)).collect();
+            let got_kinds: Vec<&str> = items.iter().map(|(k, _)| kind(*k)).collect();
             assert_eq!(got_kinds, want_kinds, "{name}: kinds");
         }
     }

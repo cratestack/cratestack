@@ -59,8 +59,10 @@ pub enum EnvelopeError {
     /// refused locally instead of being sent in plain. Only a subscription
     /// the schema marks `@frames(unsigned)` can be, over SSE or cbor-seq (an
     /// `Auto` binding picks cbor-seq), and over REST only on a native
-    /// target; a WebSocket or WebTransport pin, an unmarked subscription and
-    /// a `@stream` procedure are refused (ADR 0006, cratestack#1378).
+    /// target; a WebSocket or WebTransport pin and an unmarked subscription
+    /// are refused (ADR 0006, cratestack#1378). A `@stream` list call is
+    /// signed through chain mode (cratestack#1009) with a Sign1 envelope; a
+    /// Mac0 envelope cannot sign or verify a chain and is refused.
     #[error(
         "this stream cannot be opened over the signed transport: only a subscription marked \
          `@frames(unsigned)` can, over SSE or cbor-seq"
@@ -75,6 +77,13 @@ pub enum EnvelopeError {
         "the answer to a signed subscription open is not the unsigned stream that was asked for"
     )]
     UnsignedFramesRefused,
+    /// A signed stream's body ended without its terminal checkpoint (or in
+    /// the middle of an item): it was cut short, perhaps by a middlebox that
+    /// closed cleanly. It is never read as a short success (ADR 0006 §6,
+    /// cratestack#1009). With `StreamConsumption::Optimistic` the items
+    /// already yielded since the last checkpoint are unauthenticated.
+    #[error("the signed stream ended without its terminal checkpoint")]
+    StreamIncomplete,
 }
 
 impl EnvelopeError {
@@ -91,6 +100,7 @@ impl EnvelopeError {
             EnvelopeError::UnexpectedPayloadType { .. } => "envelope_unexpected_payload_type",
             EnvelopeError::StreamsUnsupported => "envelope_streams_unsupported",
             EnvelopeError::UnsignedFramesRefused => "envelope_unsigned_frames_refused",
+            EnvelopeError::StreamIncomplete => "envelope_stream_incomplete",
         }
     }
 }

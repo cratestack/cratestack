@@ -1,0 +1,12 @@
+{
+  "name": "tag-48901-nested-in-array",
+  "description": "A 48901 tag that is not the item's leading tag is part of an output item.",
+  "input": "81d9bf0500",
+  "items": [
+    "81d9bf0500"
+  ],
+  "kinds": [
+    "output"
+  ],
+  "pending": ""
+}

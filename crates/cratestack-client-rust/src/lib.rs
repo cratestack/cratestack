@@ -20,6 +20,11 @@ mod state;
 mod step_up;
 mod streaming;
 mod streaming_callback;
+#[cfg(feature = "cose")]
+mod streaming_chain;
+#[cfg(not(feature = "cose"))]
+#[path = "streaming_chain_off.rs"]
+mod streaming_chain;
 mod subscription;
 mod task;
 pub mod transport;
@@ -92,6 +97,8 @@ pub use step_up::{
 };
 pub use streaming::{CborSeqChunkDecoder, ClientStream};
 pub use streaming_callback::RuntimeChunkWire;
+#[cfg(feature = "cose")]
+pub use streaming_chain::StreamConsumption;
 pub use subscription::{
     ClientSubscription, FramesMode, SubscriptionTarget, SubscriptionTransport, rpc_error_to_client,
 };

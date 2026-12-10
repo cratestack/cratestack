@@ -1,0 +1,12 @@
+{
+  "name": "tag-48901-truncated",
+  "description": "A checkpoint cut off before its end stays buffered and is never yielded.",
+  "input": "01d9bf05d28441",
+  "items": [
+    "01"
+  ],
+  "kinds": [
+    "output"
+  ],
+  "pending": "d9bf05d28441"
+}

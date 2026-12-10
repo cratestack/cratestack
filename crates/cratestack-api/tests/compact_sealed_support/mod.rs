@@ -113,7 +113,7 @@ pub fn sealed_runtime(addr: std::net::SocketAddr) -> cratestack_client_rust::Cra
 /// The tests both transports run. The invoking file provides `serve_sealed`
 /// (`OptIn -> (SocketAddr, Logs)`), `client(addr, compact)`, `echo(&client)`
 /// (a round trip that asserts the decoded value), `try_echo`, `is_unsigned_415`
-/// and `stream_refused`.
+/// and `stream_ids`.
 #[macro_export]
 macro_rules! sealed_compact_suite {
     () => {
@@ -176,12 +176,14 @@ macro_rules! sealed_compact_suite {
             assert_eq!(pairs(&logs.inner).len(), 2);
         }
 
+        /// A signed stream is a chain (cratestack#1009), always named: compact
+        /// keys do not apply under a checkpointed stream.
         #[tokio::test]
-        async fn a_signed_stream_is_still_refused_and_sends_nothing() {
+        async fn a_signed_stream_is_chain_verified_and_named_under_compact_keys() {
             let (addr, logs) = serve_sealed($crate::compact_sealed_support::OptIn::Both).await;
             let client = client(addr, true);
-            assert!(stream_refused(&client).await);
-            assert!(pairs(&logs.wire).is_empty());
+            assert_eq!(stream_ids(&client).await, [0, 1]);
+            assert_eq!(pairs(&logs.wire), [pair("", "application/cbor-seq")]);
         }
     };
 }
