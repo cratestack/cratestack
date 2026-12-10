@@ -15,8 +15,8 @@ importers:
         specifier: ^58.0.16
         version: 58.0.16(expo@58.1.1)(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))
       expo-modules-core:
-        specifier: ^58.2.0
-        version: 58.2.0(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
+        specifier: ^58.2.1
+        version: 58.2.1(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -1362,8 +1362,8 @@ packages:
     engines: {node: ^22.13.0 || ^24.3.0 || ^26.0.0 || >=27.0.0}
     hasBin: true
 
-  expo-modules-core@58.2.0:
-    resolution: {integrity: sha512-Xt8rjT+so/SzQCB0q7MFpz/SlazIfy4MLid/tKIjp6nKQz/kpT0zDVp8LofSs3penSYOzot9ZB023LMWL58dUg==}
+  expo-modules-core@58.2.1:
+    resolution: {integrity: sha512-OxjaJ0/v+PbnAY0UDNa5MY2WOSt+y/ma1ctQZYxJIGnAEi5AJahZ353mlLoblCNbJDENbcxEwFRkXcqal5qGkw==}
     peerDependencies:
       react: '*'
       react-native: '*'
@@ -3982,7 +3982,7 @@ snapshots:
       '@babel/parser': 7.29.17
       arg: 5.0.2
 
-  expo-modules-core@58.2.0(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
+  expo-modules-core@58.2.1(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))(react@19.3.1):
     dependencies:
       expo-modules-jsi: 58.0.24(react-native@0.86.2(@babel/core@7.29.7(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.1)(supports-color@8.1.1))
       expo-modules-macros: 0.33.0
