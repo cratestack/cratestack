@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### TypeScript REST client: a `codec` option, so `codec: "cbor"` puts CBOR on the wire (#996)
+
+**Additive; no breaking change.** The generated REST runtime hardcoded JSON for requests and responses; the RPC runtime has had a codec seam since #746. Refs #996 (see the first bullet for the one deliberate difference from the ticket).
+
+- **Option:** `new CratestackRuntime(origin, { codec })` (every REST preset: plain, `--swr`, `--tanstack`, `--rtk`, `--refine`, which all call through the runtime). `codec` is `"json"` (default), `"cbor"`, or a `CratestackRestCodec` (`{ contentType, encode, decode }`, the shape of RPC's `CratestackRpcCodec`). The codec's `contentType` is sent as `Accept` and, with a body, as `Content-Type`; a response in that type is decoded by the codec, including the error envelope behind `CratestackHttpError`. `jsonRestCodec` and `createCborRestCodec()` are exported.
+- **JSON stays the default, unlike RPC.** The ticket asked for CBOR by default; the maintainers' direction for this change was opt-in, so a client that passes nothing is byte-identical on the wire and `@cratestack/cbor` stays an optional peer (loaded by a dynamic `import()` on `codec: "cbor"`), not a dependency. `native_cbor` no longer exists as a switch (it is always true), so there is nothing for it to drive on REST.
+- **Missing peer:** `codec: "cbor"` without `@cratestack/cbor` rejects the call with a message naming the package (nothing is sent), and the next call tries the load again.
+- **Limits:** `compactKeys` is JSON-only and stays inert under a non-JSON codec; `prepare()` / `executePrepared()` always speak JSON. A `Bytes` field travels as a CBOR byte string and a `bigint` / `Decimal` as its canonical string, as on RPC.
+- **Tests:** `crates/cratestack-client-typescript/tests/rest_cbor_generator.rs` (every preset) and `tests/rest_cbor_round_trip.rs` (a real HTTP server on the published `@cratestack/cbor`: model round trip, CBOR error body, custom codec, JSON default, absent peer). `tests/snapshots/tiny_rest` and `examples/react-vite-swr/client` are regenerated.
+- **Not in this change:** cbor-seq streaming (#997 onward), COSE.
+
 ### Dart REST client: list-returning procedures stream as `application/cbor-seq` (#998)
 
 **Additive; no breaking change.** Refs #998 (child of #1022).
