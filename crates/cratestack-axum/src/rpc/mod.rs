@@ -35,6 +35,7 @@ mod principal_bound;
 mod procedure_subscription;
 mod sse;
 mod sse_subscription;
+mod stream_cap;
 mod stream_deadline;
 mod subscribe_binding;
 mod subscribe_codec;
@@ -84,11 +85,15 @@ pub use principal_bound::{StreamBounds, until_principal_ends};
 pub use procedure_subscription::{procedure_feed, procedure_input_query, procedure_query_args};
 pub use sse::encode_model_event_sse_response;
 pub use sse_subscription::{SseCodec, encode_subscription_sse_response};
+pub use stream_cap::{
+    StreamPrincipalKeyFn, StreamSlot, SubscribeStreamCap, admit_subscribe_stream,
+};
 pub use stream_deadline::{SignedStreamDeadline, until_stream_deadline};
 #[allow(deprecated)]
 pub use subscribe_binding::validate_subscribe_accept_header;
 pub use subscribe_binding::{
-    SubscribeBinding, negotiate_subscribe_binding, serve_subscription, serve_subscription_with,
+    SubscribeBinding, negotiate_subscribe_binding, serve_subscription, serve_subscription_admitted,
+    serve_subscription_with,
 };
 pub use subscribe_codec::SubscribeCodec;
 pub use subscribe_error::encode_subscribe_error;
