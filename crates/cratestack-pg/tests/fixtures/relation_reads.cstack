@@ -1,0 +1,24 @@
+// Fixture for relation-traversing reads (cratestack#1447): a log table
+// with a row-scoped read policy and soft delete, so "latest row per
+// subject" has two independent reasons to differ from a naive query.
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+model ShapeTransition {
+  id Int @id
+  subjectId Int
+  seq Int
+  status String
+  ownerId Int
+  stamp Int
+
+  @@soft_delete
+  @@allow("read", ownerId == auth().id)
+}

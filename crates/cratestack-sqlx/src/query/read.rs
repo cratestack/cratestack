@@ -15,6 +15,9 @@ mod find_unique;
 mod projected_find_many;
 mod projected_find_unique;
 mod row_lock;
+mod shaped_entry;
+mod shaped_find_many;
+mod shaped_run;
 mod side_load;
 mod wide_int;
 
@@ -30,6 +33,7 @@ pub use projected_find_many::ProjectedFindMany;
 pub use projected_find_unique::ProjectedFindUnique;
 pub use row_lock::Lock;
 pub(crate) use row_lock::RowLock;
+pub use shaped_find_many::ShapedFindMany;
 
 pub use wide_int::WideInt;
 

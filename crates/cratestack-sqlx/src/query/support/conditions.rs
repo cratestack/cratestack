@@ -42,6 +42,30 @@ pub(crate) fn push_scoped_conditions<'a, M, PK, Id>(
 ) where
     Id: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres> + 'a,
 {
+    push_scoped_conditions_keyset(
+        query,
+        descriptor,
+        filters,
+        primary_key,
+        None,
+        ctx,
+        policy_kind,
+    );
+}
+
+/// [`push_scoped_conditions`] plus an optional row-value keyset bound,
+/// `AND`ed in before the read policy (cratestack#1447).
+pub(crate) fn push_scoped_conditions_keyset<'a, M, PK, Id>(
+    query: &mut sqlx::QueryBuilder<sqlx::Postgres>,
+    descriptor: &dyn ReadSource<M, PK>,
+    filters: &[FilterExpr],
+    primary_key: Option<(&'static str, Id)>,
+    keyset: Option<&super::TupleKeyset>,
+    ctx: &CratestackContext,
+    policy_kind: ReadPolicyKind,
+) where
+    Id: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres> + 'a,
+{
     query.push(" WHERE ");
 
     let mut wrote_clause = false;
@@ -68,6 +92,14 @@ pub(crate) fn push_scoped_conditions<'a, M, PK, Id>(
         }
         query.push(primary_key).push(" = ");
         query.push_bind(id);
+        wrote_clause = true;
+    }
+
+    if let Some(keyset) = keyset {
+        if wrote_clause {
+            query.push(" AND ");
+        }
+        keyset.push_condition(query);
         wrote_clause = true;
     }
 

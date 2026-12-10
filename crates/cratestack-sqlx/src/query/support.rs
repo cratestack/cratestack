@@ -32,13 +32,16 @@ mod policy;
 mod policy_predicate;
 mod policy_relation;
 mod relation_scope;
+mod tuple_keyset;
 mod unique_violation;
 mod values;
 mod version_probe;
 
 pub(crate) use auth_literal::{Position, auth_literal_sql};
 pub(crate) use comparison::Truth;
-pub(crate) use conditions::{ReadPolicyKind, authorize_record_action, push_scoped_conditions};
+pub(crate) use conditions::{
+    ReadPolicyKind, authorize_record_action, push_scoped_conditions, push_scoped_conditions_keyset,
+};
 /// The create path evaluates predicates in-process rather than pushing
 /// them into SQL, so it is a second evaluator `AuthIsSystem` has to be
 /// wired through. Exposed under `cfg(test)` so
@@ -51,6 +54,7 @@ pub(crate) use db::PolicyDb;
 pub(crate) use filter::{push_filter_expr_query, push_filter_query};
 pub(crate) use order::push_order_and_paging;
 pub(crate) use policy::{push_action_policy_query, push_policy_expr_query};
+pub(crate) use tuple_keyset::TupleKeyset;
 pub(crate) use unique_violation::classify_unique_violation;
 pub(crate) use values::{auth_value_to_sql, claim_type_suffix, find_column_value, push_bind_value};
 pub(crate) use version_probe::no_row_error;
