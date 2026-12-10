@@ -1,4 +1,3 @@
-
 /// Conflict target for an upsert. Defaults to the model's primary key
 /// (matching the previous PK-only behavior). [`Self::Columns`] /
 /// [`Self::columns`] let callers upsert on an arbitrary unique tuple —
@@ -66,7 +65,7 @@
 /// `PrimaryKey` + predicate combination deliberately stays
 /// *representable* (via [`Self::PrimaryKeyWithPredicate`]) rather than
 /// being ruled out at the type level, so [`Self::validate`] can reject
-/// it at runtime with a clear [`CratestackError::Validation`] instead
+/// it at runtime with a clear [`CratestackError::Validation`](cratestack_core::CratestackError::Validation) instead
 /// of the type system silently preventing the chain
 /// `PrimaryKey.where_index(..)` from being written at all.
 ///
@@ -109,7 +108,7 @@ pub enum ConflictTarget {
     /// real index — the primary key index is never partial — and
     /// [`Self::validate`] always rejects it. It stays representable
     /// (rather than prevented at the type level) so that rejection is
-    /// a normal runtime [`CratestackError`], not a call that can't
+    /// a normal runtime [`CratestackError`](cratestack_core::CratestackError), not a call that can't
     /// even be written. Reached via
     /// `ConflictTarget::PRIMARY_KEY.where_index(<predicate>)`; not
     /// normally constructed directly.
@@ -191,12 +190,7 @@ impl ConflictTarget {
     pub const fn as_columns(&self) -> Option<&'static [&'static str]> {
         match self {
             Self::Columns(cols) | Self::ColumnsWithPredicate(cols, _) => Some(*cols),
-            Self::PrimaryKey
-            | Self::PrimaryKeyWithPredicate(_)
-            | Self::Any
-            | Self::AnyWithPredicate(_)
-            | Self::Expression(_)
-            | Self::ExpressionWithPredicate(..) => None,
+            _ => None,
         }
     }
 }
