@@ -6,7 +6,7 @@
 
 use super::{FieldHost, field_attribute_names, parse_schema};
 
-pub(crate) const UNION: [&str; 22] = [
+pub(crate) const UNION: [&str; 24] = [
     "@id",
     "@unique",
     "@default",
@@ -29,6 +29,8 @@ pub(crate) const UNION: [&str; 22] = [
     "@rename",
     "@map",
     "@from",
+    "@db.SmallInt",
+    "@db.Integer",
 ];
 
 /// A one-field declaration of `host` carrying `attribute` (a whole `@x(..)`

@@ -4,7 +4,7 @@ use cratestack_core::{Attribute, Field, MixinDecl, Model};
 
 use crate::diagnostics::SchemaError;
 use crate::line_helpers::{Line, attribute_line, parse_doc_comment};
-use crate::parse::fields::parse_field;
+use crate::parse::fields::{parse_field, record_int_width};
 use crate::parse::format_chars::refuse_invisible_characters;
 
 pub(super) fn parse_model_body(
@@ -42,7 +42,9 @@ pub(super) fn parse_model_body(
                 line.number,
             ));
         }
-        fields.push(parse_field(line, std::mem::take(&mut pending_docs))?);
+        let mut field = parse_field(line, std::mem::take(&mut pending_docs))?;
+        record_int_width(&mut field);
+        fields.push(field);
     }
     refuse_invisible_characters(&attributes, lines)?;
     Ok((fields, attributes))

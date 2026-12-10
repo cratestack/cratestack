@@ -84,7 +84,9 @@ fn map_array_element(typname: &str, not_null: bool) -> Option<&'static str> {
         return None;
     }
     // The element's own category is not `'A'`; any other letter passes.
+    // `int2[]` / `int4[]` stay unmapped: `Int[]` is `bigint[]` (cratestack#1448).
     map_scalar(typname.strip_prefix('_')?, 'b', 'N')
+        .filter(|scalar| !matches!(*scalar, "SmallInt" | "Integer"))
 }
 
 fn resolve_column(row: Row) -> ColumnOutcome {

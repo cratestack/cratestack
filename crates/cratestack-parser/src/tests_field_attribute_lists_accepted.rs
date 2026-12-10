@@ -28,6 +28,7 @@ fn every_listed_name_is_accepted_on_its_kind() {
                 "@rename" => ("String", "@rename(from = \"old\")"),
                 "@map" => ("String", "@map(\"stored_name\")"),
                 "@from" => ("Int", "@from(A.id)"),
+                "@db.SmallInt" | "@db.Integer" => ("Int", name),
                 other => ("String", other),
             };
             let source = declaration(host, ty, attribute);
@@ -75,9 +76,15 @@ fn the_lists_agree_with_the_placement_checks() {
             .collect::<BTreeSet<_>>()
     };
     let (model, mixin) = (names(FieldHost::Model), names(FieldHost::Mixin));
-    // A mixin is a model's fields minus the two names refused on it.
+    // A mixin is a model's fields minus the names refused on it (the native
+    // integer widths are checked against the model's datasource).
     let expected: BTreeSet<_> = model
-        .difference(&BTreeSet::from(["@id", "@computed"]))
+        .difference(&BTreeSet::from([
+            "@id",
+            "@computed",
+            "@db.SmallInt",
+            "@db.Integer",
+        ]))
         .copied()
         .collect();
     assert_eq!(mixin, expected);

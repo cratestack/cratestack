@@ -19,6 +19,7 @@ pub mod enum_ordinal;
 mod field_list;
 pub mod frames_attribute;
 pub mod index_attribute;
+pub mod int_width;
 pub mod internal_attribute;
 pub mod mcp;
 pub mod model;
@@ -66,6 +67,7 @@ pub use frames_attribute::{
     parse_frames_argument, parse_frames_attribute,
 };
 pub use index_attribute::{ParsedIndexAttribute, parse_index_attribute};
+pub use int_width::{DB_INTEGER_ATTRIBUTE, DB_SMALLINT_ATTRIBUTE, IntWidth};
 pub use internal_attribute::{INTERNAL_ACTIONS, model_internal_actions, parse_internal_attribute};
 pub use mcp::{MCP_MAX_PAGE_SIZE, McpConfig, McpName, ModelMcpExposure, ProcedureMcpExposure};
 pub use model::{

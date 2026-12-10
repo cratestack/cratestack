@@ -32,11 +32,14 @@ pub(crate) fn query_scalar_parser_tokens(
     Some(match ty.name.as_str() {
         "String" => quote! { Ok::<_, CratestackError>((#value_expr).to_owned()) },
         "Cuid" => quote! { ::cratestack::parse_cuid(#value_expr) },
-        "Int" => quote! {
-            (#value_expr).parse::<i64>().map_err(|error| {
+        "Int" => {
+            let int = super::int_type_tokens(ty);
+            quote! {
+            (#value_expr).parse::<#int>().map_err(|error| {
                 CratestackError::BadRequest(format!("invalid value '{}' for {}: {error}", #value_expr, #field_name))
             })
-        },
+            }
+        }
         // The canonical decimal grammar only (`FromStr` for `BigInt`), the
         // same one the body codecs enforce: `+5`, `007`, `-0` and a value
         // outside `i64` are a 400 here exactly as they are in a JSON or CBOR
