@@ -14,6 +14,17 @@
 - **Keep the locked section short:** a lock held across slow work widens contention. Take locks in one order, before the first write.
 - **Server-side Rust API only.** No REST route, RPC procedure or generated client changes.
 
+### `claim()`: take a bounded batch in one `ORDER BY .. LIMIT .. FOR UPDATE SKIP LOCKED .. RETURNING` statement (#1441)
+
+**Additive; no breaking change.** A job, notification or webhook queue claimed rows with a locked read and then an update: two statements, so two workers could pick the same row between them, or one waited on the other's locks. `claim()` is one statement and never waits on a held row.
+
+- **New API (Postgres):** `db.<model>().claim()` and `.bind(ctx).claim()`, with `.where_(..)`, `.where_expr(..)`, `.where_any(..)`, `.where_optional(..)`, `.order_by(..)`, `.limit(n)`, `.set(input)`, `.preview_sql()`, `.run(&ctx)` and `.run_in_tx(&mut tx, &ctx)`. It returns `Vec<M>`: exactly the rows updated, at most `n`, in no guaranteed order. A short or empty batch is normal (held rows are skipped).
+- **SQL:** `UPDATE t SET .. WHERE pk IN (SELECT pk FROM t WHERE <filters> AND <update policy> ORDER BY .. LIMIT n FOR UPDATE SKIP LOCKED) RETURNING ..`. A relation filter renders as an `EXISTS` subquery, which `FOR UPDATE` does not extend into: only this model's rows are locked, never the related row.
+- **Same as `update_many`:** the update policy, the soft-delete filter, `@version` auto-bump, `@@audit` and `@@emit(updated)` per claimed row. `.set(input)` takes the caller's values (a lease instant, a claim token), not the database clock.
+- **Differences from `update_many`:** `.limit(n)` with `n >= 1` is required (a claim is bounded; it fails otherwise), and no filter is required.
+- **Not in this change:** a per-group limit before the global one (`limit_per`, the webhook dispatcher's per-tenant fairness) and a SQLite form (no row locks there).
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes (AGENTS.md rule 4 concerns generated surfaces; there is none here). Tests: `crates/cratestack-pg/tests/claim_batch.rs`.
+
 ### Lock-free `insert_if_absent`: `INSERT ... ON CONFLICT DO NOTHING RETURNING` with no UPDATE privilege (#1376)
 
 **Additive; no breaking change.** `.upsert(..).do_nothing()` resolves the conflict under a `SELECT ... FOR UPDATE` row lock, which Postgres only grants to a role with UPDATE privilege, and it needs a client-supplied id. The new variant fits append-only stores (nonce stores, idempotency ledgers, evidence logs) whose role may only INSERT and SELECT.

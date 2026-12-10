@@ -7,7 +7,7 @@
 use cratestack_core::CratestackContext;
 
 use crate::{
-    Aggregate, CreateRecord, DeleteMany, DeleteRecord, FindMany, FindUnique, InsertIfAbsent,
+    Aggregate, Claim, CreateRecord, DeleteMany, DeleteRecord, FindMany, FindUnique, InsertIfAbsent,
     ModelDescriptor, SqlxRuntime, UpdateMany, UpdateRecord, UpsertRecord,
 };
 
@@ -97,6 +97,20 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             id,
+        }
+    }
+
+    /// Claim a bounded batch in ONE statement: `UPDATE .. WHERE pk IN
+    /// (SELECT .. ORDER BY .. LIMIT .. FOR UPDATE SKIP LOCKED) RETURNING`
+    /// (cratestack#1441). Concurrent claimers get disjoint rows and never
+    /// wait on each other. See [`Claim`].
+    pub fn claim(&self) -> Claim<'a, M, PK> {
+        Claim {
+            runtime: self.runtime,
+            descriptor: self.descriptor,
+            filters: Vec::new(),
+            order_by: Vec::new(),
+            limit: None,
         }
     }
 
