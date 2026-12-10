@@ -594,6 +594,9 @@ async fn view_is_introspected_with_its_source_table() {
         "view SQL should reference its source table: {}",
         projected.sql
     );
+    // Other tests drop and recreate the source table; a view left behind
+    // would block that `DROP TABLE` on the next run.
+    exec(&pool, &format!("DROP VIEW IF EXISTS {view}")).await;
 }
 
 #[tokio::test]

@@ -137,11 +137,13 @@ pub(super) fn parse_field(line: &Line<'_>, docs: Vec<String>) -> Result<Field, S
 /// validator refuses the attribute elsewhere.
 pub(super) fn record_int_width(field: &mut Field) {
     let ty = &mut field.ty;
-    if ty.name == "Int" && ty.int_args.is_empty() && ty.ident_args.is_empty() {
-        if let Some(width) = field.attributes.iter().find_map(|attribute| {
+    if ty.name == "Int"
+        && ty.int_args.is_empty()
+        && ty.ident_args.is_empty()
+        && let Some(width) = field.attributes.iter().find_map(|attribute| {
             cratestack_core::schema::int_width::IntWidth::from_attribute(&attribute.raw)
-        }) {
-            ty.int_args.push(width.bits());
-        }
+        })
+    {
+        ty.int_args.push(width.bits());
     }
 }
