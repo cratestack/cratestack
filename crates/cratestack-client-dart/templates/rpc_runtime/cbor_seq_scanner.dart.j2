@@ -61,3 +61,7 @@ class CratestackCborSeqScanner implements CborSeqDecoderHandle {
     return null;
   }
 }
+
+/// Whether [contentType] is `application/cbor-seq`, parameters ignored.
+bool _isCborSeqContentType(String? contentType) =>
+    _cratestackMimeOf(contentType) == 'application/cbor-seq';
