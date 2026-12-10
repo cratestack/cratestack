@@ -1,0 +1,6 @@
+{
+  "name": "indefinite-uint",
+  "description": "0x1f is not a valid head for major type 0.",
+  "input": "1f",
+  "error": "malformed"
+}

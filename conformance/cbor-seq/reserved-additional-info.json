@@ -1,0 +1,6 @@
+{
+  "name": "reserved-additional-info",
+  "description": "0x1c uses reserved additional info 28.",
+  "input": "011c",
+  "error": "malformed"
+}

@@ -13,6 +13,12 @@
 - **Server-side Rust API only.** No REST route, RPC procedure or generated client changes (AGENTS.md rule 4 concerns generated surfaces; there is none here).
 - **Unchanged:** `.upsert(..).do_nothing()` keeps its locked semantics.
 
+### Shared cbor-seq conformance vectors, and two Rust framer fixes they found
+
+One vector set in `conformance/cbor-seq/` (one JSON file per vector: input bytes, expected items, kinds, pending bytes or a framing error), run whole, byte by byte and split at every offset by the Rust (`crates/cratestack-codec-cbor/tests/cbor_seq_vectors.rs`) and TypeScript (`packages/cratestack-ts-types/tests/cbor-seq-vectors.test.ts`) suites. It covers the empty stream, a truncated final item, tag 48900 mid-stream and terminal, and a tagged COSE_Sign1 item (not misclassified). A `cargo fuzz` target for `CborSeqChunkDecoder` is in `crates/cratestack-codec-cbor/fuzz/` (nightly; not run in CI). The Dart runner is not written yet: the files are there for it.
+
+- **Behaviour change (Rust `CborSeqChunkDecoder`, and `check_depth`):** the decoder now returns an error for input it used to accept, matching the TypeScript scanner. An item nested deeper than 256 levels, and a stray break (`0xff` outside an indefinite-length item, e.g. `a1ff00`), were taken as valid items. Valid streams are unaffected.
+
 ### Domain errors: an application's own status and body, on every transport
 
 **Additive; no breaking change.** A host could not answer with an error CrateStack does not own: a status no variant names (410, 413, 502, 504), with a body its clients already parse. A gateway that proxies an upstream API lost the upstream's error body inside the envelope. See [docs/domain-errors.md](docs/domain-errors.md).

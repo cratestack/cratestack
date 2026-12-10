@@ -1,0 +1,12 @@
+{
+  "name": "truncated-final-item",
+  "description": "A complete item then a truncated one: the partial bytes stay pending.",
+  "input": "018302",
+  "items": [
+    "01"
+  ],
+  "kinds": [
+    "output"
+  ],
+  "pending": "8302"
+}
