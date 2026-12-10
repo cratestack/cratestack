@@ -37,18 +37,27 @@ export type {
   CoseClientOptions,
   CoseExternalSign,
   CoseOpened,
+  CoseResumeCheckpoint,
   CoseServerKey,
   CoseSignerOptions,
   CoseStreamEvent,
   CoseStreamOpener,
 } from "@cratestack/ts-types";
 export { CoseChunkFeeder, CoseFailure } from "@cratestack/ts-types";
-export type { CoseClientSource, OpContracts, SealedSubscriptions } from "./sealed.js";
+export type {
+  CoseClientSource,
+  OpContracts,
+  SealedResume,
+  SealedSubscriptions,
+} from "./sealed.js";
 export {
   createSealedFetch,
   createSealedLink,
   createSealedStreamLink,
   createSealedSubscriptions,
+  RESUME_HEADER,
+  ResumeToken,
+  ResumeTracker,
   SealRequired,
   UnsignedFramesRefused,
 } from "./sealed.js";

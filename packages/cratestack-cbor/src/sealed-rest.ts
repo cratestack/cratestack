@@ -4,6 +4,7 @@ import { CoseFailure } from "@cratestack/ts-types";
 import type { CoseClientSource, OpContracts, SealedRoute } from "./sealed.js";
 import { hexBytes, pick, sealedFetch, urlOf } from "./sealed.js";
 import { SealRequired } from "./sealed-required.js";
+import type { SealedResume } from "./sealed-resume.js";
 
 /** Whether the call's `Accept` names an event stream: `sealedFetch` binds the
  *  payload types an answer may be sealed under, and `text/event-stream` is none
@@ -85,6 +86,8 @@ export function createSealedFetch(options: {
   basePath?: string;
   fetch?: typeof fetch;
   requireSealed?: boolean;
+  /** Resuming a signed `@stream(resumable)` (cratestack#1019); see `createSealedStreamLink`. */
+  resume?: SealedResume;
 }): typeof fetch {
   const templates = restTemplates(options.contracts);
   const basePath = trimTrailingSlashes(options.basePath ?? "");
@@ -117,7 +120,7 @@ export function createSealedFetch(options: {
         pathParams: match.slice(1).map(decodeURIComponent),
         contractSha: candidate.contractSha,
       };
-      return sealedFetch(underlying, client, target, input, init);
+      return sealedFetch(underlying, client, target, input, init, options.resume);
     }
     if (options.requireSealed === true) throw new SealRequired(`${method} ${path}`, "no-contract");
     return underlying(input, init);

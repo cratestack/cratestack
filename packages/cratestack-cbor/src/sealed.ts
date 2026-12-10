@@ -17,11 +17,14 @@ import {
 import { verifiedStream } from "./sealed-chain.js";
 import { mediaTypeOf, openAnswer, type SealedRoute, sealRequest } from "./sealed-request.js";
 import { SealRequired } from "./sealed-required.js";
+import { applyResume, requireStream, type SealedResume } from "./sealed-resume.js";
 
 export type { SealedRoute } from "./sealed-request.js";
 export { urlOf } from "./sealed-request.js";
 export { SealRequired } from "./sealed-required.js";
 export { createSealedFetch } from "./sealed-rest.js";
+export type { SealedResume } from "./sealed-resume.js";
+export { RESUME_HEADER, ResumeToken, ResumeTracker } from "./sealed-resume.js";
 export type { SealedSubscriptions } from "./sealed-stream.js";
 export { createSealedSubscriptions, UnsignedFramesRefused } from "./sealed-stream.js";
 
@@ -65,6 +68,7 @@ export async function sealedFetch(
   target: SealedRoute,
   input: RequestInfo | URL,
   init: RequestInit = {},
+  resume?: SealedResume,
 ): Promise<Response> {
   const method = (init.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
   if (method === "GET" || method === "HEAD") {
@@ -82,6 +86,7 @@ export async function sealedFetch(
     // is asked for (as the Rust client refuses before anything is sent).
     throw new CoseFailure("misuse", "a signed stream needs a COSE_Sign1 client, not Mac0");
   }
+  requireStream(chain, resume);
   const { url, sealed, headers, binding } = await sealRequest(
     cose,
     target,
@@ -89,6 +94,8 @@ export async function sealedFetch(
     init,
     chain ? COSE_SEQ_MEDIA_TYPE : undefined,
   );
+  // The header is not part of the binding, so it travels as any other.
+  applyResume(headers, resume);
   const response = await fetchFn(url, { ...init, headers, body: sealed as BodyInit });
   const contentType = mediaTypeOf(response.headers.get("content-type") ?? "");
   if (chain && response.ok && contentType === COSE_SEQ_MEDIA_TYPE) {
@@ -96,7 +103,7 @@ export async function sealedFetch(
     if ((response.headers.get("content-type") ?? "").includes(",")) {
       throw new CoseFailure("rejected", "");
     }
-    return verifiedStream(cose, response, binding, sealed);
+    return verifiedStream(cose, response, binding, sealed, resume);
   }
   if (contentType !== mediaTypeOf(cose.mediaType)) {
     if (response.ok) {
@@ -192,6 +199,13 @@ type RpcSealStreamLink = <R extends RpcSealStreamRequest, T>(
  * a Mac0 client throws `misuse` before anything is sent. `requireSealed` and
  * an op with no contract behave as for {@link createSealedLink}.
  *
+ * `resume.tracker` records the latest resumable checkpoint that verified
+ * (`@stream(resumable)`, cratestack#1019). After a drop, a link built with
+ * `resume.from` (the tracker's `latest()`) repeats the call with
+ * `Cratestack-Resume`; the stream it yields has only the items after
+ * `from.seq`, and the chain verifies from the kept checkpoint on. The call
+ * must be the one that was dropped (same op, arguments and identity).
+ *
  * ```ts
  * const runtime = new CratestackRpcRuntime(origin, {
  *   links: [createSealedLink({ cose, contracts: OP_CONTRACTS })],
@@ -203,6 +217,7 @@ export function createSealedStreamLink(options: {
   cose: CoseClientSource;
   contracts: OpContracts;
   requireSealed?: boolean;
+  resume?: SealedResume;
 }): RpcSealStreamLink {
   return (request, next) => {
     const client = pick(options.cose, request.opId, "POST");
@@ -219,7 +234,7 @@ export function createSealedStreamLink(options: {
       contractSha: hexBytes(contract),
     };
     const sealedFetchFn = ((input: RequestInfo | URL, init?: RequestInit) =>
-      sealedFetch(request.fetchFn, client, target, input, init)) as typeof fetch;
+      sealedFetch(request.fetchFn, client, target, input, init, options.resume)) as typeof fetch;
     return next({ ...request, fetchFn: sealedFetchFn });
   };
 }
