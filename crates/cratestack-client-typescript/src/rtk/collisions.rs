@@ -152,6 +152,10 @@ mod tests {
             revival_shape_name: String::new(),
             revival_paged: false,
             touched_models: Vec::new(),
+            streamable: false,
+            stream_method_name: String::new(),
+            stream_item_type: String::new(),
+            stream_item_scalar_kind: "",
         };
 
         let error = reject_rtk_endpoint_name_collisions(&models, &[procedure])
@@ -182,6 +186,10 @@ mod tests {
             revival_shape_name: String::new(),
             revival_paged: false,
             touched_models: Vec::new(),
+            streamable: false,
+            stream_method_name: String::new(),
+            stream_item_type: String::new(),
+            stream_item_scalar_kind: "",
         };
         assert!(reject_rtk_endpoint_name_collisions(&models, &[procedure]).is_ok());
     }

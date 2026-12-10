@@ -13,6 +13,7 @@ mod procedure_views;
 mod refine;
 mod release_line;
 mod rtk;
+mod streamed_lists;
 mod subscriptions;
 mod swr;
 mod tanstack_collisions;

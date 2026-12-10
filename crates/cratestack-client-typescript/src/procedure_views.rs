@@ -68,6 +68,17 @@ pub(crate) struct ProcedureView {
     /// template reads this field without `--rtk`), and empty for any
     /// procedure whose own signature touches no model.
     pub(crate) touched_models: Vec<String>,
+    /// `true` for a list-returning (`T[]`, not `Page<T>`) query or mutation:
+    /// the server can answer those as `application/cbor-seq`, so the REST
+    /// client gives them a `<method>Stream` sibling (cratestack#997).
+    pub(crate) streamable: bool,
+    /// `<method_name>Stream`; only read when `streamable`.
+    pub(crate) stream_method_name: String,
+    /// One item of `return_type` (`T` of `T[]`); empty unless `streamable`.
+    pub(crate) stream_item_type: String,
+    /// The `reviveWireScalar` kind of ONE item: `revival_scalar_kind`, except
+    /// `Bytes[]`, whose items are single `Bytes`.
+    pub(crate) stream_item_scalar_kind: &'static str,
 }
 
 pub(crate) fn build_procedure(
@@ -81,13 +92,27 @@ pub(crate) fn build_procedure(
             ProcedureRevival::Scalar(scalar) => ("scalar", scalar.as_str(), String::new(), false),
             ProcedureRevival::Shape { shape_name, paged } => ("shape", "", shape_name, paged),
         };
+    let return_type = ts_type(&procedure.return_type, enum_names);
+    let streamable = crate::streamed_lists::is_streamable(&procedure.return_type);
+    let stream_item_type = if streamable {
+        return_type
+            .strip_suffix("[]")
+            .unwrap_or(&return_type)
+            .to_owned()
+    } else {
+        String::new()
+    };
+    let stream_item_scalar_kind = match revival_scalar_kind {
+        "bytesList" => "bytes",
+        other => other,
+    };
     ProcedureView {
         name: procedure.name.clone(),
         op_id: cratestack_core::procedure_op_key(procedure, true),
         method_name: to_camel_case(&procedure.name),
         hook_name: to_pascal_case(&procedure.name),
         args_name: procedure_wrapper_name(procedure, occupied_type_names),
-        return_type: ts_type(&procedure.return_type, enum_names),
+        return_type,
         // The server's own derivation, `@api_version` prefix included.
         route: cratestack_core::procedure_route::procedure_rest_route_path(procedure),
         kind: match procedure.kind {
@@ -104,5 +129,9 @@ pub(crate) fn build_procedure(
         touched_models: touched_model_names(procedure, model_names)
             .into_iter()
             .collect(),
+        streamable,
+        stream_method_name: format!("{}Stream", to_camel_case(&procedure.name)),
+        stream_item_type,
+        stream_item_scalar_kind,
     }
 }
