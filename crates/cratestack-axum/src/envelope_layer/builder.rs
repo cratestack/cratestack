@@ -5,7 +5,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use cratestack_core::{AcceptedContracts, RouteTransportDescriptor, SubscriptionFrames};
+use cratestack_core::{
+    AcceptedContracts, RouteTransportDescriptor, StreamCadence, SubscriptionFrames,
+};
 
 use super::mode::{EnvelopeMode, EnvelopePolicy};
 use super::principal::PrincipalMapper;
@@ -31,6 +33,8 @@ pub struct EnvelopeLayerBuilder {
     pub(super) subscriptions: SubscriptionFrames,
     /// `max_signed_stream_life(..)`, one hour by default.
     pub(super) max_signed_stream_life: Duration,
+    /// `stream_checkpoint(..)`: the chain-mode cadence.
+    pub(super) stream_cadence: StreamCadence,
     pub(super) policy: Option<Box<dyn EnvelopePolicy>>,
     pub(super) transport: Transport,
     /// The prefix given to `rest(..)` / `rpc(..)`.

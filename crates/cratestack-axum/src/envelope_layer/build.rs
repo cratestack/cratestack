@@ -75,6 +75,12 @@ impl EnvelopeLayerBuilder {
                 MAX_SIGNED_STREAM_LIFE.as_secs() / 3600,
             )));
         }
+        let cadence = self.stream_cadence;
+        if cadence.items == 0 || cadence.bytes == 0 || cadence.interval.is_zero() {
+            return Err(invalid(
+                "the envelope layer's stream checkpoint cadence must not hold a zero",
+            ));
+        }
         if self.max_body_bytes == 0 {
             return Err(invalid("the envelope layer's body limit must not be zero"));
         }
@@ -105,6 +111,7 @@ impl EnvelopeLayerBuilder {
                 max_contract_trials: self.max_contract_trials,
                 subscriptions: self.subscriptions,
                 max_signed_stream_life: self.max_signed_stream_life,
+                stream_cadence: self.stream_cadence,
                 max_body_bytes: self.max_body_bytes,
                 mount_prefix: mount_prefix::normalize(prefix),
                 allow_unresolved: self.allow_unresolved,

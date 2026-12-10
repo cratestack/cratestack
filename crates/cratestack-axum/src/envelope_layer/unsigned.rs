@@ -95,6 +95,7 @@ pub(super) async fn handle<S: Inner>(
         request: digest,
         context: SealContext::empty(),
         strict: seal_required,
+        chain: false,
         headers: parts.headers.clone(),
         path,
     };

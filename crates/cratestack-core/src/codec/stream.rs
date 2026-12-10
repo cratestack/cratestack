@@ -4,8 +4,11 @@
 //! cratestack#1009).** These are the smallest object-safe traits that can
 //! carry §6's semantics, so that [`CratestackEnvelope::stream_sealer`] and
 //! [`CratestackEnvelope::stream_opener`] have a real type to return in P0.
-//! Nothing implements them yet, and [`NoEnvelope`](super::NoEnvelope)
-//! returns `None` for both. Expect P1 to change them.
+//! The server half is implemented (cratestack#1008): `cratestack-cose`'s
+//! `CoseEnvelope::chain_sealer` is a [`StreamSealer`], and the axum envelope
+//! layer drives it. The opener half is cratestack#1009, and
+//! [`NoEnvelope`](super::NoEnvelope) returns `None` for both. Expect #1009
+//! to change [`StreamOpener`].
 //!
 //! They are `#[async_trait]` like core's other object-safe async traits
 //! (`KeyProvider`, `NonceStore`): a checkpoint signature may come from a KMS
@@ -15,10 +18,17 @@
 //! [`CratestackEnvelope::stream_sealer`]: super::CratestackEnvelope::stream_sealer
 //! [`CratestackEnvelope::stream_opener`]: super::CratestackEnvelope::stream_opener
 
+use std::time::Duration;
+
 use bytes::Bytes;
 
 use crate::error::CratestackError;
 use crate::rpc::RpcErrorBody;
+
+/// The `Content-Type` of a signed stream (ADR 0006 §2): bare cbor-seq items
+/// and `Tag(48901, COSE_Sign1)` checkpoints, RFC 8742's `+cbor-seq` suffix.
+/// A client asks for it in `Accept`.
+pub const COSE_SEQ_MEDIA_TYPE: &str = "application/vnd.cratestack.cose-seq+cbor-seq";
 
 /// What sealing one stream item produced.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,6 +52,32 @@ pub enum StreamEnd {
     /// in signed mode, **replaces** the unsigned `Tag(48900, …)` sentinel,
     /// so a forged error is detectable too.
     Failed(RpcErrorBody),
+}
+
+/// When a chain stream emits a checkpoint (ADR 0006 §6, Q3): whichever of
+/// the three limits is reached first. The item and byte limits are the
+/// sealer's; the time limit is the driver's, which calls
+/// [`StreamSealer::checkpoint_now`] when `interval` has passed since the
+/// first item not yet covered by a checkpoint.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StreamCadence {
+    /// Items per checkpoint; at least 1 (a 0 is treated as 1).
+    pub items: u32,
+    /// Item bytes per checkpoint.
+    pub bytes: usize,
+    /// The longest an item waits for its checkpoint.
+    pub interval: Duration,
+}
+
+impl Default for StreamCadence {
+    /// The global cadence of ADR 0006 Q3: 64 items, 32 KiB, 2 s.
+    fn default() -> Self {
+        Self {
+            items: 64,
+            bytes: 32 * 1024,
+            interval: Duration::from_secs(2),
+        }
+    }
 }
 
 /// Seals one outgoing stream (§6). Created per stream by
