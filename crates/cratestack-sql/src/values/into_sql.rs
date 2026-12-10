@@ -89,3 +89,11 @@ impl IntoSqlValue for Vec<f32> {
         SqlValue::Vector(self)
     }
 }
+
+/// Identity, so a pre-built value (notably a typed `Null*`) can feed a
+/// filter such as `is_not_distinct_from`.
+impl IntoSqlValue for SqlValue {
+    fn into_sql_value(self) -> SqlValue {
+        self
+    }
+}

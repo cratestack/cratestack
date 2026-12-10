@@ -119,6 +119,16 @@ impl<M, T> FieldRef<M, T> {
         Filter::single(self.column, FilterOp::EqOrNull, value)
     }
 
+    /// Null-safe equality: `col IS NOT DISTINCT FROM $1`. A null `value`
+    /// matches a null column, which `eq` never does (`col = NULL` is
+    /// unknown). Use it to compare nullable columns.
+    pub fn is_not_distinct_from<V>(self, value: V) -> Filter
+    where
+        V: IntoSqlValue,
+    {
+        Filter::single(self.column, FilterOp::IsNotDistinctFrom, value)
+    }
+
     /// Filter on equality when the caller has a value, skip the
     /// filter entirely when they don't. Returns `None` for the no-op
     /// case so callers can plumb it through

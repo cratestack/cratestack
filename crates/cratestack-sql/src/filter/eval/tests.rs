@@ -82,6 +82,23 @@ fn null_is_unknown_and_a_where_keeps_only_true() {
 }
 
 #[test]
+fn is_not_distinct_from_treats_null_as_a_value() {
+    let r = record(); // `note` is NULL, `amount` is 42
+    let nd = |column, value| {
+        filter(
+            column,
+            FilterOp::IsNotDistinctFrom,
+            FilterValue::Single(value),
+        )
+    };
+    assert!(matches(&nd("note", SqlValue::NullString), &r));
+    assert!(!matches(&nd("note", SqlValue::String("x".into())), &r));
+    assert!(!matches(&nd("amount", SqlValue::NullInt), &r));
+    assert!(matches(&nd("amount", SqlValue::Int(42)), &r));
+    assert!(!matches(&nd("amount", SqlValue::Int(7)), &r));
+}
+
+#[test]
 fn a_column_the_record_lacks_never_matches() {
     assert!(!matches(&eq("missing", SqlValue::Int(1)), &record()));
 }

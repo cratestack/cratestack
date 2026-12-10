@@ -64,7 +64,11 @@ pub(super) fn render_vector_distance_filter_sql(
                 filter.op
             );
         }
-        FilterOp::In | FilterOp::Contains | FilterOp::StartsWith | FilterOp::EqOrNull => {
+        FilterOp::In
+        | FilterOp::Contains
+        | FilterOp::StartsWith
+        | FilterOp::EqOrNull
+        | FilterOp::IsNotDistinctFrom => {
             unreachable!(
                 "VectorDistanceFilter built with unsupported op {:?}",
                 filter.op
@@ -105,7 +109,11 @@ pub(super) fn render_json_filter_sql(
                 FilterOp::Gte => render_json_text_binary_sql(">=", sql, bind_index),
                 FilterOp::IsNull => sql.push_str(" IS NULL"),
                 FilterOp::IsNotNull => sql.push_str(" IS NOT NULL"),
-                FilterOp::In | FilterOp::Contains | FilterOp::StartsWith | FilterOp::EqOrNull => {
+                FilterOp::In
+                | FilterOp::Contains
+                | FilterOp::StartsWith
+                | FilterOp::EqOrNull
+                | FilterOp::IsNotDistinctFrom => {
                     unreachable!("JsonFilter::GetText built with unsupported op {:?}", op);
                 }
             }
@@ -140,7 +148,11 @@ pub(super) fn render_coalesce_filter_sql(
         FilterOp::Gte => render_coalesce_binary_sql(">=", sql, bind_index),
         FilterOp::IsNull => sql.push_str(" IS NULL"),
         FilterOp::IsNotNull => sql.push_str(" IS NOT NULL"),
-        FilterOp::In | FilterOp::Contains | FilterOp::StartsWith | FilterOp::EqOrNull => {
+        FilterOp::In
+        | FilterOp::Contains
+        | FilterOp::StartsWith
+        | FilterOp::EqOrNull
+        | FilterOp::IsNotDistinctFrom => {
             unreachable!("CoalesceFilter built with unsupported op {:?}", filter.op);
         }
     }

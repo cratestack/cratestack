@@ -3,6 +3,7 @@ pub use cratestack_policy::RelationQuantifier;
 use super::coalesce::CoalesceFilter;
 use super::filter::Filter;
 use super::json::JsonFilter;
+use super::op::FilterOp;
 #[cfg(feature = "postgis")]
 use super::spatial::SpatialFilter;
 use super::vector::VectorDistanceFilter;
@@ -86,6 +87,25 @@ impl FilterExpr {
 
     pub fn any(filters: impl IntoIterator<Item = FilterExpr>) -> Self {
         Self::Any(filters.into_iter().collect())
+    }
+
+    /// Whole-row, null-safe match: every `(column, value)` pair must be
+    /// `IS NOT DISTINCT FROM` the stored column, so a null value matches
+    /// a null column. Feed it an input's `sql_values()` to ask "is the
+    /// row exactly this?". An empty iterator yields an empty `All`.
+    pub fn row_not_distinct_from(values: impl IntoIterator<Item = crate::SqlColumnValue>) -> Self {
+        Self::All(
+            values
+                .into_iter()
+                .map(|pair| {
+                    Self::Filter(Filter {
+                        column: pair.column,
+                        op: FilterOp::IsNotDistinctFrom,
+                        value: crate::values::FilterValue::Single(pair.value),
+                    })
+                })
+                .collect(),
+        )
     }
 
     // A builder-style combinator alongside `all`/`any`; intentionally a

@@ -4,7 +4,12 @@
 use cratestack_core::{CratestackContext, CratestackError};
 
 use crate::audit::RunInTxOutcome;
-use crate::{Filter, FilterExpr, UpdateMany, UpdateManySet, UpdateModelInput, sqlx};
+use cratestack_sql::{FieldRef, ValueExpr};
+
+use crate::{
+    Filter, FilterExpr, NoValues, OrderClause, SqlColumnValue, UpdateMany, UpdateManySet,
+    UpdateModelInput, sqlx,
+};
 
 #[derive(Debug, Clone)]
 pub struct ScopedUpdateMany<'a, M: 'static, PK: 'static> {
@@ -41,6 +46,39 @@ impl<'a, M: 'static, PK: 'static> ScopedUpdateMany<'a, M, PK> {
         self
     }
 
+    /// See [`UpdateMany::where_row_not_distinct_from`].
+    pub fn where_row_not_distinct_from(
+        mut self,
+        values: impl IntoIterator<Item = SqlColumnValue>,
+    ) -> Self {
+        self.request = self.request.where_row_not_distinct_from(values);
+        self
+    }
+
+    /// See [`UpdateMany::order_by`].
+    pub fn order_by(mut self, clause: OrderClause) -> Self {
+        self.request = self.request.order_by(clause);
+        self
+    }
+
+    /// See [`UpdateMany::limit`].
+    pub fn limit(mut self, limit: i64) -> Self {
+        self.request = self.request.limit(limit);
+        self
+    }
+
+    /// See [`UpdateMany::set_expr`].
+    pub fn set_expr<T>(
+        self,
+        column: FieldRef<M, T>,
+        expr: impl Into<ValueExpr>,
+    ) -> ScopedUpdateManySet<'a, M, PK, NoValues> {
+        ScopedUpdateManySet {
+            request: self.request.set_expr(column, expr),
+            ctx: self.ctx,
+        }
+    }
+
     pub fn set<I>(self, input: I) -> ScopedUpdateManySet<'a, M, PK, I> {
         ScopedUpdateManySet {
             request: self.request.set(input),
@@ -53,6 +91,26 @@ impl<'a, M: 'static, PK: 'static> ScopedUpdateMany<'a, M, PK> {
 pub struct ScopedUpdateManySet<'a, M: 'static, PK: 'static, I> {
     request: UpdateManySet<'a, M, PK, I>,
     ctx: CratestackContext,
+}
+
+impl<'a, M: 'static, PK: 'static, I> ScopedUpdateManySet<'a, M, PK, I> {
+    /// See [`UpdateManySet::set_expr`].
+    pub fn set_expr<T>(mut self, column: FieldRef<M, T>, expr: impl Into<ValueExpr>) -> Self {
+        self.request = self.request.set_expr(column, expr);
+        self
+    }
+
+    /// See [`UpdateMany::order_by`].
+    pub fn order_by(mut self, clause: OrderClause) -> Self {
+        self.request = self.request.order_by(clause);
+        self
+    }
+
+    /// See [`UpdateMany::limit`].
+    pub fn limit(mut self, limit: i64) -> Self {
+        self.request = self.request.limit(limit);
+        self
+    }
 }
 
 impl<'a, M: 'static, PK: 'static, I> ScopedUpdateManySet<'a, M, PK, I>

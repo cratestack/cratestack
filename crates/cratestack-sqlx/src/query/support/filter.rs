@@ -61,6 +61,12 @@ pub(crate) fn push_filter_expr_query(
             FilterOp::IsNotNull => {
                 query.push(filter.column).push(" IS NOT NULL");
             }
+            FilterOp::IsNotDistinctFrom => push_binary_filter_query(
+                query,
+                filter.column,
+                "IS NOT DISTINCT FROM",
+                &filter.value,
+            ),
             FilterOp::EqOrNull => {
                 let FilterValue::Single(value) = &filter.value else {
                     unreachable!("FilterOp::EqOrNull requires FilterValue::Single");

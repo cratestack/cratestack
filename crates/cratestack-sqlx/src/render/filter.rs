@@ -77,6 +77,14 @@ pub(crate) fn render_filter_expr_sql(
             FilterOp::IsNotNull => {
                 let _ = write!(sql, "{} IS NOT NULL", filter.column);
             }
+            FilterOp::IsNotDistinctFrom => {
+                let _ = write!(
+                    sql,
+                    "{} IS NOT DISTINCT FROM ${}",
+                    filter.column, *bind_index
+                );
+                *bind_index += 1;
+            }
             FilterOp::EqOrNull => {
                 let _ = write!(
                     sql,

@@ -76,6 +76,9 @@ mod tests_update_many;
 mod tests_upsert_conflict_predicate;
 pub mod topic;
 mod transaction;
+mod tx_options;
+mod tx_retry;
+mod tx_savepoint;
 
 pub use partial_row::FromPartialPgRow;
 pub use pool_config::PgPoolConfig;
@@ -98,6 +101,7 @@ pub use advisory::AdvisoryKey;
 pub use audit::{
     AUDIT_TABLE_DDL, RunInTxOutcome, dispatch_audit_sink, primary_key_from_snapshot, snapshot_model,
 };
+pub use cratestack_core::TransactionIsolation as Isolation;
 pub use error::cratestack_error_from_sqlx;
 pub use idempotency::{SqlxIdempotencyStore, expiry_from};
 pub use isolation::{run_in_isolated_tx, run_in_isolated_tx_with_retries};
@@ -110,6 +114,8 @@ pub use record_policy::{
     may_read_some_row, missing_policy_columns, record_readable, refuse_unreadable_subscription,
 };
 pub use transaction::Tx;
+pub use tx_options::TxOptions;
+pub use tx_retry::{MAX_ATTEMPTS_CEILING, RetryPolicy};
 
 pub use cratestack_policy::{PolicyExpr, PolicyLiteral, ReadPolicy, ReadPredicate};
 pub use cratestack_sql::{
@@ -117,9 +123,9 @@ pub use cratestack_sql::{
     CreateModelInput, FieldRef, Filter, FilterExpr, FilterOp, GeneratedDefault, GeneratedValue,
     InsertIfAbsentOutcome, IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, ModelColumn,
     ModelDescriptor, ModelPrimaryKey, NullOrder, OrderClause, Orderable, Projection,
-    RelatedReadScope, RelationFilter, RelationHop, RelationInclude, RelationQuantifier,
+    RelatedReadScope, RelationFilter, RelationHop, RelationInclude, RelationQuantifier, SetExpr,
     SortDirection, SqlColumnValue, SqlValue, Unorderable, UpdateModelInput, UpsertModelInput,
-    VectorDistanceExpr, VectorDistanceFilter, VectorMetric, coalesce, is_orderable,
+    ValueExpr, VectorDistanceExpr, VectorDistanceFilter, VectorMetric, coalesce, is_orderable,
     order_value_sql, wrap_filter,
 };
 /// PostGIS query surface (cratestack#842), gated in `cratestack-sql`
@@ -141,7 +147,8 @@ pub use query::{
     Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
     BatchUpdate, BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord,
     CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
-    GroupedAggregate, InsertIfAbsent, Lock, ProjectedFindMany, ProjectedFindUnique, ShapedFindMany,
-    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
-    UpsertRecordDoNothing, WideInt, agg, create_record_with_executor, update_record_with_executor,
+    GroupedAggregate, InsertIfAbsent, Lock, NoValues, ProjectedFindMany, ProjectedFindUnique,
+    ShapedFindMany, UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome,
+    UpsertRecord, UpsertRecordDoNothing, WideInt, agg, create_record_with_executor,
+    update_record_with_executor,
 };

@@ -7,9 +7,9 @@ use cratestack_core::{
     AuditEvent, AuditOperation, BatchSummary, CratestackContext, CratestackError, ModelEventKind,
 };
 
+use super::bulk_bound::{BulkBound, push_bulk_where};
 use crate::audit::{build_audit_event, enqueue_audit_event, ensure_audit_table};
 use crate::descriptor::ensure_event_outbox_table;
-use crate::query::support::{push_action_policy_query, push_filter_query};
 use crate::{FilterExpr, ModelDescriptor, SqlxRuntime, cratestack_error_from_sqlx, sqlx};
 
 /// Returns `(summary, emits_any_event, audit_events)` — see
@@ -21,6 +21,7 @@ pub(super) async fn run_delete_many_in_tx<'tx, M, PK>(
     runtime: &SqlxRuntime,
     descriptor: &'static ModelDescriptor<M, PK>,
     filters: &[FilterExpr],
+    bound: &BulkBound,
     ctx: &CratestackContext,
 ) -> Result<(BatchSummary, bool, Vec<AuditEvent>), CratestackError>
 where
@@ -32,6 +33,7 @@ where
         ));
     }
 
+    let limit = bound.validate("delete_many")?;
     let emits_event = descriptor.emits(ModelEventKind::Deleted);
     let audit_enabled = descriptor.audit_enabled;
     if emits_event {
@@ -42,7 +44,6 @@ where
     }
 
     let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("");
-    let mut wrote_implicit_predicate = false;
     match descriptor.soft_delete_column {
         Some(col) => {
             query.push("UPDATE ").push(descriptor.table_name);
@@ -55,24 +56,21 @@ where
                     .push(version_col)
                     .push(" + 1");
             }
-            query.push(" WHERE ").push(col).push(" IS NULL");
-            wrote_implicit_predicate = true;
         }
         None => {
             query.push("DELETE FROM ").push(descriptor.table_name);
-            query.push(" WHERE ");
         }
     }
-    if wrote_implicit_predicate {
-        query.push(" AND ");
-    }
-    query.push("(");
-    push_filter_query(&mut query, filters, ctx);
-    query.push(") AND ");
-    push_action_policy_query(
+    push_bulk_where(
         &mut query,
-        descriptor.delete_allow_policies,
-        descriptor.delete_deny_policies,
+        descriptor,
+        filters,
+        (
+            descriptor.delete_allow_policies,
+            descriptor.delete_deny_policies,
+        ),
+        bound,
+        limit,
         ctx,
     );
     query
