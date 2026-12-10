@@ -10,6 +10,7 @@ use crate::query::support::{ReadPolicyKind, push_scoped_conditions};
 use crate::{FilterExpr, SqlxRuntime, sqlx};
 
 use super::aggregate_expr::AggregateExpr;
+use super::aggregate_having::{HavingExpr, push_having};
 
 #[derive(Clone)]
 pub struct GroupedAggregate<'a, M: 'static, PK: 'static> {
@@ -17,6 +18,7 @@ pub struct GroupedAggregate<'a, M: 'static, PK: 'static> {
     descriptor: &'static dyn ReadSource<M, PK>,
     group_by: Vec<&'static str>,
     select: Vec<AggregateExpr>,
+    having: Vec<HavingExpr>,
     filters: Vec<FilterExpr>,
 }
 
@@ -31,6 +33,7 @@ impl<'a, M: 'static, PK: 'static> GroupedAggregate<'a, M, PK> {
             descriptor,
             group_by,
             select: Vec::new(),
+            having: Vec::new(),
             filters: Vec::new(),
         }
     }
@@ -38,6 +41,14 @@ impl<'a, M: 'static, PK: 'static> GroupedAggregate<'a, M, PK> {
     /// The aggregates to compute per group (appends).
     pub fn select(mut self, exprs: impl IntoIterator<Item = AggregateExpr>) -> Self {
         self.select.extend(exprs);
+        self
+    }
+
+    /// Keep only groups satisfying `condition` (`HAVING`), built from an
+    /// aggregate: `agg::count_all().gt(5)`. Repeated calls are ANDed.
+    /// Values are bound, never interpolated.
+    pub fn having(mut self, condition: HavingExpr) -> Self {
+        self.having.push(condition);
         self
     }
 
@@ -106,11 +117,11 @@ impl<'a, M: 'static, PK: 'static> GroupedAggregate<'a, M, PK> {
         );
         if !self.group_by.is_empty() {
             let cols = self.group_by.join(", ");
-            query
-                .push(" GROUP BY ")
-                .push(cols.as_str())
-                .push(" ORDER BY ")
-                .push(cols.as_str());
+            query.push(" GROUP BY ").push(cols.as_str());
+            push_having(&mut query, &self.having, ctx);
+            query.push(" ORDER BY ").push(cols.as_str());
+        } else {
+            push_having(&mut query, &self.having, ctx);
         }
         Ok(query)
     }

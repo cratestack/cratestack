@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### `HAVING` on grouped aggregates, and grouped aggregates on SQLite (#1446, second slice)
+
+**Additive; no breaking change.** Refs #1446.
+
+- **New API (Postgres):** `aggregate().group_by([..]).select([..]).having(cond)` keeps only the groups satisfying `cond`. A condition is built from the same `agg::*` expressions as the select list: `agg::count_all().gt(5)`, `agg::sum(col).gte(v)`, `agg::min(col).eq(v)` (also `ne`, `lt`, `lte`). A `FILTER (WHERE ..)` on the aggregate carries over. `HavingExpr::all([..])` and `HavingExpr::any([..])` combine conditions; repeated `.having(..)` calls are ANDed. The compared value is always a bind parameter, never interpolated. `HAVING` runs after the read policy and soft-delete scope have restricted the rows, so a group is judged only on rows the caller may read.
+- **New API (SQLite, `cratestack-rusqlite`):** the same `aggregate().group_by(..).select(..).having(..)` with `agg::*`, `.filter(..)`, `.alias(..)`, `run::<T: FromRusqliteRow>()` and `run_in_tx(&conn)`. The embedded layer has no read policy, so only the soft-delete scope applies; there is no `as_text()` / `WideInt` (SQLite sums are `i64` or `f64`).
+- **Still open on #1446:** grouping by expressions, REST/RPC exposure with every generated client, and schema-declared row types.
+- **Server-side Rust API only.** Tests: `crates/cratestack-pg/tests/grouped_aggregates.rs`, `crates/cratestack-rusqlite/tests/grouped_aggregates.rs`.
+
 ### `latest_per`, `distinct_on`, `where_latest` and `after_tuple`: relation-traversing read shapes on the caller's transaction (#1447)
 
 **Additive; no breaking change.** "The latest transition per subject" and a keyset page over a composite key had no typed read, so they went through raw SQL, which skips the model's `@@allow(read)`. Refs #1447.
