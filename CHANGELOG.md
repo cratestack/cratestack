@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Examples: `tauri-native` and `tauri-web` bootstrap through the generated `store` module (#1382)
+
+**Examples only; no change to a library crate.** Both examples ran `conn.execute_batch(&create_table_sql(..))` on a raw connection. They now call `cratestack_schema::store::open` (`tauri-native`) and `store::open_or_reset` (`tauri-web`), so the tables, indexes and schema digest come from one transaction and no SQL is written in the application. `tauri-web` also exports `delete_db(name)`, which closes the open store and calls `opfs::delete_store` (sign-out); a second tab holding the store makes it fail instead of deleting under it. A native test in `tauri-web` covers re-open and `delete_store`. Refs #1382.
+
 ### Signed streams: the Rust client verifies chains, `Verified` and `Optimistic` (#1009, Rust slice)
 
 **Additive; one behaviour change.** A signed request's `@stream` answer (#1008) could not be read: the Rust client refused every stream while it held an envelope. Refs #1009 (TypeScript and Dart only frame and refuse; see the last bullet).
