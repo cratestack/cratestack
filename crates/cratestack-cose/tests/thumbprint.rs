@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::{unhex, unhex32};
+use common::{hex, unhex, unhex32};
 use cratestack_cose::CoseVerifyKey;
 use cratestack_cose::thumbprint::{
     ec2_p256_thumbprint, kid_from_thumbprint, okp_ed25519_thumbprint, symmetric_thumbprint,
@@ -82,4 +82,49 @@ fn different_key_types_never_share_a_thumbprint_for_the_same_bytes() {
     // Ed25519 point and as an HMAC secret give unrelated `kid`s.
     let bytes = unhex32("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a");
     assert_ne!(okp_ed25519_thumbprint(&bytes), symmetric_thumbprint(&bytes));
+}
+
+/// The shared vector file (`tests/vectors/keys.json`) is the one place the
+/// kids are written down: the TypeScript and Dart suites read the same
+/// entries. Every entry's `kid` is the first 8 bytes of its RFC 9679
+/// thumbprint, and the thumbprint is recomputed here from the key material.
+#[test]
+fn the_shared_key_vectors_agree_with_the_thumbprint_rule() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/vectors/keys.json");
+    let keys: serde_json::Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let text = |entry: &serde_json::Value, field: &str| -> Option<String> {
+        entry.get(field).and_then(|v| v.as_str()).map(str::to_owned)
+    };
+    let mut checked = 0;
+    for (name, entry) in keys.as_object().unwrap() {
+        if name.starts_with('_') {
+            continue;
+        }
+        let thumbprint = unhex32(&text(entry, "thumbprint").expect("thumbprint"));
+        let kid = text(entry, "kid").expect("kid");
+        assert_eq!(
+            kid,
+            hex(&thumbprint[..8]),
+            "{name}: kid is the thumbprint prefix"
+        );
+        let recomputed = if let Some(public) = text(entry, "public") {
+            okp_ed25519_thumbprint(&unhex32(&public))
+        } else if let Some(sec1) = text(entry, "public_sec1_uncompressed") {
+            let point = unhex(&sec1);
+            ec2_p256_thumbprint(
+                point[1..33].try_into().unwrap(),
+                point[33..].try_into().unwrap(),
+            )
+        } else {
+            symmetric_thumbprint(&unhex(&text(entry, "secret").expect("key material")))
+        };
+        assert_eq!(
+            recomputed, thumbprint,
+            "{name}: thumbprint from the key material"
+        );
+        checked += 1;
+    }
+    assert_eq!(checked, 5);
+    // The headline vector every language must reproduce.
+    assert_eq!(text(&keys["ed25519"], "kid").unwrap(), "be5de2f4bcdc383a");
 }

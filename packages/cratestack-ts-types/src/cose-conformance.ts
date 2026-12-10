@@ -18,6 +18,7 @@ export interface TestApi {
 interface KeyEntry {
   alg: number;
   kid: string;
+  thumbprint: string;
   public?: string;
   public_sec1_uncompressed?: string;
   secret?: string;
@@ -242,7 +243,11 @@ export function defineCoseConformance(
         const result = await mine.openResponse(body, bindingOf(c.binding), sealedRequest, status);
         expect(toHex(result.payload), c.name).toBe(c.payload);
         expect(toHex(result.kid)).toBe((keys[c.key] as KeyEntry).kid);
-        expect(result.thumbprint).toHaveLength(32);
+        // The kid is the first 8 bytes of the RFC 9679 thumbprint, and both are the
+        // vectors' own (keys.json), whatever language computed them.
+        const entry = keys[c.key] as KeyEntry;
+        expect(toHex(result.thumbprint), c.name).toBe(entry.thumbprint);
+        expect(toHex(result.thumbprint.slice(0, 8)), c.name).toBe(entry.kid);
         expect(result.payloadType).toBe("application/cbor");
         opened++;
         const flipped = body.slice();
