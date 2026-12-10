@@ -71,6 +71,9 @@ pub(super) async fn open<C: HttpClientCodec, T: DeserializeOwned + Send + 'stati
     client: &CratestackClient<C>,
     target: &SubscriptionTarget,
 ) -> Result<ClientSubscription<T>, ClientError> {
+    if target.cbor_only && client.config.subscription_transport == SubscriptionTransport::Sse {
+        return Err(super::open::refuse_sse());
+    }
     let reading = choose(
         client.config.subscription_transport,
         target.frames,

@@ -20,6 +20,7 @@ pub(super) fn generate_generated_rpc_model_client(
     model: &Model,
     bearing: &BTreeSet<String>,
     computed_params_ident: Option<&syn::Ident>,
+    cbor_only: bool,
 ) -> Result<proc_macro2::TokenStream, String> {
     // cratestack#743: a suppressed verb (`@@internal(...)`) gets no
     // client method at all on RPC either — REST and RPC ship suppression
@@ -28,7 +29,7 @@ pub(super) fn generate_generated_rpc_model_client(
     // consulted once here for every RPC client method this function
     // emits.
     let verbs = cratestack_core::model_verbs(model);
-    let subscribe_method = crate::client::subscribe::model_subscribe_method(model, true);
+    let subscribe_method = crate::client::subscribe::model_subscribe_method(model, true, cbor_only);
     let model_name = &model.name;
     let client_ident = ident(&format!("{}Client", model.name));
     let create_input_ident = ident(&format!("Create{}Input", model.name));

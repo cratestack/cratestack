@@ -65,6 +65,7 @@ async fn an_endless_event_ends_the_subscription_and_drops_the_connection() {
         sse_path: "/rpc/subscribe/procedure.endless".to_owned(),
         sse_query: None,
         socket_path: "/rpc/ws",
+        cbor_only: false,
         frames: None,
         seal_route: String::new(),
     };
@@ -118,6 +119,7 @@ async fn an_oversize_ready_is_a_typed_error_on_the_rest_and_the_rpc_surface() {
         sse_path: "/rpc/subscribe/procedure.big".to_owned(),
         sse_query: None,
         socket_path: "/rpc/ws",
+        cbor_only: false,
         frames: None,
         seal_route: String::new(),
     };

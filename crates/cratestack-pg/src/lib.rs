@@ -325,6 +325,12 @@ pub mod __private {
         serve_subscription_with, split_subscribe_query, subscribe_input_query,
         subscription_channel, until_credential_expires, until_principal_ends,
     };
+    /// `transport rpc cbor_only` (cratestack#1380): the CBOR sequence
+    /// binding alone, with CBOR refusals.
+    pub use cratestack_axum::rpc::{
+        encode_cbor_only_subscribe_error, negotiate_cbor_only_subscribe_binding,
+        serve_cbor_only_subscription,
+    };
     /// A `subscription procedure`'s arguments and items (slice S4).
     pub use cratestack_axum::rpc::{procedure_feed, procedure_input_query, procedure_query_args};
     /// A subscription feed's filter, decided in memory per event (slice S3).

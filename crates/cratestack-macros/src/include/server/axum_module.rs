@@ -32,6 +32,7 @@ pub(super) fn build_axum_module(c: &ServerCollected, db: ServerDb) -> proc_macro
         &c.rpc_dispatch_arms,
         &c.rpc_subscription_ops,
         &c.subscription_dispatcher,
+        c.cbor_only,
     );
     let dtos = super::axum_dtos::build_axum_dtos();
 

@@ -32,11 +32,13 @@ fn canonical_schema(schema: &Schema) -> CSchema<'_> {
         subscription_procedures,
         topics,
         transport,
+        cbor_only,
         declared_extensions,
         mcp,
     } = schema;
     CSchema {
         auth: auth_decl.as_ref().map(auth),
+        cbor_only: *cbor_only,
         config_blocks: sorted(config_blocks, |b| &b.name, config_block),
         datasource: datasource_decl.as_ref().map(datasource),
         enums: sorted(enums, |e| &e.name, enum_decl),

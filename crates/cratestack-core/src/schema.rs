@@ -211,6 +211,14 @@ pub struct Schema {
     pub topics: Vec<Topic>,
     #[serde(default)]
     pub transport: TransportStyle,
+    /// `transport rpc cbor_only`: the service speaks CBOR and nothing else.
+    /// The generated router mounts no SSE route and answers every refusal in
+    /// CBOR, and the generated clients never select SSE or a JSON socket.
+    /// Only `transport rpc` can set it; the parser refuses it on `rest`.
+    /// `skip_serializing_if` keeps a schema without it serializing, and
+    /// hashing, exactly as before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cbor_only: bool,
     /// Opt-in framework/database capabilities this schema declared via
     /// top-level `extension <name> { }` blocks (cratestack#153). Empty for
     /// every schema that declares none — no behavior change.

@@ -24,14 +24,20 @@
 // [CratestackSubscriptionOptions.credentials], then one `Request`, `Ready`,
 // the items, and one `end` or `err`. One socket or session per subscription.
 import 'dart:async';
+{% if not cbor_only %}
 import 'dart:convert';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
+{% endif %}
 
+{% if not cbor_only %}
 import 'constants.dart';
+{% endif %}
 import 'runtime.dart';
+{% if not cbor_only %}
 import 'subscription_webtransport_stub.dart'
     if (dart.library.js_interop) 'subscription_webtransport_web.dart';
+{% endif %}
 
 /// Which binding a subscription uses. `cborSeq` is `application/cbor-seq`
 /// over HTTP (the SSE route, CBOR frames): pinned, never part of `auto`.
@@ -141,11 +147,13 @@ final class CratestackSocketUnreachable implements Exception {
   String toString() => 'CratestackSocketUnreachable($reason)';
 }
 
+{% if not cbor_only %}
 const _cratestackJsonProtocol = 'cratestack.rpc.v1+json';
 const _cratestackSubscriptionId = 1;
 const _cratestackWebTransportWithin = Duration(seconds: 3);
 const _cratestackRememberFailure = Duration(minutes: 10);
 final _cratestackWebTransportFailedAt = <String, DateTime>{};
+{% endif %}
 
 /// Opens [target] over the binding [options] chooses. Nothing is emitted
 /// until the subscription is live ([onReady] fires then); cancelling the
@@ -174,6 +182,34 @@ Stream<Object?> cratestackSubscribe({
       ),
     );
   }
+{% if cbor_only %}
+  // The subscribe route, read as CBOR frames: the only binding this schema serves.
+  Stream<Object?> http(bool cborSeq) => cratestackSubscribeCborSeq(
+        transport, baseUri, '$basePath${target.ssePath}', target.sseQuery,
+        headers: headers,
+        onReady: onReady,
+        maxEventBytes: options.maxEventBytes,
+        frames: seals ? target.frames : null,
+        sealRoute: seals ? target.sealRoute : null);
+  // `transport rpc cbor_only` (cratestack#1380): the server serves CBOR and nothing else, so
+  // `sse` and the JSON sockets are refused and `auto` is `cborSeq`.
+  return switch (options.transport) {
+    CratestackSubscriptionTransport.cborSeq ||
+    CratestackSubscriptionTransport.auto =>
+      http(true),
+    CratestackSubscriptionTransport.sse ||
+    CratestackSubscriptionTransport.webSocket ||
+    CratestackSubscriptionTransport.webTransport =>
+      Stream<Object?>.error(
+        CratestackSubscriptionException(
+          code: 'cbor_only',
+          message: 'this schema is `transport rpc cbor_only`: subscriptions open '
+              'over `cborSeq`, not `${options.transport.name}`',
+        ),
+      ),
+  };
+}
+{% else %}
   // The SSE route, read as SSE or (`cborSeq`) as CBOR frames.
   Stream<Object?> http(bool cborSeq) =>
       (cborSeq ? cratestackSubscribeCborSeq : cratestackSubscribeSse)(
@@ -239,7 +275,9 @@ Stream<Object?> cratestackSubscribe({
       }),
   };
 }
+{% endif %}
 
+{% if not cbor_only %}
 /// A stream whose binding opens when it is listened to. Cancelled while
 /// the binding is still opening, it closes the binding once it opens: the
 /// socket would otherwise stay open with nobody reading it.
@@ -367,6 +405,7 @@ Future<Map<String, Object?>?> _cratestackNextSocketFrame(StreamIterator<Object?>
   }
   return null;
 }
+{% endif %}
 
 /// Waits for `Ready{id}`. A frame stream that ends first is unreachable; an
 /// `err` frame is the server's refusal.
