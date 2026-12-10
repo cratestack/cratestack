@@ -19,6 +19,27 @@ pub(crate) fn procedure_output_tokens(
     procedure_type_tokens(type_ref, types, enum_names)
 }
 
+/// The lenient wire type a generated client decodes a bare `Bytes`
+/// procedure return through, or `None` for any other return type.
+///
+/// A server release may write a bare `Bytes` result as a CBOR byte string
+/// instead of the integer array every deployed server sends; strict
+/// `Vec<u8>` refuses the former, so the client reads through
+/// `LenientBytes` and converts (cratestack#1427). For a list-arity
+/// return this is the type of one *item* (the REST `post_list` / RPC
+/// stream element), not of the whole list.
+pub(crate) fn procedure_client_bytes_wire_tokens(
+    type_ref: &TypeRef,
+) -> Option<proc_macro2::TokenStream> {
+    if type_ref.name != "Bytes" || type_ref.is_page() {
+        return None;
+    }
+    Some(match type_ref.arity {
+        TypeArity::Optional => quote! { ::cratestack::LenientOptionalBytes },
+        TypeArity::Required | TypeArity::List => quote! { ::cratestack::LenientBytes },
+    })
+}
+
 pub(crate) fn procedure_client_output_item_tokens(type_ref: &TypeRef) -> proc_macro2::TokenStream {
     match type_ref.name.as_str() {
         "String" => quote! { String },

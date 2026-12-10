@@ -58,6 +58,14 @@
 
 - `generate-wiremock`: a procedure returning a model (directly, as a list or `Page` item, or nested in a `type`) no longer writes the model's `@server_only` fields into the stub body, matching the real response and the model's own stubs (#1454).
 
+### Rust client: a bare `Bytes` procedure return reads a byte string or an integer array (#1427, reader stage)
+
+**Additive; no breaking change, and no wire change yet.** A procedure that returns a bare `Bytes`, `Bytes?`, `Bytes[]` or a `@stream` of `Bytes` still goes out as an integer array. This release only teaches the generated Rust client to read either form, so a later server release can switch the writer to a CBOR byte string without breaking clients on this version. Upgrade clients before that server release.
+
+- **REST and RPC, unary, list, stream and batch:** the generated client decodes the return through `LenientBytes` (new `LenientOptionalBytes` for `Bytes?`) and converts to `Vec<u8>` / `Option<Vec<u8>>`. Method signatures and return types are unchanged.
+- **New API (additive):** `BatchableCall<C, O, W = O>` and `BatchHandle<O, W = O>` (`W` is the decode type, `W: DeserializeOwned + Into<O>`), `BatchableCall::new_wire`, `RpcClient::call_streaming_as`. `BatchableCall::new` still infers `O` as before; `BatchResults::take` takes the handle's `W`.
+- **Not changed:** the server writer (`axum/procedure.rs`, the RPC procedure and batch arms) still emits an integer array; JSON stays an integer array. TypeScript and Dart already read both forms. The writer follows in a later release (#1427 stays open for it).
+
 ## 0.23.1 (2026-12-05)
 
 ### Structured details on every error, on every transport (ADR 0025)

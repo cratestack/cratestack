@@ -158,4 +158,30 @@ where
         ));
         Ok(rx)
     }
+
+    /// [`Self::call_streaming`] whose items decode as `W` and are
+    /// converted to `O`: a bare `Bytes` stream item reads both a CBOR
+    /// byte string and an integer array (cratestack#1427). Forwards
+    /// through a second bounded channel.
+    pub async fn call_streaming_as<I, W, O>(
+        &self,
+        op_id: &str,
+        input: &I,
+    ) -> Result<tokio::sync::mpsc::Receiver<Result<O, RpcClientError>>, RpcClientError>
+    where
+        I: Serialize,
+        W: DeserializeOwned + Into<O> + Send + 'static,
+        O: Send + 'static,
+    {
+        let mut wire = self.call_streaming::<I, W>(op_id, input).await?;
+        let (tx, rx) = tokio::sync::mpsc::channel(16);
+        crate::task::spawn(async move {
+            while let Some(item) = wire.recv().await {
+                if tx.send(item.map(Into::into)).await.is_err() {
+                    return;
+                }
+            }
+        });
+        Ok(rx)
+    }
 }
