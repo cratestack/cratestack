@@ -71,6 +71,7 @@ where
     {
         self.conflict_target
             .validate()
+            .and_then(|()| self.conflict_target.validate_read_back(self.read_back))
             .map_err(|error| RusqliteError::Validation(error.to_string()))?;
         let dialect = SqliteDialect;
         let mut values = self.input.sql_values();

@@ -29,6 +29,26 @@ where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
 {
+    let mut query = insert_on_conflict_do_nothing(descriptor, insert_values, conflict_target);
+    query.push(" RETURNING ");
+    query.push(descriptor.select_projection());
+
+    query
+        .build_query_as::<M>()
+        .fetch_optional(executor)
+        .await
+        .map_err(classify_unique_violation)
+}
+
+/// `INSERT INTO t (cols) VALUES (..) ON CONFLICT [(<target>)] DO
+/// NOTHING`, without a `RETURNING` clause. The `RETURNING` form above
+/// and the no-`RETURNING` `insert_if_absent` form (cratestack#1443)
+/// share it.
+pub(super) fn insert_on_conflict_do_nothing<M, PK>(
+    descriptor: &'static ModelDescriptor<M, PK>,
+    insert_values: &[SqlColumnValue],
+    conflict_target: ConflictTarget,
+) -> sqlx::QueryBuilder<sqlx::Postgres> {
     let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("INSERT INTO ");
     query.push(descriptor.table_name).push(" (");
     for (index, value) in insert_values.iter().enumerate() {
@@ -45,32 +65,10 @@ where
         push_bind_value(&mut query, &value.value);
     }
 
-    query.push(") ON CONFLICT (");
-    match conflict_target.as_columns() {
-        None => {
-            query.push(descriptor.primary_key);
-        }
-        Some(cols) => {
-            for (idx, column) in cols.iter().enumerate() {
-                if idx > 0 {
-                    query.push(", ");
-                }
-                query.push(*column);
-            }
-        }
-    }
     query.push(")");
-    // Unpredicated targets emit byte-identical SQL to before cratestack#741 —
-    // this branch is a no-op when `predicate()` is `None`.
-    if let Some(predicate) = conflict_target.predicate() {
-        query.push(" WHERE ").push(predicate);
-    }
-    query.push(" DO NOTHING RETURNING ");
-    query.push(descriptor.select_projection());
-
+    // Targetless and expression targets (cratestack#1443) render here
+    // too; unpredicated column targets stay byte-identical.
+    query.push(conflict_target.render_on_conflict(descriptor.primary_key));
+    query.push(" DO NOTHING");
     query
-        .build_query_as::<M>()
-        .fetch_optional(executor)
-        .await
-        .map_err(classify_unique_violation)
 }

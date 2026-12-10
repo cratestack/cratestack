@@ -1,4 +1,3 @@
-use cratestack_core::CratestackError;
 
 /// Conflict target for an upsert. Defaults to the model's primary key
 /// (matching the previous PK-only behavior). [`Self::Columns`] /
@@ -115,6 +114,21 @@ pub enum ConflictTarget {
     /// `ConflictTarget::PRIMARY_KEY.where_index(<predicate>)`; not
     /// normally constructed directly.
     PrimaryKeyWithPredicate(&'static str),
+    /// Targetless (cratestack#1443): `ON CONFLICT DO NOTHING`, which
+    /// skips a conflict on ANY unique index. Only meaningful for
+    /// `insert_if_absent`; upserts reject it. See `conflict_shapes.rs`.
+    Any,
+    /// [`Self::Any`] with a predicate. Never valid; [`Self::validate`]
+    /// rejects it. Reached through `ConflictTarget::any().where_index(..)`.
+    AnyWithPredicate(&'static str),
+    /// Expression-index target (cratestack#1443), e.g.
+    /// `ConflictTarget::expression(&["member", "sha256(signed_bytes)"])`
+    /// for `UNIQUE (member, sha256(signed_bytes))`. Each entry is SQL
+    /// passed through verbatim from a compile-time constant. Only for
+    /// `insert_if_absent`; upserts reject it.
+    Expression(&'static [&'static str]),
+    /// [`Self::Expression`] with a partial-index predicate.
+    ExpressionWithPredicate(&'static [&'static str], &'static str),
 }
 
 impl ConflictTarget {
@@ -148,16 +162,21 @@ impl ConflictTarget {
             Self::Columns(cols) | Self::ColumnsWithPredicate(cols, _) => {
                 Self::ColumnsWithPredicate(cols, predicate)
             }
+            Self::Any | Self::AnyWithPredicate(_) => Self::AnyWithPredicate(predicate),
+            Self::Expression(exprs) | Self::ExpressionWithPredicate(exprs, _) => {
+                Self::ExpressionWithPredicate(exprs, predicate)
+            }
         }
     }
 
     /// The attached partial-index predicate, if any.
     pub const fn predicate(&self) -> Option<&'static str> {
         match self {
-            Self::ColumnsWithPredicate(_, predicate) | Self::PrimaryKeyWithPredicate(predicate) => {
-                Some(*predicate)
-            }
-            Self::PrimaryKey | Self::Columns(_) => None,
+            Self::ColumnsWithPredicate(_, predicate)
+            | Self::PrimaryKeyWithPredicate(predicate)
+            | Self::AnyWithPredicate(predicate)
+            | Self::ExpressionWithPredicate(_, predicate) => Some(*predicate),
+            Self::PrimaryKey | Self::Columns(_) | Self::Any | Self::Expression(_) => None,
         }
     }
 
@@ -172,26 +191,12 @@ impl ConflictTarget {
     pub const fn as_columns(&self) -> Option<&'static [&'static str]> {
         match self {
             Self::Columns(cols) | Self::ColumnsWithPredicate(cols, _) => Some(*cols),
-            Self::PrimaryKey | Self::PrimaryKeyWithPredicate(_) => None,
+            Self::PrimaryKey
+            | Self::PrimaryKeyWithPredicate(_)
+            | Self::Any
+            | Self::AnyWithPredicate(_)
+            | Self::Expression(_)
+            | Self::ExpressionWithPredicate(..) => None,
         }
-    }
-
-    /// Reject a predicate paired with the primary key target — the PK
-    /// index is never partial, so that combination can never
-    /// correspond to a real index. Every runtime entry point that
-    /// consumes a `ConflictTarget` calls this before doing any SQL
-    /// work, so the rejection is a clear
-    /// [`CratestackError::Validation`], not a silently dropped
-    /// predicate or a confusing database-side error.
-    pub fn validate(&self) -> Result<(), CratestackError> {
-        if self.is_primary_key() && self.predicate().is_some() {
-            return Err(CratestackError::Validation(
-                "ConflictTarget predicate requires ConflictTarget::columns(...); the primary \
-                 key index is never partial, so a predicate on ConflictTarget::PRIMARY_KEY \
-                 cannot correspond to any real index"
-                    .to_owned(),
-            ));
-        }
-        Ok(())
     }
 }
