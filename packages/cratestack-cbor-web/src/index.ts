@@ -19,6 +19,19 @@ import init, {
 let initPromise: Promise<void> | null = null;
 
 function ensureInitialized(): Promise<void> {
+  // Checked before `initPromise` exists, and the rejection is deliberately
+  // not cached: the runtime check is cheap and a failure here must not mask a
+  // later call (the generated glue would otherwise throw a bare
+  // `ReferenceError` naming neither this package nor a way forward).
+  if (typeof WebAssembly === "undefined") {
+    return Promise.reject(
+      new Error(
+        "@cratestack/cbor-web needs WebAssembly, which this JavaScript runtime does not provide " +
+          "(for example React Native / Expo Go). See docs/react-native-compatibility.md in the " +
+          "cratestack repository, and cratestack#899 for React Native support.",
+      ),
+    );
+  }
   if (!initPromise) {
     initPromise = init()
       .then(() => undefined)

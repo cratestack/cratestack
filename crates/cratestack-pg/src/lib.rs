@@ -92,13 +92,14 @@ pub use futures_util as futures;
 pub use cratestack_sql::{
     CoalesceExpr, CoalesceFilter, ConflictTarget, CreateDefault, CreateDefaultType,
     CreateModelInput, FieldRef, Filter, FilterExpr, FilterOp, GeneratedDefault, GeneratedValue,
-    IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, KeysetColumn, KeysetLeaf, ModelColumn,
-    ModelDescriptor, ModelPrimaryKey, NullOrder, OrderCatalog, OrderClause, OrderRelationEdge,
-    OrderTarget, Orderable, Projection, ReadSource, RelatedReadScope, RelationFilter, RelationHop,
-    RelationInclude, ResolvedOrderTarget, SortDirection, SqlColumnValue, SqlValue, Unorderable,
-    UpdateModelInput, UpsertModelInput, VectorDistanceExpr, VectorDistanceFilter, VectorMetric,
-    ViewDescriptor, WriteSource, coalesce, is_orderable, keyset_after, keyset_order_spec,
-    order_value_sql, parse_keyset_sort, resolve_order_target, wrap_filter,
+    InsertIfAbsentOutcome, IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, KeysetColumn,
+    KeysetLeaf, ModelColumn, ModelDescriptor, ModelPrimaryKey, NullOrder, OrderCatalog,
+    OrderClause, OrderRelationEdge, OrderTarget, Orderable, Projection, ReadSource,
+    RelatedReadScope, RelationFilter, RelationHop, RelationInclude, ResolvedOrderTarget,
+    SortDirection, SqlColumnValue, SqlValue, Unorderable, UpdateModelInput, UpsertModelInput,
+    VectorDistanceExpr, VectorDistanceFilter, VectorMetric, ViewDescriptor, WriteSource, coalesce,
+    is_orderable, keyset_after, keyset_order_spec, order_value_sql, parse_keyset_sort,
+    resolve_order_target, wrap_filter,
 };
 /// PostGIS query surface (cratestack#842) — gated in
 /// `cratestack-sql` and forwarded through this crate's own
@@ -221,26 +222,26 @@ pub use cratestack_sqlx::sqlx;
 pub use cratestack_sqlx::topic::Topic;
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
+    AdvisoryKey, PgPoolConfig, Tx, cratestack_error_from_sqlx, run_in_isolated_tx,
+    run_in_isolated_tx_with_retries,
+};
+#[cfg(feature = "postgres")]
+pub use cratestack_sqlx::{
     Aggregate, AggregateColumn, AggregateCount, CreateRecord, DeleteMany, DeleteRecord, FindMany,
-    FindManyWith, FindUnique, FromPartialPgRow, ModelDelegate, ProjectedFindMany,
+    FindManyWith, FindUnique, FromPartialPgRow, InsertIfAbsent, ModelDelegate, ProjectedFindMany,
     ProjectedFindUnique, RunInTxOutcome, ScopedAggregate, ScopedAggregateColumn,
     ScopedAggregateCount, ScopedCreateRecord, ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany,
-    ScopedFindManyWith, ScopedFindUnique, ScopedModelDelegate, ScopedProjectedFindMany,
-    ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet, ScopedUpdateRecord,
-    ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing, SqlxIdempotencyStore,
-    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
-    UpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique, create_record_with_executor,
-    update_record_with_executor,
+    ScopedFindManyWith, ScopedFindUnique, ScopedInsertIfAbsent, ScopedModelDelegate,
+    ScopedProjectedFindMany, ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet,
+    ScopedUpdateRecord, ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing,
+    SqlxIdempotencyStore, UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome,
+    UpsertRecord, UpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique,
+    create_record_with_executor, update_record_with_executor,
 };
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
     DATABASE_AHEAD_CODE, MIGRATION_LOCK_KEY, MIGRATIONS_TABLE_DDL, Migration, MigrationState,
     MigrationStatus, apply_pending, ensure_migrations_table, status,
-};
-#[cfg(feature = "postgres")]
-pub use cratestack_sqlx::{
-    PgPoolConfig, Tx, cratestack_error_from_sqlx, run_in_isolated_tx,
-    run_in_isolated_tx_with_retries,
 };
 
 /// Crypto provider selection for FIPS-validated deployments.
