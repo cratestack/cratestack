@@ -116,7 +116,7 @@ fn rest_http_adapter_sends_an_explicit_json_accept_header() {
     let runtime = package_file(&package, "lib/src/runtime.dart");
     assert!(
         runtime.contains(
-            "'Accept': format == CratestackWireFormat.json\n                ? 'application/json'"
+            "'Accept': format == CratestackWireFormat.json\n                ? (stream ? 'application/json, application/cbor-seq;q=0.9' : 'application/json')"
         ),
         "CratestackHttpAdapter must send an explicit Accept: application/json header in the \
          JSON wire format:\n{runtime}"
