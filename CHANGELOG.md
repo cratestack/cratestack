@@ -17,6 +17,15 @@
 - **Not done (step 2, still open):** unescaping literals the way `@regex` does and sharing the reader with `@regex`/`@default`. Legalising the refused spellings changes what they mean, so it stays a separate breaking release. Docs and skills companions follow after merge.
 - **Tests:** `cratestack-macros` `tests_literal_readings` (one test per defect), `cratestack-policy` literal, ast, in-list and analysis tests, and `crates/cratestack-pg/tests/contract_ops_agreement.rs` against real Postgres (the refused fixture models are gone).
 
+### `postgres_min_version` datasource setting and `@default(uuidv7())` (#1452, item 1)
+
+**Additive.** Refs #1452. First slice of the PostgreSQL 18/19 proposal: the setting that gates version-specific SQL, and its first user.
+
+- **`datasource db { postgres_min_version = 18 }`:** the oldest PostgreSQL major version the generated SQL may assume. Unset (the default) keeps today's SQL byte for byte. A value below 16, one that is not a whole number (`"18"`, `18.1`, `latest`), or any value on a `provider = "sqlite"` datasource is refused by `cratestack check`.
+- **`@default(uuidv7())`:** a builtin next to `uuid()`, on a `Uuid` or `String` field. The migration writes `DEFAULT uuidv7()` (time-ordered keys keep B-tree primary keys compact), and introspection reads `uuidv7()` back as the builtin. The database fills the column: the create input omits it, as for `uuid()`, and cratestack does not generate a v4 in Rust. The schema is refused, naming the field and the setting, unless `postgres_min_version` is 18 or more, and on a `sqlite` datasource.
+- **Still open from #1452:** item 2 (`NOT VALID` / `VALIDATE CONSTRAINT`), item 3 (`ON CONFLICT ... DO SELECT`, PostgreSQL 19), item 4 (`RETURNING OLD`/`NEW`), item 5 (`WITHOUT OVERLAPS` keys).
+- **Tests:** parser and core unit tests, migrate emit/introspection tests, and `crates/cratestack-pg/tests/uuidv7_default.rs` against PostgreSQL 18, which skips unless `CRATESTACK_TEST_DATABASE_URL_PG18` is set.
+
 ### Array columns: `String[]`, `Int[]`, `BigInt[]`, `Float[]`, `Boolean[]`, `Uuid[]`, `DateTime[]` on a Postgres model, `any_of`, `has` (#1448, #1450)
 
 **Additive; one behaviour change.** Refs #1448, Refs #1450. A list-valued scalar model field used to be refused at schema validation (#229). It is now a `NOT NULL` Postgres array column (`text[]`, `bigint[]`, `uuid[]`, ...). An empty list is `'{}'`, never `NULL`.
@@ -32,6 +41,16 @@
 ### Composite primary keys: embedded (SQLite) `@@id([a, b])` models (#1449)
 
 **Additive; no breaking change.** Refs #1449. `include_embedded_schema!` now accepts `@@id([a, b])`. A composite model gets `find_unique`, `update`, `delete` and `upsert` keyed on every key column, plus the table-level `PRIMARY KEY (a, b)` in the generated DDL. The key types implement the new `SqliteKey` trait (a blanket impl covers every single-column key, so single `@id` models are unchanged). REST routes, RPC ops, the generated clients and composite foreign keys are still pending, and the client and CLI generators still refuse `@@id`.
+
+### `@@open` enums: the Rust client decodes an unknown ordinal as `Unrecognized(n)` (#1416)
+
+**Additive; no breaking change.** Refs #1416. A server can add a value to an enum without breaking installed Rust clients, for the enums that opt in. Rust client only: the TypeScript and Dart clients accept the attribute (it is ignored) and still refuse an unknown value; teaching them is a follow-up.
+
+- **Schema:** `@@open` inside an ordinal enum (`Pending = 1`, ..). It needs ordinals, so a string enum with `@@open` is a schema error; the raw value is the ordinal. Enums without it are closed and behave exactly as before.
+- **Generated Rust client (`include_client_schema!`):** an open enum gains `Unrecognized(i64)`, holding the raw ordinal. Decoding an ordinal the client was not generated with (any integer: unknown, reserved or out of range) yields it, on JSON and CBOR, so one new value no longer fails a reply or a whole page. Encoding it is a serialize error, so it is never sent back. `ordinal()` returns `Option<i16>` on an open enum (`None` for `Unrecognized`), and `unrecognized()` returns the raw value. An unknown variant name is still refused. A filter built from `Unrecognized` sends the name `Unrecognized`, which the server rejects.
+- **Server and embedded:** unchanged. They are generated with every value, so `@@open` adds no variant there and a request with an unknown value is still refused.
+- **Digests:** `@@open` enters the schema digest only when present, so every existing schema digest and vector is unchanged. It is decode policy, not wire shape, so the client contract (and its compatibility verdicts) ignores it.
+- **Tests:** `crates/cratestack-client/tests/open_enums.rs` (open decodes, a list with one unknown value decodes, closed still refuses, encoding errors, JSON and CBOR), `crates/cratestack-sqlite/tests/open_enum_server_closed.rs`, `crates/cratestack-parser/tests/enum_open.rs`, and digest and contract tests in `cratestack-core`.
 
 ### Resumable signed streams: the TypeScript client resumes (#1019)
 

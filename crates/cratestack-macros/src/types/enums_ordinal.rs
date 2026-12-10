@@ -12,10 +12,11 @@
 use cratestack_core::EnumDecl;
 use quote::quote;
 
+use super::enums_open::{ordinal_fn, serialize_body, visit_i64_body};
 use crate::shared::{ident, schema_lit};
 
 /// `(1, A)` per variant: each ordinal and the variant it names.
-fn ordinal_pairs(e: &EnumDecl) -> Vec<(i16, proc_macro2::Ident)> {
+pub(super) fn ordinal_pairs(e: &EnumDecl) -> Vec<(i16, proc_macro2::Ident)> {
     e.variants
         .iter()
         .filter_map(|v| Some((i16::try_from(v.ordinal?).ok()?, ident(&v.name))))
@@ -90,17 +91,17 @@ pub(super) fn storage_items(e: &EnumDecl) -> proc_macro2::TokenStream {
 }
 
 /// `ordinal()` plus the integer serde impls, for an ordinal enum only.
-pub(super) fn ordinal_impls(e: &EnumDecl) -> proc_macro2::TokenStream {
+pub(super) fn ordinal_impls(e: &EnumDecl, open: bool) -> proc_macro2::TokenStream {
     let enum_ident = ident(&e.name);
     let enum_name = schema_lit(&e.name);
     let arms = ordinal_arms(e);
     let accepted = accepted_ordinals(e);
+    let ordinal_fn = ordinal_fn(&ordinal_pairs(e), open);
+    let serialize_body = serialize_body(e, open);
+    let visit_i64_body = visit_i64_body(e, open);
     quote! {
         impl #enum_ident {
-            /// The number this variant is stored and sent as.
-            pub const fn ordinal(self) -> i16 {
-                self as i16
-            }
+            #ordinal_fn
         }
 
         impl ::core::convert::TryFrom<i16> for #enum_ident {
@@ -122,7 +123,7 @@ pub(super) fn ordinal_impls(e: &EnumDecl) -> proc_macro2::TokenStream {
                 &self,
                 serializer: S,
             ) -> ::core::result::Result<S::Ok, S::Error> {
-                serializer.serialize_i16(self.ordinal())
+                #serialize_body
             }
         }
 
@@ -145,9 +146,7 @@ pub(super) fn ordinal_impls(e: &EnumDecl) -> proc_macro2::TokenStream {
                     }
 
                     fn visit_i64<E: serde::de::Error>(self, value: i64) -> ::core::result::Result<Self::Value, E> {
-                        i16::try_from(value)
-                            .map_err(|_| E::custom(format!("ordinal {value} is out of range")))
-                            .and_then(|v| #enum_ident::try_from(v).map_err(E::custom))
+                        #visit_i64_body
                     }
 
                     fn visit_u64<E: serde::de::Error>(self, value: u64) -> ::core::result::Result<Self::Value, E> {

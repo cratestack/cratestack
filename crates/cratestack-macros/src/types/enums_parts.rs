@@ -97,9 +97,9 @@ pub(super) fn derives(enum_decl: &EnumDecl) -> proc_macro2::TokenStream {
     }
 }
 
-pub(super) fn ordinal_impls_if_any(enum_decl: &EnumDecl) -> proc_macro2::TokenStream {
+pub(super) fn ordinal_impls_if_any(enum_decl: &EnumDecl, open: bool) -> proc_macro2::TokenStream {
     if enum_decl.is_ordinal() {
-        ordinal_impls(enum_decl)
+        ordinal_impls(enum_decl, open)
     } else {
         quote! {}
     }

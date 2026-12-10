@@ -1,0 +1,27 @@
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+// `@@open` through `include_client_schema!`, driven by `tests/open_enums.rs`.
+// `Plan` is open; `Role` is closed (the default).
+enum Plan {
+  Free = 1
+  Pro = 2
+
+  @@reserved(3)
+  @@open
+}
+
+enum Role {
+  Member = 1
+  Admin = 2
+}
+
+model Account {
+  id Int @id
+  plan Plan
+  role Role
+
+  @@allow("read", true)
+}

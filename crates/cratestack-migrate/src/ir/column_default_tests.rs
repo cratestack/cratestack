@@ -74,3 +74,12 @@ fn old_double_quoted_strings_read_as_sql_strings() {
         Some(ColumnDefault::Literal(r#"'it''s "x"'"#.to_owned()))
     );
 }
+
+#[test]
+fn uuidv7_is_a_generated_default_that_backfills() {
+    let default = ColumnDefault::from_inner("uuidv7()").expect("a default");
+    assert_eq!(default, ColumnDefault::Generated(GeneratedDefault::UuidV7));
+    assert!(default.backfills());
+    let stored = round_trip(default.clone()).expect("kept");
+    assert_eq!(stored, default);
+}

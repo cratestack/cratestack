@@ -4,6 +4,7 @@
 //! it doesn't fit cleanly under this module's `type`-only scope.
 
 mod enums;
+mod enums_open;
 mod enums_ordinal;
 mod enums_parts;
 
