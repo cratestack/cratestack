@@ -116,11 +116,12 @@ pub(super) fn parse_field(line: &Line<'_>, docs: Vec<String>) -> Result<Field, S
         .collect::<Vec<_>>();
     refuse_invisible_characters(&attributes, std::slice::from_ref(line))?;
 
+    let ty = parse_type_ref(ty, line, ty_span.start.saturating_sub(line.start))?;
     Ok(Field {
         docs,
         name: name.to_owned(),
         name_span,
-        ty: parse_type_ref(ty, line, ty_span.start.saturating_sub(line.start))?,
+        ty,
         attributes,
         span: SourceSpan {
             start: line.start,
@@ -128,4 +129,21 @@ pub(super) fn parse_field(line: &Line<'_>, docs: Vec<String>) -> Result<Field, S
             line: line.number,
         },
     })
+}
+
+/// `Int @db.SmallInt` / `@db.Integer` (cratestack#1448): record the width on
+/// the type, so every reader of the `TypeRef` sees it. A model field only: no
+/// other declaration accepts the attribute. Only a plain `Int` takes it; the
+/// validator refuses the attribute elsewhere.
+pub(super) fn record_int_width(field: &mut Field) {
+    let ty = &mut field.ty;
+    if ty.name == "Int"
+        && ty.int_args.is_empty()
+        && ty.ident_args.is_empty()
+        && let Some(width) = field.attributes.iter().find_map(|attribute| {
+            cratestack_core::schema::int_width::IntWidth::from_attribute(&attribute.raw)
+        })
+    {
+        ty.int_args.push(width.bits());
+    }
 }

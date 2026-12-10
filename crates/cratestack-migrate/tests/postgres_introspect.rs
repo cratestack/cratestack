@@ -30,7 +30,7 @@
 
 use cratestack_migrate::emit::postgres::emit as emit_postgres;
 use cratestack_migrate::introspect::postgres::introspect;
-use cratestack_migrate::ir::{CheckKind, Column, ColumnArity, ColumnType};
+use cratestack_migrate::ir::{CheckKind, Column, ColumnArity, ColumnType, Op};
 use cratestack_migrate::{Projections, diff_projections, project};
 use sqlx_core::pool::PoolOptions;
 use sqlx_postgres::{PgPool, Postgres};
@@ -313,6 +313,74 @@ model IntrospectionProbeBag {
     assert!(ops.is_empty(), "expected no drift, got: {ops:?}");
 }
 
+/// cratestack#1448: `int2` / `int4` columns introspect to the scalars of
+/// `Int @db.SmallInt` / `Int @db.Integer` (zero drift against the model), and
+/// an `Int` field over an `int4` column is reported as drift, not read as `Int`.
+#[tokio::test]
+async fn smallint_and_integer_columns_round_trip_and_a_plain_int_over_them_drifts() {
+    let Some(test_pg) = connect_or_skip().await else {
+        return;
+    };
+    let pool = test_pg.pool;
+    let table = "introspection_probe_readings";
+
+    exec(&pool, &format!("DROP TABLE IF EXISTS {table}")).await;
+    exec(
+        &pool,
+        &format!(
+            "CREATE TABLE {table} (
+                id BIGINT NOT NULL PRIMARY KEY,
+                kind SMALLINT NOT NULL,
+                seq INTEGER NOT NULL,
+                note SMALLINT,
+                big BIGINT NOT NULL
+            )"
+        ),
+    )
+    .await;
+
+    let model = |kind: &str, seq: &str| {
+        cratestack_parser::parse_schema(&format!(
+            r#"
+datasource db {{
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}}
+
+model IntrospectionProbeReading {{
+  id Int @id
+  kind {kind}
+  seq {seq}
+  note Int? @db.SmallInt
+  big Int
+}}
+"#
+        ))
+        .expect("hand-authored schema should parse")
+    };
+    let report = introspect(&pool)
+        .await
+        .expect("introspection should succeed");
+    assert!(
+        report.unmapped_columns.iter().all(|u| u.table != table),
+        "{:?}",
+        report.unmapped_columns
+    );
+    let live = only_table(&report.projections, table);
+
+    let expected = project(&model("Int @db.SmallInt", "Int @db.Integer"));
+    let ops = diff_projections(&live, &expected).expect("diff should succeed");
+    assert!(ops.is_empty(), "expected no drift, got: {ops:?}");
+
+    let expected = project(&model("Int", "Int @db.Integer"));
+    let ops = diff_projections(&live, &expected).expect("diff should succeed");
+    assert_eq!(ops.len(), 1, "only `kind` drifted: {ops:?}");
+    assert!(
+        matches!(&ops[0], Op::AlterColumnType(a) if a.column == "kind"),
+        "{ops:?}"
+    );
+}
+
 /// A column type outside the common mapped set (`numeric`, `jsonb`,
 /// arrays, …) is reported as unmapped, never guessed at — the design
 /// doc's central safety rule.
@@ -526,6 +594,9 @@ async fn view_is_introspected_with_its_source_table() {
         "view SQL should reference its source table: {}",
         projected.sql
     );
+    // Other tests drop and recreate the source table; a view left behind
+    // would block that `DROP TABLE` on the next run.
+    exec(&pool, &format!("DROP VIEW IF EXISTS {view}")).await;
 }
 
 #[tokio::test]

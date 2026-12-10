@@ -11,6 +11,7 @@ mod checks;
 mod enum_check;
 mod fields;
 mod indexes;
+mod int_scalar;
 mod relations;
 mod renames;
 pub(crate) mod storage;

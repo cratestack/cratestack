@@ -21,6 +21,7 @@ mod primary_key;
 mod relation_actions;
 mod relations;
 mod renames;
+mod small_ints;
 mod storage_map;
 mod uniques;
 mod uuidv7;

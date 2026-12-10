@@ -20,6 +20,18 @@
 - **Still open from #1452:** item 2 (`NOT VALID` / `VALIDATE CONSTRAINT`), item 3 (`ON CONFLICT ... DO SELECT`, PostgreSQL 19), item 4 (`RETURNING OLD`/`NEW`), item 5 (`WITHOUT OVERLAPS` keys).
 - **Tests:** parser and core unit tests, migrate emit/introspection tests, and `crates/cratestack-pg/tests/uuidv7_default.rs` against PostgreSQL 18, which skips unless `CRATESTACK_TEST_DATABASE_URL_PG18` is set.
 
+### 16- and 32-bit integers: `Int @db.SmallInt` and `Int @db.Integer` bind a model to an existing `smallint` / `integer` column (#1448)
+
+**Additive.** Refs #1448. `Int` is `BIGINT` and `i64`; a model could not bind to a table whose columns are `smallint` or `integer` without altering it. A native-type attribute on an `Int` field now does: `@db.SmallInt` is `SMALLINT` and `i16`, `@db.Integer` is `INTEGER` and `i32`. A plain `Int` is unchanged.
+
+- **Schema:** the attribute goes on an `Int` or `Int?` model field on a `postgresql` datasource (a mixin, `type` or `view` field does not take it). Refused, naming the field: on any other type, on `Int[]`, on a `sqlite` datasource (SQLite integers are all 64-bit), beside the other width, beside `@version` (the version is incremented in SQL), and with a `@default` the column cannot hold. `@range` and `@default` work as on an `Int` (a `@default` outside the column's range is refused). `Int(16)` is not a type.
+- **Rust:** the model, the create and update inputs and the typed filters use `i16` / `i32`; `IntoSqlValue` and `SqlArrayElement` (`any_of`) exist for both, widened to the `Int` bind (Postgres narrows it back on assignment, and the field type keeps it in range). The row decoder reads `int2` / `int4` at the right width, which sqlx requires.
+- **REST and RPC, JSON and CBOR:** a request value outside the column's range is a client error (a body that does not decode, or a `?kind=` query value that does not parse), never a panic or a silent wrap, on a create, a patch, a filter and an RPC batch frame. `@range` runs on the widened value. The JSON Schema of the field carries the column's minimum and maximum.
+- **Migrations:** `SMALLINT` / `INTEGER` DDL. Postgres introspection reads `int2` / `int4` back as `Int @db.SmallInt` / `@db.Integer` (they were unmapped); an `Int` field over a live `int4` column is now reported as drift. `int2[]` / `int4[]` stay unmapped, and a live `smallint` is not drift from an ordinal enum, which is stored as one. Narrowing an existing `BIGINT` column is a forward-only (destructive) migration.
+- **Clients:** the Rust client uses `i16` / `i32`; the TypeScript client (`number`) and the Dart client (`int`) already carry any integer, and are covered by tests.
+- **Tests:** `crates/cratestack-pg/tests/small_ints{,_rest,_rpc,_client}.rs` (a hand-made table, boundary values `i16::MIN/MAX` and `i32::MIN/MAX`, typed delegate, REST and RPC on JSON and CBOR, the generated Rust client), parser, macros and migrate tests, `postgres_introspect.rs`, TypeScript and Dart `small_ints.rs`.
+- **Not done (#1448 stays open):** `Decimal[]`, enum arrays, `Json` as `jsonb` on writes. Studio and the embedded (SQLite) runtime are untouched (SQLite refuses the attribute).
+
 ### Array columns: `String[]`, `Int[]`, `BigInt[]`, `Float[]`, `Boolean[]`, `Uuid[]`, `DateTime[]` on a Postgres model, `any_of`, `has` (#1448, #1450)
 
 **Additive; one behaviour change.** Refs #1448, Refs #1450. A list-valued scalar model field used to be refused at schema validation (#229). It is now a `NOT NULL` Postgres array column (`text[]`, `bigint[]`, `uuid[]`, ...). An empty list is `'{}'`, never `NULL`.
