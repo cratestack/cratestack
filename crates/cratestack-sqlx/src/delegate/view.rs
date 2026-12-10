@@ -70,6 +70,7 @@ impl<'a, V: 'static, PK: 'static> ViewDelegate<'a, V, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             id,
+            filters: Vec::new(),
             lock: Default::default(),
             policy_kind: crate::query::ReadPolicyKind::Detail,
         }

@@ -52,8 +52,11 @@ fn push_order_clause_query(
 ) {
     match &clause.target {
         OrderTarget::Column(column) => {
+            query.push(*column);
+            if let Some(collation) = clause.collation {
+                query.push(" ").push(collation.postgres_sql());
+            }
             query
-                .push(*column)
                 .push(" ")
                 .push(sort_direction_sql(clause.direction))
                 .push(" ")
@@ -61,6 +64,9 @@ fn push_order_clause_query(
         }
         OrderTarget::RelationScalar { hops, column } => {
             push_relation_value(query, hops, column, ctx);
+            if let Some(collation) = clause.collation {
+                query.push(" ").push(collation.postgres_sql());
+            }
             query
                 .push(" ")
                 .push(sort_direction_sql(clause.direction))

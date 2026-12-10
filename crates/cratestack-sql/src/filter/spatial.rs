@@ -86,6 +86,7 @@ impl SpatialDistanceExpr {
             },
             direction,
             null_order: NullOrder::Last,
+            collation: None,
         }
     }
 }

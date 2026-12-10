@@ -14,6 +14,7 @@
 //! Rendering SQL strings, executing queries, and any DB-driver coupling
 //! live in the backend crates.
 
+mod collation;
 mod descriptor;
 mod dialect;
 mod filter;
@@ -25,6 +26,7 @@ mod relation_path;
 mod relation_scope;
 mod values;
 
+pub use collation::Collation;
 pub use descriptor::{
     CreateDefault, CreateDefaultType, DatabaseDefault, EventTarget, GeneratedDefault,
     GeneratedValue, LiteralDefault, ModelColumn, ModelDescriptor, ReadSource, ViewDescriptor,

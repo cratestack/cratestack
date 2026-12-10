@@ -1,0 +1,22 @@
+// cratestack#1450 / #1447: null-safe row match on the read builders and a
+// fixed collation on `ORDER BY`. Row-scoped read policy, so the tests can
+// show the policy still applies.
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+model RowMatch {
+  id Int @id
+  ownerId Int
+  label String
+  note String?
+
+  @@allow("read", ownerId == auth().id)
+  @@map("row_match_rows")
+}

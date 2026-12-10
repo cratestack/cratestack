@@ -8,6 +8,10 @@ pub struct OrderClause {
     pub target: OrderTarget,
     pub direction: SortDirection,
     pub null_order: NullOrder,
+    /// Optional collation for a text sort key; see [`crate::Collation`]. `None`
+    /// uses the column's own. Applies to column and relation-scalar
+    /// targets; distance targets have no text key and ignore it.
+    pub collation: Option<crate::Collation>,
 }
 
 /// Where NULLs sort relative to non-NULL values. PostgreSQL's default is
@@ -82,6 +86,7 @@ impl OrderClause {
             target: OrderTarget::Column(column),
             direction,
             null_order: NullOrder::Last,
+            collation: None,
         }
     }
 
@@ -127,6 +132,7 @@ impl OrderClause {
             },
             direction,
             null_order: NullOrder::Last,
+            collation: None,
         }
     }
 
@@ -143,6 +149,14 @@ impl OrderClause {
     /// that previously asked for `nulls_first`.
     pub fn nulls_last(mut self) -> Self {
         self.null_order = NullOrder::Last;
+        self
+    }
+
+    /// Sort this key with `collation` (`.collate(Collation::C)` renders
+    /// `col COLLATE "C" ASC`). Only fixed [`Collation`] values exist, so
+    /// there is nothing to escape.
+    pub fn collate(mut self, collation: crate::Collation) -> Self {
+        self.collation = Some(collation);
         self
     }
 

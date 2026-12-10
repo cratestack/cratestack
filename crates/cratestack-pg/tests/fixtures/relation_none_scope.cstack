@@ -1,0 +1,33 @@
+// cratestack#1447: `FilterExpr::relation_none` (the `NOT EXISTS` anti-join)
+// must apply the related model's read scope: a note the caller cannot read
+// does not count as "present".
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+model NoneAlert {
+  id Int @id
+  title String
+  notes NoneNote[] @relation(fields:[id],references:[alertId])
+
+  @@allow("read", auth() != null)
+  @@map("none_alerts")
+}
+
+model NoneNote {
+  id Int @id
+  alertId Int
+  kind String
+  ownerId Int
+  alert NoneAlert @relation(fields:[alertId],references:[id])
+
+  @@soft_delete
+  @@allow("read", ownerId == auth().id)
+  @@map("none_notes")
+}

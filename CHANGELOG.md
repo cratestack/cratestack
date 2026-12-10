@@ -25,6 +25,15 @@
 
 **Transport parity.** The server and Rust client already serve REST and RPC; TypeScript is RPC-only for the platform reason above. MCP is exempt (ADR 0002 D5).
 
+### Null-safe row match on `find_unique` / `find_many`, `COLLATE "C"` ordering, and Postgres tests for the anti-join and partition pruning (#1450, #1447)
+
+**Additive; no breaking change** (the new `collation` field of `OrderClause` only matters to code that builds one with a struct literal). Refs #1450, Refs #1447. Server-side Rust builder APIs only: nothing here is a request parameter, a procedure argument or a generated-client call, so REST and RPC (and the Rust, Dart and TypeScript clients) are unchanged by design.
+
+- **`where_row_not_distinct_from(values)`** on `find_unique` and `find_many` (and their `bind(ctx)` forms): the whole-row, null-safe match `update_many`/`delete_many` already had (#1535). `find_unique` also takes `where_` and `where_expr`, `AND`ed with the primary key; a row that has the id but differs reads as `None`. The read policy and soft delete still apply, and the filters carry through `.select(..)`.
+- **`OrderClause::collate(Collation::C)`** renders `col COLLATE "C" ASC` on Postgres (`COLLATE BINARY` on the embedded SQLite backend, the same byte order). `Collation` is a closed enum, so no collation name is ever caller text. It applies to column and relation-scalar sort keys.
+- **Tests:** `crates/cratestack-pg/tests/read_row_match.rs`, `relation_none_scope.rs` (the `NOT EXISTS` anti-join on Postgres, applying the related model's read scope and soft delete) and `partition_pruning.rs` (`EXPLAIN` shows only the matching partition scanned for `latest_per` and `where_latest` with `entry_id` bounds).
+- **Not done:** the parent-joined `latest_child(..)` form (needs a design decision), and the `= ANY(array)` bullet of #1450, which needs array columns (#1448).
+
 ### TypeScript clients verify signed streams and pin the server's keys: `openStream`, `createSealedStreamLink`, `pinnedServerKeys` (#1010)
 
 **Additive; one behaviour change.** Refs #1010 (ADR 0006 sections 6, 8 and 11). `@cratestack/cbor-web/cose` and `@cratestack/cbor-node/cose` (and `@cratestack/cbor/cose`) gain the verifying half of chain mode and the key pin of the Rust client; both are `cratestack-cose`'s `ChainVerifier` and `PinnedVerifierResolver` through WASM and the napi addon, so there is no hash or signature logic in TypeScript.
