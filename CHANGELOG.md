@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.24.0 (2026-12-10)
+
 ### Per-transaction options, a public savepoint and a bounded retry policy: `transaction_with`, `tx.savepoint`, `transaction_with_retry` (#1444)
 
 **Additive; no breaking change.** `db.transaction(..)` took no options, `run_in_isolated_tx` needs a pool and a raw `sqlx::Transaction`, and savepoints were internal. Refs #1444 (not closed: see "Not in this change").
