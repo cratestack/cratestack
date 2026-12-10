@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Signed offline queue: sign at creation, persist the exact bytes and the counter atomically (#1015, Rust client, SQLite store)
+
+**Additive; no breaking change.** Refs #1015 (ADR 0006 §5, §7; Q4 decided SQLite for `window`). TypeScript and Dart clients, the Redis store and the JSON-file store are follow-ups.
+
+- **Sign at creation:** `OfflineQueue::enqueue(call, url)` (`cratestack-client-rust`, feature `cose`) seals a call with the device's next counter as its `cti` and stores the exact sealed bytes, with the headers the seal depends on. `iat` records when the mutation was made, and nothing is re-signed at upload.
+- **Counter and bytes in one write:** the counter lives in the store (`OfflineQueueStore::last_counter`) and `OfflineQueueStore::enqueue` advances it and stores the item in one transaction, so a crash leaves both or neither and a counter is never reissued. If another writer takes the counter meanwhile, `enqueue` seals again under the new one. Purging delivered items never lowers the counter.
+- **Flush:** `OfflineQueue::flush(&reqwest::Client)` replays the stored bytes unchanged in counter order. `2xx` is delivered. A `401` (the one answer a `window` server gives to a replay, a counter below the window or a bad signature) or any other `4xx` but `408`/`429` marks the item rejected, reports it in `FlushReport::rejected` and is never retried; the flush goes on. A transport error, `408`, `429` or `5xx` stops the flush and leaves the item pending, so the same bytes are resent later.
+- **New API:** `cratestack_core::{OfflineQueueStore, QueuedRequest, QueueItem, QueueStatus, Enqueued}`; `cratestack_client_store_sqlite::SqliteStateStore` implements `OfflineQueueStore` (new tables, created on open); `cratestack_cose::CoseEnvelope::{kid, counter_cti, with_counter}`; `SealCall::counter`, `ClientEnvelope::kid`, `OfflineQueue`, `FlushReport`, `FlushStop`, `Rejection`.
+- **Not in this change:** verifying the answer's signature on flush (the stored request digest and binding are not persisted yet), upload over `/rpc/batch` (the next ticket), the idempotency-key retry path, the TypeScript, Dart and Redis queues, docs and skills pages.
+- Tests: `crates/cratestack-client-store-sqlite/tests/offline_queue_store.rs` (injected failures between the counter and the item, restart, exact bytes, verify after restart), `offline_queue_flush.rs` (end to end against `CoseEnvelope::server_windowed` with `InMemoryReplayWindowStore`: accepted then replay refused, out of order inside the window, below the window, transient failure), `crates/cratestack-cose/tests/counter_seal.rs`.
+
 ### Signed streams: chain mode, the server half (#1008, first slice)
 
 **Additive; no breaking change.** A signed request had no way to receive a `@stream` answer: it got one buffered, sealed array, or a sealed `406`. Refs #1008 (client decoding is #1009, the per-op cadence override is open).

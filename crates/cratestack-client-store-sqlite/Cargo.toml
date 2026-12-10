@@ -49,9 +49,10 @@ rusqlite.workspace = true
 axum.workspace = true
 # Plain edges: see the `decimal-rust-decimal`/`decimal-bigdecimal` feature
 # forwards above.
-cratestack-client-rust.workspace = true
+cratestack-client-rust = { workspace = true, features = ["cose"] }
 cratestack-codec-cbor.workspace = true
 cratestack-core.workspace = true
 serde.workspace = true
 tokio.workspace = true
 url.workspace = true
+reqwest.workspace = true

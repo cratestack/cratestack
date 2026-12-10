@@ -91,6 +91,12 @@ impl ClientEnvelope {
         self.cose.mode()
     }
 
+    /// The `kid` requests are signed under: the key the queue's counter is
+    /// kept for.
+    pub fn kid(&self) -> &[u8] {
+        self.cose.kid()
+    }
+
     pub(crate) fn cose(&self) -> &CoseEnvelope {
         &self.cose
     }
