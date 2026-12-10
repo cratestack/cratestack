@@ -1,0 +1,6 @@
+{
+  "name": "break-as-map-key",
+  "description": "A break where a map key is due inside a definite map.",
+  "input": "a1ff00",
+  "error": "malformed"
+}

@@ -1,0 +1,14 @@
+{
+  "name": "indefinite-array-and-map",
+  "description": "Indefinite-length array and map closed by break.",
+  "input": "9f0102ffbf616101ff",
+  "items": [
+    "9f0102ff",
+    "bf616101ff"
+  ],
+  "kinds": [
+    "output",
+    "output"
+  ],
+  "pending": ""
+}

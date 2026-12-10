@@ -119,8 +119,11 @@ async fn run_baseline(
         .strftime("%Y%m%d%H%M%S")
         .to_string();
     let baseline = Migration {
-        id: format!("{timestamp}_baseline"),
-        description: format!("baseline: adopted {table_count} existing table(s)"),
+        id: cratestack_sqlx::baseline_migration_id(&timestamp),
+        description: format!(
+            "{} adopted {table_count} existing table(s)",
+            cratestack_sqlx::BASELINE_DESCRIPTION_PREFIX
+        ),
         up_pre: None,
         up: baseline_marker_sql(table_count, &checksum),
         down: None,

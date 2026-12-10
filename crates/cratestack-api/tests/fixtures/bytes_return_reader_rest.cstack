@@ -1,0 +1,20 @@
+// cratestack#1427 fixture: bare `Bytes` procedure returns (required, optional,
+// list/stream) read by the generated Rust client. Dedicated to
+// `tests/bytes_return_reader_rest.rs`.
+
+datasource db {
+  provider = "none"
+}
+
+procedure blob(n: Int): Bytes
+  @allow(true)
+
+procedure maybeBlob(n: Int): Bytes?
+  @allow(true)
+
+procedure blobs(n: Int): Bytes[]
+  @allow(true)
+
+procedure blobStream(n: Int): Bytes[]
+  @allow(true)
+  @stream

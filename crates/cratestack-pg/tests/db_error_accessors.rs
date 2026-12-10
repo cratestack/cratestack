@@ -182,8 +182,11 @@ async fn generated_model_errors_keep_sqlstate_constraint_table_and_column() {
         .unwrap_err();
     assert_db(&err, "23001", None, Some("parcels"), None);
 
-    // `Display` is unchanged: it still prints the server message.
-    assert_eq!(err.to_string(), "database: append only");
+    // `Display` and `Debug` never print the server message; `db_message()`
+    // is the explicit way to it.
+    assert_eq!(err.db_message(), Some("append only"));
+    assert_eq!(err.to_string(), "database: sqlstate 23001, table parcels");
+    assert!(!format!("{err:?}").contains("append only"));
 }
 
 #[tokio::test]
