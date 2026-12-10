@@ -10,6 +10,7 @@ mod aggregate_expr;
 mod aggregate_group;
 mod aggregate_having;
 mod find_many;
+mod find_many_order;
 mod find_many_preview;
 mod find_many_with;
 mod find_unique;

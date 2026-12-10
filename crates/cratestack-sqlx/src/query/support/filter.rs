@@ -7,9 +7,8 @@ use cratestack_core::CratestackContext;
 
 use crate::{FilterExpr, sqlx};
 
-use super::filter_subkinds::{
-    push_coalesce_filter_query, push_json_filter_query, push_vector_distance_filter_query,
-};
+use super::filter_coalesce::push_coalesce_filter_query;
+use super::filter_subkinds::{push_json_filter_query, push_vector_distance_filter_query};
 use super::relation_scope::push_relation_filter_query;
 use super::values::push_bind_value;
 

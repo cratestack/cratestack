@@ -21,12 +21,12 @@ fn operator() -> CratestackContext {
 }
 
 async fn reset(pool: &PgPool, n: i64) {
-    query("DROP TABLE IF EXISTS items")
+    query("DROP TABLE IF EXISTS bulk_write_items")
         .execute(pool)
         .await
         .expect("drop");
     query(
-        "CREATE TABLE items (id BIGINT PRIMARY KEY, attempts BIGINT NOT NULL, \
+        "CREATE TABLE bulk_write_items (id BIGINT PRIMARY KEY, attempts BIGINT NOT NULL, \
          score BIGINT NOT NULL, note TEXT, version BIGINT NOT NULL DEFAULT 0)",
     )
     .execute(pool)
@@ -35,7 +35,7 @@ async fn reset(pool: &PgPool, n: i64) {
     for id in 1..=n {
         // Even ids carry a note, odd ids a NULL note; score = id * 10.
         let note = (id % 2 == 0).then(|| format!("n{id}"));
-        query("INSERT INTO items (id, attempts, score, note) VALUES ($1, 0, $2, $3)")
+        query("INSERT INTO bulk_write_items (id, attempts, score, note) VALUES ($1, 0, $2, $3)")
             .bind(id)
             .bind(id * 10)
             .bind(note)
@@ -46,7 +46,7 @@ async fn reset(pool: &PgPool, n: i64) {
 }
 
 async fn count(pool: &PgPool) -> i64 {
-    query("SELECT count(*) FROM items")
+    query("SELECT count(*) FROM bulk_write_items")
         .fetch_one(pool)
         .await
         .unwrap()
@@ -78,7 +78,7 @@ async fn set_expr_computes_from_the_row_and_combines_with_set() {
 
     let summary = update.run(&ctx).await.expect("set_expr update");
     assert_eq!((summary.total, summary.ok), (3, 3));
-    let rows = query("SELECT id, attempts, score, version FROM items ORDER BY id")
+    let rows = query("SELECT id, attempts, score, version FROM bulk_write_items ORDER BY id")
         .fetch_all(pool)
         .await
         .unwrap();
@@ -107,7 +107,7 @@ async fn set_expr_computes_from_the_row_and_combines_with_set() {
         .await
         .expect("mixed update");
     assert_eq!(summary.total, 1);
-    let row = query("SELECT attempts, note FROM items WHERE id = 4")
+    let row = query("SELECT attempts, note FROM bulk_write_items WHERE id = 4")
         .fetch_one(pool)
         .await
         .unwrap();
@@ -150,7 +150,7 @@ async fn bounded_update_many_and_delete_many_take_the_first_rows_in_order() {
         .await
         .expect("bounded update");
     assert_eq!(summary.total, 3);
-    let bumped: Vec<i64> = query("SELECT id FROM items WHERE attempts = 1 ORDER BY id")
+    let bumped: Vec<i64> = query("SELECT id FROM bulk_write_items WHERE attempts = 1 ORDER BY id")
         .fetch_all(pool)
         .await
         .unwrap()
@@ -171,7 +171,7 @@ async fn bounded_update_many_and_delete_many_take_the_first_rows_in_order() {
         .await
         .expect("bounded delete");
     assert_eq!(summary.total, 4);
-    let left: Vec<i64> = query("SELECT id FROM items ORDER BY id")
+    let left: Vec<i64> = query("SELECT id FROM bulk_write_items ORDER BY id")
         .fetch_all(pool)
         .await
         .unwrap()
@@ -272,7 +272,7 @@ async fn null_safe_filters_match_null_columns_and_whole_rows() {
         .await
         .expect("row compare delete");
     assert_eq!(summary.total, 2);
-    let ids: Vec<i64> = query("SELECT id FROM items ORDER BY id")
+    let ids: Vec<i64> = query("SELECT id FROM bulk_write_items ORDER BY id")
         .fetch_all(pool)
         .await
         .unwrap()

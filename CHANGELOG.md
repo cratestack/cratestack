@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+
+
 ### `HAVING` on grouped aggregates, and grouped aggregates on SQLite (#1446, second slice)
 
 **Additive; no breaking change.** Refs #1446.
@@ -35,6 +37,8 @@
 - **Migrations (SQLite):** `@generated` writes `GENERATED ALWAYS AS (...) STORED` in `CREATE TABLE`; `ADD COLUMN` of a stored column is a comment (SQLite refuses it). SQLite has no identity column: `@identity` writes a comment and no clause. The embedded runtime's own table builder does not know either attribute yet.
 - **Not in this change:** 16/32-bit integer scalars, array columns, `Json` as `jsonb` and `Bytes` length checks (the rest of #1448).
 - Tests: `crates/cratestack-pg/tests/generated_columns.rs` (real Postgres), the parser, migrate emitter and client tests named in the PR.
+
+## 0.24.0 (2026-12-10)
 
 ### Per-transaction options, a public savepoint and a bounded retry policy: `transaction_with`, `tx.savepoint`, `transaction_with_retry` (#1444)
 
