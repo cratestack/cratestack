@@ -10,6 +10,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 cratestack-codec-cbor = { path = ".." }
+cratestack-core = { path = "../../cratestack-core" }
 
 [[bin]]
 name = "cbor_seq_chunk_decoder"
