@@ -82,6 +82,32 @@ impl<'de> Visitor<'de> for LenientBytesVisitor {
     }
 }
 
+impl From<LenientBytes> for Vec<u8> {
+    fn from(bytes: LenientBytes) -> Self {
+        bytes.0
+    }
+}
+
+/// `Option<Vec<u8>>` newtype for a bare `Bytes?` procedure return on a
+/// client: a CBOR null/JSON `null` is `None`, anything else decodes
+/// through [`LenientBytes`]. A newtype rather than `Option<LenientBytes>`
+/// because `Option<A>: Into<Option<B>>` does not exist.
+pub struct LenientOptionalBytes(pub Option<Vec<u8>>);
+
+impl<'de> Deserialize<'de> for LenientOptionalBytes {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Ok(Self(
+            Option::<LenientBytes>::deserialize(deserializer)?.map(|bytes| bytes.0),
+        ))
+    }
+}
+
+impl From<LenientOptionalBytes> for Option<Vec<u8>> {
+    fn from(bytes: LenientOptionalBytes) -> Self {
+        bytes.0
+    }
+}
+
 /// A required `Bytes` field — `Vec<u8>`.
 pub fn deserialize_bytes<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<u8>, D::Error> {
     LenientBytes::deserialize(deserializer).map(|bytes| bytes.0)

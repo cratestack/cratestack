@@ -41,11 +41,20 @@ pub(super) fn build_subscribe_handler(model: &Model) -> proc_macro2::TokenStream
                     return ::cratestack::__private::encode_subscribe_error(&error);
                 }
             };
+            let slot = match ::cratestack::__private::admit_subscribe_stream(
+                &client_ip_ctx.extensions,
+                &ctx,
+                client_ip_ctx.peer.map(|peer| peer.ip()),
+            ) {
+                Ok(slot) => slot,
+                Err(error) => return ::cratestack::__private::encode_subscribe_error(&error),
+            };
             // The model's own feed, not the dispatcher: this router holds no
             // `ProcedureRegistry` for a schema's subscription procedures.
-            ::cratestack::__private::serve_subscription_with(
+            ::cratestack::__private::serve_subscription_admitted(
                 binding,
                 &client_ip_ctx.extensions,
+                slot,
                 super::subscriptions::#open(&state.db, raw_query, ctx, binding.codec()),
             )
             .await

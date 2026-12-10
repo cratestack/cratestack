@@ -211,6 +211,12 @@ fn synthesize_object(
     in_progress.push(type_name.to_owned());
     let mut object = Map::with_capacity(fields.len());
     for field in fields {
+        // A `@server_only` field is `#[serde(skip)]` on the generated
+        // struct, so the real server never writes it into a response, however
+        // the model is reached (directly, as a `Page`/list item or nested).
+        if crate::model_attrs::is_server_only_field(field) {
+            continue;
+        }
         let value = crate::field_value::synthesize_field(schema, owner, field, in_progress);
         // Pop before propagating an error too, so a caller that catches
         // and continues (none does today, but this keeps the invariant

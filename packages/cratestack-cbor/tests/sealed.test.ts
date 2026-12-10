@@ -9,7 +9,7 @@ import {
   type CoseOpened,
 } from "@cratestack/ts-types";
 import { describe, expect, it } from "vitest";
-import { createSealedFetch, createSealedLink, SealRequired } from "../src/sealed.js";
+import { createSealedFetch, createSealedLink, SealRequired, sealedFetch } from "../src/sealed.js";
 
 const MEDIA = 'application/cose; cose-type="cose-sign1"';
 const SHA = "ab".repeat(32);
@@ -171,8 +171,9 @@ describe("createSealedFetch (REST)", () => {
       cose,
       basePath: "/api",
       contracts: {
+        "POST /widgets/{id}": SHA,
+        "POST /widgets/search": SHA,
         "GET /widgets/{id}": SHA,
-        "GET /widgets/search": SHA,
         "PUT /accounts/{account}/payments/{id}": SHA,
         "GET /health-nope": SHA,
       },
@@ -203,15 +204,52 @@ describe("createSealedFetch (REST)", () => {
     expect(new TextDecoder().decode(seen.sealed[0]?.payload)).toBe('{"n":1}');
   });
 
-  it("prefers the more literal template, seals a GET with an empty payload, passes unmatched calls through", async () => {
+  it("prefers the more literal template, seals a bodiless call with an empty payload, passes unmatched calls through", async () => {
     const seen = newSeen();
     const { fetchFn, calls } = sealing(fakeCose(seen), seen);
-    await fetchFn("https://x/api/widgets/search");
+    await fetchFn("https://x/api/widgets/search", { method: "POST" });
     expect(seen.sealed[0]?.binding.route).toBe("/widgets/search");
     expect(seen.sealed[0]?.payload).toHaveLength(0);
-    await fetchFn("https://x/api/elsewhere", { method: "GET", headers: { a: "b" } });
+    await fetchFn("https://x/api/elsewhere", { method: "PUT", headers: { a: "b" } });
     expect(seen.sealed).toHaveLength(1);
     expect(new Headers(calls[1]?.init.headers).get("a")).toBe("b");
+  });
+
+  it("refuses a GET or HEAD before sealing: fetch cannot carry the sealed body (#1407)", async () => {
+    const seen = newSeen();
+    const calls: string[] = [];
+    // Like a real `fetch`: a body on a GET or HEAD is a TypeError.
+    const strictFetch = (async (u: RequestInfo | URL, i?: RequestInit) => {
+      calls.push(String(u));
+      const method = (i?.method ?? "GET").toUpperCase();
+      if ((method === "GET" || method === "HEAD") && i?.body != null) {
+        throw new TypeError("Request with GET/HEAD method cannot have body.");
+      }
+      return coseResponse();
+    }) as typeof fetch;
+    const fetchFn = createSealedFetch({
+      cose: fakeCose(seen),
+      basePath: "/api",
+      contracts: { "GET /widgets/{id}": SHA },
+      fetch: strictFetch,
+    });
+    for (const init of [undefined, { method: "GET" }]) {
+      await expect(fetchFn("https://x/api/widgets/w1", init)).rejects.toMatchObject({
+        name: "CoseFailure",
+        code: "misuse",
+      });
+    }
+    await expect(fetchFn(new Request("https://x/api/widgets/w1"))).rejects.toBeInstanceOf(
+      CoseFailure,
+    );
+    const target = { route: "/widgets/{id}", pathParams: ["w1"], contractSha: new Uint8Array(32) };
+    await expect(
+      sealedFetch(strictFetch, fakeCose(seen), target, "https://x/api/widgets/w1", {
+        method: "head",
+      }),
+    ).rejects.toMatchObject({ code: "misuse" });
+    expect(seen.sealed).toHaveLength(0);
+    expect(calls).toHaveLength(0);
   });
 
   it("maps the reply: payload type header, no-body statuses, content type", async () => {
@@ -222,7 +260,7 @@ describe("createSealedFetch (REST)", () => {
       () =>
         coseResponse(200, { "cratestack-payload-type": "application/json", "content-length": "2" }),
     );
-    const response = await fetchFn("https://x/api/widgets/w1");
+    const response = await fetchFn("https://x/api/widgets/w1", { method: "POST" });
     expect(seen.opened[0]).toEqual({ status: 200, payloadType: "application/json" });
     expect(response.headers.get("content-type")).toBe("application/json");
     expect(response.headers.has("cratestack-payload-type")).toBe(false);
@@ -231,7 +269,7 @@ describe("createSealedFetch (REST)", () => {
     const empty = sealing(fakeCose(newSeen(), { payload: new Uint8Array() }), newSeen(), () =>
       coseResponse(204),
     );
-    expect((await empty.fetchFn("https://x/api/widgets/w1")).status).toBe(204);
+    expect((await empty.fetchFn("https://x/api/widgets/w1", { method: "POST" })).status).toBe(204);
   });
 
   it("returns an unsigned refusal untouched, and never believes an unsigned success", async () => {
@@ -243,14 +281,14 @@ describe("createSealedFetch (REST)", () => {
         () =>
           new Response('{"code":"x"}', { status, headers: { "content-type": "application/json" } }),
       );
-      expect((await fetchFn("https://x/api/widgets/w1")).status).toBe(status);
+      expect((await fetchFn("https://x/api/widgets/w1", { method: "POST" })).status).toBe(status);
     }
     const { fetchFn } = sealing(
       fakeCose(seen),
       seen,
       () => new Response('{"id":"forged"}', { headers: { "content-type": "application/json" } }),
     );
-    await expect(fetchFn("https://x/api/widgets/w1")).rejects.toMatchObject({
+    await expect(fetchFn("https://x/api/widgets/w1", { method: "POST" })).rejects.toMatchObject({
       code: "rejected",
       message: "",
     });
@@ -264,7 +302,9 @@ describe("createSealedFetch (REST)", () => {
       throw new CoseFailure("rejected", "");
     };
     const { fetchFn } = sealing(cose, seen);
-    await expect(fetchFn("https://x/api/widgets/w1")).rejects.toBeInstanceOf(CoseFailure);
+    await expect(fetchFn("https://x/api/widgets/w1", { method: "POST" })).rejects.toBeInstanceOf(
+      CoseFailure,
+    );
   });
 
   it("normalizes trailing slashes in basePath in linear time", async () => {
@@ -272,10 +312,10 @@ describe("createSealedFetch (REST)", () => {
     const fetchFn = createSealedFetch({
       cose: fakeCose(seen),
       basePath: "/api///",
-      contracts: { "GET /widgets/search": SHA },
+      contracts: { "POST /widgets/search": SHA },
       fetch: (async () => coseResponse()) as typeof fetch,
     });
-    await fetchFn("https://x/api/widgets/search");
+    await fetchFn("https://x/api/widgets/search", { method: "POST" });
     expect(seen.sealed[0]?.binding.route).toBe("/widgets/search");
 
     const started = performance.now();
@@ -283,10 +323,10 @@ describe("createSealedFetch (REST)", () => {
     const slowFetch = createSealedFetch({
       cose: fakeCose(newSeen()),
       basePath: pathological,
-      contracts: { "GET /widgets/search": SHA },
+      contracts: { "POST /widgets/search": SHA },
       fetch: (async () => coseResponse()) as typeof fetch,
     });
-    await slowFetch("https://x/widgets/search");
+    await slowFetch("https://x/widgets/search", { method: "POST" });
     expect(performance.now() - started).toBeLessThan(200);
   });
 });

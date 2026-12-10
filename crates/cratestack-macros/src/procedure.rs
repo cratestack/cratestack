@@ -44,7 +44,6 @@ pub(crate) use registry_method::{
 };
 use types::procedure_stream_item_tokens;
 
-pub(crate) use types::procedure_client_output_item_tokens;
 /// Re-exported for `crate::query` (cratestack#867): a `query`'s `Args`
 /// struct and result-type tokens are a procedure's, resolved against the
 /// same `type`/`enum` declarations at the same module depth. Sharing the
@@ -52,6 +51,7 @@ pub(crate) use types::procedure_client_output_item_tokens;
 /// through the `ProcedureArgs` impl emitted here — work for a `query`
 /// with no new machinery (design §6).
 pub(crate) use types::{generate_procedure_args_struct, procedure_output_tokens};
+pub(crate) use types::{procedure_client_bytes_wire_tokens, procedure_client_output_item_tokens};
 
 pub(crate) fn generate_procedure_module(
     procedure: &Procedure,

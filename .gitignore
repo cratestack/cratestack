@@ -53,3 +53,6 @@ __pycache__/
 # ADR 0017) was swept into a commit by `git add -A` precisely because
 # nothing ignored it there.
 .dart_tool/
+crates/cratestack-codec-cbor/fuzz/target
+crates/cratestack-codec-cbor/fuzz/corpus
+crates/cratestack-codec-cbor/fuzz/artifacts

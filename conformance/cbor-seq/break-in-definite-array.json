@@ -1,0 +1,6 @@
+{
+  "name": "break-in-definite-array",
+  "description": "A break inside a definite-length array.",
+  "input": "81ff",
+  "error": "malformed"
+}

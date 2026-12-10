@@ -201,3 +201,7 @@ const cose = await createCoseClient({
 `cose` may be a function `({ route, method }) => CoseClient | undefined` to seal with Sign1 before a session,
 Mac0 after it, and not at all for anonymous calls. Every failed verification rejects with a `CoseFailure`
 whose `code` is `rejected` and whose message is empty.
+
+**A sealed REST `GET` or `HEAD` is refused**, with a `CoseFailure` of code `misuse` before any `fetch`: the server
+expects the COSE message as the request body, and `fetch` (browsers, Node) refuses a body on those methods
+(cratestack#1407). Use the RPC transport for reads that must be sealed from TypeScript.

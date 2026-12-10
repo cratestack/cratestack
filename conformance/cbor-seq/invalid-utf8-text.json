@@ -1,0 +1,6 @@
+{
+  "name": "invalid-utf8-text",
+  "description": "Text string holding 0xff.",
+  "input": "61ff",
+  "error": "malformed"
+}

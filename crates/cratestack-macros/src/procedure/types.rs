@@ -15,9 +15,11 @@ use crate::validators::{Validating, generate_args_validate_impl, procedure_valid
 
 use super::type_tokens::procedure_type_tokens;
 
-pub(crate) use super::type_tokens::procedure_client_output_item_tokens;
 pub(crate) use super::type_tokens::procedure_output_tokens;
 pub(super) use super::type_tokens::procedure_stream_item_tokens;
+pub(crate) use super::type_tokens::{
+    procedure_client_bytes_wire_tokens, procedure_client_output_item_tokens,
+};
 
 /// `Args` field specs for a procedure's argument list, on both the server
 /// and client sides — they emit the identical field set, so one builder

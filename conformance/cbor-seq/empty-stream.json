@@ -1,0 +1,8 @@
+{
+  "name": "empty-stream",
+  "description": "No bytes at all: no items, nothing pending.",
+  "input": "",
+  "items": [],
+  "kinds": [],
+  "pending": ""
+}
