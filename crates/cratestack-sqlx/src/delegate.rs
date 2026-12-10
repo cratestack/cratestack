@@ -10,6 +10,7 @@ mod model_batch;
 mod scoped;
 mod scoped_aggregate;
 mod scoped_batch;
+mod scoped_claim;
 mod scoped_delete;
 mod scoped_find_many;
 mod scoped_find_many_projected;
@@ -28,6 +29,7 @@ pub use scoped_aggregate::{ScopedAggregate, ScopedAggregateColumn, ScopedAggrega
 pub use scoped_batch::{
     ScopedBatchCreate, ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert,
 };
+pub use scoped_claim::{ScopedClaim, ScopedClaimSet};
 pub use scoped_delete::{ScopedDeleteMany, ScopedDeleteRecord};
 pub use scoped_find_many::ScopedFindMany;
 pub use scoped_find_many_projected::ScopedProjectedFindMany;

@@ -6,7 +6,7 @@ mod write;
 pub use batch::{BatchCreate, BatchDelete, BatchGet, BatchUpdate, BatchUpdateItem, BatchUpsert};
 pub use read::{
     Aggregate, AggregateColumn, AggregateCount, AggregateExpr, FindMany, FindManyWith, FindUnique,
-    GroupedAggregate, ProjectedFindMany, ProjectedFindUnique, WideInt, agg,
+    GroupedAggregate, Lock, ProjectedFindMany, ProjectedFindUnique, WideInt, agg,
 };
 #[cfg(test)]
 pub(crate) use support::evaluate_input_predicate_for_tests;
@@ -20,8 +20,8 @@ pub(crate) use support::{
 };
 #[allow(unused_imports)]
 pub use write::{
-    CreateRecord, DeleteMany, DeleteRecord, InsertIfAbsent, UpdateMany, UpdateManySet,
-    UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord, UpsertRecordDoNothing,
-    create_record_with_executor, render_update_many_preview_sql, render_update_preview_sql,
-    update_record_with_executor,
+    Claim, ClaimSet, CreateRecord, DeleteMany, DeleteRecord, InsertIfAbsent, UpdateMany,
+    UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
+    UpsertRecordDoNothing, create_record_with_executor, render_update_many_preview_sql,
+    render_update_preview_sql, update_record_with_executor,
 };

@@ -14,6 +14,7 @@ mod find_many_with;
 mod find_unique;
 mod projected_find_many;
 mod projected_find_unique;
+mod row_lock;
 mod side_load;
 mod wide_int;
 
@@ -27,6 +28,9 @@ pub use find_many_with::FindManyWith;
 pub use find_unique::FindUnique;
 pub use projected_find_many::ProjectedFindMany;
 pub use projected_find_unique::ProjectedFindUnique;
+pub use row_lock::Lock;
+pub(crate) use row_lock::RowLock;
+
 pub use wide_int::WideInt;
 
 /// Free functions that build [`AggregateExpr`]s for `.select([..])`.
