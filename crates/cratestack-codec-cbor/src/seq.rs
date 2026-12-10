@@ -37,24 +37,45 @@ impl CborSeqChunkDecoder {
     /// every complete top-level CBOR item now in it. Drains those bytes
     /// from the buffer; any trailing bytes that don't yet form a
     /// complete item stay buffered for the next call.
+    ///
+    /// On a framing error the items found before it are dropped with the
+    /// `Err`; a caller that must act on them (a server answering the
+    /// frames that arrived before the garbage) uses
+    /// [`feed_chunk_partial`](Self::feed_chunk_partial).
     pub fn feed_chunk(&mut self, chunk: &[u8]) -> Result<Vec<Vec<u8>>, CratestackError> {
+        match self.feed_chunk_partial(chunk) {
+            (items, None) => Ok(items),
+            (_, Some(error)) => Err(error),
+        }
+    }
+
+    /// [`feed_chunk`](Self::feed_chunk) that keeps what it found: the
+    /// complete items before a framing error come back with the error, so
+    /// the outcome does not depend on how the bytes were chunked. After an
+    /// error the decoder is spent and must not be fed again.
+    pub fn feed_chunk_partial(&mut self, chunk: &[u8]) -> (Vec<Vec<u8>>, Option<CratestackError>) {
         self.buffer.extend_from_slice(chunk);
         let mut items: Vec<Vec<u8>> = Vec::new();
         let mut consumed = 0;
+        let mut failure = None;
         loop {
             let remaining = &self.buffer[consumed..];
             if remaining.is_empty() {
                 break;
             }
-            check_depth(remaining, MAX_ITEM_DEPTH)?;
+            if let Err(error) = check_depth(remaining, MAX_ITEM_DEPTH) {
+                failure = Some(error);
+                break;
+            }
             let mut decoder = minicbor::decode::Decoder::new(remaining);
             match decoder.skip() {
                 Ok(()) => {
                     let item_len = decoder.position();
                     if item_len == 0 {
-                        return Err(CratestackError::Codec(
+                        failure = Some(CratestackError::Codec(
                             "cbor-seq decoder made no progress".to_owned(),
                         ));
+                        break;
                     }
                     items.push(remaining[..item_len].to_vec());
                     consumed += item_len;
@@ -64,16 +85,17 @@ impl CborSeqChunkDecoder {
                     break;
                 }
                 Err(error) => {
-                    return Err(CratestackError::Codec(format!(
+                    failure = Some(CratestackError::Codec(format!(
                         "cbor-seq decode failed: {error}",
                     )));
+                    break;
                 }
             }
         }
         if consumed > 0 {
             self.buffer.drain(..consumed);
         }
-        Ok(items)
+        (items, failure)
     }
 
     /// [`feed_chunk`](Self::feed_chunk), each item classified: a data item,

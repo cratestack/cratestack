@@ -40,17 +40,33 @@
 //! generic over its `Auth` parameter independently of the router's own,
 //! so this only changes which concrete `AuthProvider` batch dispatch
 //! hands them for the lifetime of one HTTP request.
+//!
+//! ## Two body shapes, one per-frame path
+//!
+//! A `Content-Type: application/cbor-seq` body (cratestack#1000) is read
+//! incrementally by [`batch_seq`] instead of buffered; both shapes
+//! dispatch each frame through the same `rpc_batch_frame` ([`batch_frame`]),
+//! so a frame behaves identically in either. The streamed form
+//! authenticates the envelope against an empty body, since the body has
+//! not arrived (ADR 0005, "the cbor-seq batch upload").
 
 use quote::quote;
 
+use super::{batch_frame, batch_seq};
+
 pub(super) fn build_batch_block() -> proc_macro2::TokenStream {
+    let frame_fn = batch_frame::build_frame_fn();
+    let seq_fn = batch_seq::build_seq_fn();
     quote! {
+        #frame_fn
+        #seq_fn
+
         async fn rpc_batch_dispatch<R, CR, C, Auth>(
             ::cratestack::axum::extract::State(state):
                 ::cratestack::axum::extract::State<RpcRouterState<R, CR, C, Auth>>,
             headers: ::cratestack::axum::http::HeaderMap,
             client_ip_ctx: ClientIpContext,
-            body: ::cratestack::axum::body::Bytes,
+            request: ::cratestack::axum::extract::Request,
         ) -> ::cratestack::axum::response::Response
         where
             R: super::procedures::ProcedureRegistry,
@@ -61,15 +77,40 @@ pub(super) fn build_batch_block() -> proc_macro2::TokenStream {
             if headers.get(::cratestack::axum::http::header::CONTENT_TYPE).is_some()
                 && headers.get("idempotency-key").is_some()
             {
+                // A cbor-seq batch's refusal is an ordinary body (`batch_seq`).
+                let mut error_headers = headers.clone();
+                if ::cratestack::__private::is_cbor_seq_batch(&headers) {
+                    error_headers.insert(
+                        ::cratestack::axum::http::header::ACCEPT,
+                        ::cratestack::axum::http::HeaderValue::from_static(
+                            "application/cbor, application/json;q=0.5",
+                        ),
+                    );
+                }
                 return rpc_dispatch_error(
                     &state,
-                    &headers,
+                    &error_headers,
                     ::cratestack::CratestackError::BadRequest(
                         "Idempotency-Key header is not supported on /rpc/batch; \
                          use the per-frame `idem` field instead".to_owned(),
                     ),
                 );
             }
+
+            if ::cratestack::__private::is_cbor_seq_batch(&headers) {
+                return rpc_batch_seq_dispatch(state, headers, client_ip_ctx, request).await;
+            }
+
+            // The request body, bounded by the router's `DefaultBodyLimit`
+            // exactly as the `Bytes` extractor this handler used to take.
+            let body = match <::cratestack::axum::body::Bytes as
+                ::cratestack::axum::extract::FromRequest<()>>::from_request(request, &()).await
+            {
+                Ok(body) => body,
+                Err(rejection) => {
+                    return ::cratestack::axum::response::IntoResponse::into_response(rejection);
+                }
+            };
 
             let frames: Vec<::cratestack::rpc::RpcRequest> =
                 match ::cratestack::__private::decode_rpc_body(&state.codec, &headers, &body) {
@@ -122,25 +163,8 @@ pub(super) fn build_batch_block() -> proc_macro2::TokenStream {
             let mut responses: Vec<::cratestack::rpc::RpcResponseFrame> =
                 Vec::with_capacity(frames.len());
             for frame in frames {
-                // Re-encode the frame's opaque `input` (an `RpcFrameValue`,
-                // which keeps CBOR byte strings) back to codec bytes so we
-                // can route it through the same dispatcher as unary.
-                let input_bytes = match ::cratestack::__private::encode_rpc_value(
-                    &state.codec, &headers, &frame.input,
-                ).await {
-                    Ok(bytes) => bytes,
-                    Err(error) => {
-                        responses.push(::cratestack::rpc::RpcResponseFrame::err(frame.id, &error));
-                        continue;
-                    }
-                };
-
-                // Per-frame state clone — we can't `move` the original
-                // because the loop owns it. `auth_provider` is the
-                // envelope-level `cached_auth` (see above), NOT
-                // `state.auth_provider` — every frame shares the one
-                // real verdict instead of each independently
-                // re-authenticating a fabricated per-op identity.
+                // `auth_provider` is the envelope-level `cached_auth`, NOT
+                // `state.auth_provider` — see this file's module doc.
                 let frame_state = RpcRouterState {
                     db: state.db.clone(),
                     registry: state.registry.clone(),
@@ -148,20 +172,10 @@ pub(super) fn build_batch_block() -> proc_macro2::TokenStream {
                     codec: state.codec.clone(),
                     auth_provider: cached_auth.clone(),
                 };
-                let frame_headers = headers.clone();
-                let frame_client_ip_ctx = client_ip_ctx.clone();
-                let response = rpc_dispatch_inner(
-                    frame_state,
-                    frame_headers,
-                    &frame.op,
-                    ::cratestack::axum::body::Bytes::from(input_bytes),
-                    frame_client_ip_ctx,
-                ).await;
-
-                let frame_result = ::cratestack::rpc::response_to_frame(
-                    frame.id, response, &state.codec, &headers,
-                ).await;
-                responses.push(frame_result);
+                responses.push(
+                    rpc_batch_frame(frame_state, headers.clone(), client_ip_ctx.clone(), frame)
+                        .await,
+                );
             }
 
             ::cratestack::encode_transport_result_with_status_for::<

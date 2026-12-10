@@ -112,13 +112,13 @@ sha2.workspace = true
 # starts its own runtime or listens on a socket; it's a library the host
 # binary drives.
 tokio = { workspace = true, features = ["sync", "time"] }
+http-body-util.workspace = true
 tower.workspace = true
 tracing.workspace = true
 url.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
-http-body-util.workspace = true
 minicbor-serde.workspace = true
 tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread", "test-util", "time"] }
 tracing-subscriber.workspace = true

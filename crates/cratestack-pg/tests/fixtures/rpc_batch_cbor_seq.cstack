@@ -1,0 +1,15 @@
+// cratestack#1000: `POST /rpc/batch` with an `application/cbor-seq` body.
+// No database, so `tests/rpc_batch_cbor_seq.rs` always runs.
+
+transport rpc
+
+datasource db {
+  provider = "none"
+}
+
+type PingArgs {
+  message String
+}
+
+procedure ping(args: PingArgs): PingArgs
+  @allow(auth() != null)
