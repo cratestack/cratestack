@@ -1,0 +1,21 @@
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+// cratestack#1449: an `@@id([...])` state-machine log on the embedded
+// runtime. Typed builders only; there is no wire surface to serve it on.
+model JobTransition {
+  jobId Int
+  seq Int
+  state String
+  note String?
+
+  @@id([jobId, seq])
+}
+
+// An ordinary single-`@id` model beside it: no regression.
+model Plain {
+  id Int @id
+  label String
+}

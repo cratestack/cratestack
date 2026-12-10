@@ -3,9 +3,13 @@
 //! predicate, and by [`crate::analysis`], which classifies each one, so the
 //! two read every rule's structure the same way.
 //!
-//! A term runs to the next `&&` or `||` at parenthesis depth zero, counting
-//! every `(` and `)`, including any inside a string literal. That is the
-//! macros' original reading, kept exactly (see the changelog).
+//! A term runs to the next `&&` or `||` at parenthesis depth zero. A string
+//! literal is read whole by [`super::literal::Items`], so a parenthesis or
+//! operator inside one is never counted. The old scanner counted them, so a
+//! literal holding one is refused with an error naming the term rather than
+//! re-read (see [`super::literal`] and the changelog).
+
+use super::literal::{Item, Items, refusal, unterminated};
 
 /// A parsed policy expression.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -95,30 +99,50 @@ impl<'a> PolicyExpressionParser<'a> {
 
     fn parse_term(&mut self) -> Result<PolicyAst, String> {
         let start = self.cursor;
+        let rest = &self.input[start..];
+        let mut end = rest.len();
         let mut depth = 0usize;
-        while let Some(ch) = self.peek() {
-            if ch == '(' {
-                depth += 1;
-            } else if ch == ')' {
-                if depth == 0 {
-                    break;
+        let mut refused = None;
+        let mut open_quote = false;
+        for item in Items::new(rest) {
+            match item {
+                Item::Char(_, '(') => {
+                    depth += 1;
                 }
-                depth -= 1;
-            }
-
-            if depth == 0 {
-                let remaining = &self.input[self.cursor..];
-                if remaining.starts_with("&&") || remaining.starts_with("||") {
-                    break;
+                Item::Char(index, ')') => {
+                    if depth == 0 {
+                        end = index;
+                        break;
+                    }
+                    depth -= 1;
                 }
+                Item::Char(index, _) => {
+                    let here = &rest[index..];
+                    if depth == 0 && (here.starts_with("&&") || here.starts_with("||")) {
+                        end = index;
+                        break;
+                    }
+                }
+                Item::Literal {
+                    start: from,
+                    end: to,
+                    refused: Some(token),
+                } => refused = refused.or(Some((&rest[from..to], token))),
+                Item::Literal { .. } => {}
+                Item::Unterminated(_) => open_quote = true,
             }
-
-            self.cursor += ch.len_utf8();
         }
+        self.cursor = start + end;
 
-        let term = self.input[start..self.cursor].trim();
+        let term = rest[..end].trim();
         if term.is_empty() {
             return Err("policy expression contains an empty term".to_owned());
+        }
+        if let Some((literal, token)) = refused {
+            return Err(refusal(term, literal, token));
+        }
+        if open_quote {
+            return Err(unterminated(term));
         }
         Ok(PolicyAst::Term(term.to_owned()))
     }

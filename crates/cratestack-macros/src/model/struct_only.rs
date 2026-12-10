@@ -66,12 +66,15 @@ pub(crate) fn generate_model_struct_only(
 /// pair returned rows back to their input position. Backend-agnostic — same
 /// impl works on server (sqlx) and embedded (rusqlite) since it only
 /// touches in-memory model fields.
-pub(crate) fn generate_primary_key_accessor_impl(model: &Model) -> proc_macro2::TokenStream {
+pub(crate) fn generate_primary_key_accessor_impl(
+    model: &Model,
+    key_backend: crate::shared::composite_key::KeyBackend,
+) -> proc_macro2::TokenStream {
     if let Some(fields) = crate::shared::composite_key::composite_key_fields(model) {
         let model_ident = ident(&model.name);
         let key_type = crate::shared::composite_key::primary_key_type(model, &quote! { self });
         let names: Vec<_> = fields.iter().map(|f| ident(&f.name)).collect();
-        let key_def = crate::shared::composite_key::generate_composite_key_type(model);
+        let key_def = crate::shared::composite_key::generate_composite_key_type(model, key_backend);
         return quote! {
             #key_def
             impl ::cratestack::ModelPrimaryKey<#key_type> for #model_ident {

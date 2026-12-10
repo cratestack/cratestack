@@ -1,0 +1,30 @@
+// cratestack#1448 / #1450: list-valued scalar fields are Postgres array
+// columns. `Ar` prefix: the table (`ar_rows`) must not collide with another
+// fixture's on a shared test Postgres (`fixture_table_names.rs`).
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth ArOperator {
+  id Int
+}
+
+model ArRow {
+  id Int @id
+  tags String[]
+  counts Int[]
+  bigs BigInt[]
+  refs Uuid[]
+  flags Boolean[]
+  ratios Float[]
+  stamps DateTime[]
+  ext Uuid
+  seq BigInt
+  label String
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+  @@allow("update", auth() != null)
+}

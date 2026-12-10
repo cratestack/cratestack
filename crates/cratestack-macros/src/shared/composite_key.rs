@@ -41,9 +41,19 @@ pub(crate) fn primary_key_type(model: &Model, models_path: &TokenStream) -> Toke
     rust_type_tokens(&primary_key.ty)
 }
 
-/// The key struct, its constructors, and its `PgKey` impl. Emitted inside
-/// `pub mod models`, next to the model struct.
-pub(crate) fn generate_composite_key_type(model: &Model) -> TokenStream {
+/// Which runtime's key-binding trait the key struct implements. Exactly one
+/// per composer, so no code crosses between the facades.
+#[derive(Clone, Copy)]
+pub(crate) enum KeyBackend {
+    /// `include_server_schema!(.., db = Postgres)`: `PgKey`.
+    Postgres,
+    /// `include_embedded_schema!`: `SqliteKey`.
+    Sqlite,
+}
+
+/// The key struct, its constructors, and its `PgKey` / `SqliteKey` impl.
+/// Emitted inside `pub mod models`, next to the model struct.
+pub(crate) fn generate_composite_key_type(model: &Model, backend: KeyBackend) -> TokenStream {
     let Some(fields) = composite_key_fields(model) else {
         return quote! {};
     };
@@ -54,19 +64,10 @@ pub(crate) fn generate_composite_key_type(model: &Model) -> TokenStream {
     );
     let names: Vec<_> = fields.iter().map(|f| ident(&f.name)).collect();
     let types: Vec<_> = fields.iter().map(|f| rust_type_tokens(&f.ty)).collect();
-    let binds = names.iter().enumerate().map(|(index, name)| {
-        let separator = if index == 0 {
-            quote! {}
-        } else {
-            quote! { query.push(" AND "); }
-        };
-        quote! {
-            #separator
-            query.push(columns[#index]).push(" = ");
-            query.push_bind(self.#name);
-        }
-    });
-    let arity = names.len();
+    let key_impl = match backend {
+        KeyBackend::Postgres => pg_key_impl(&key, &names),
+        KeyBackend::Sqlite => sqlite_key_impl(&key, &names),
+    };
     quote! {
         #[doc = #doc]
         #[derive(Debug, Clone, PartialEq)]
@@ -86,6 +87,25 @@ pub(crate) fn generate_composite_key_type(model: &Model) -> TokenStream {
             }
         }
 
+        #key_impl
+    }
+}
+
+fn pg_key_impl(key: &syn::Ident, names: &[syn::Ident]) -> TokenStream {
+    let binds = names.iter().enumerate().map(|(index, name)| {
+        let separator = if index == 0 {
+            quote! {}
+        } else {
+            quote! { query.push(" AND "); }
+        };
+        quote! {
+            #separator
+            query.push(columns[#index]).push(" = ");
+            query.push_bind(self.#name);
+        }
+    });
+    let arity = names.len();
+    quote! {
         impl ::cratestack::PgKey for #key {
             fn push_match(
                 self,
@@ -94,6 +114,16 @@ pub(crate) fn generate_composite_key_type(model: &Model) -> TokenStream {
             ) {
                 debug_assert_eq!(columns.len(), #arity);
                 #(#binds)*
+            }
+        }
+    }
+}
+
+fn sqlite_key_impl(key: &syn::Ident, names: &[syn::Ident]) -> TokenStream {
+    quote! {
+        impl ::cratestack::SqliteKey for #key {
+            fn into_key_values(self) -> ::std::vec::Vec<::cratestack::SqlValue> {
+                ::std::vec![#(::cratestack::IntoSqlValue::into_sql_value(self.#names)),*]
             }
         }
     }

@@ -39,8 +39,7 @@ pub enum ProcedureTerm<'a> {
 }
 
 /// Read one procedure term, in the order the macros always did. The
-/// comparison split is a plain first-`==`/first-`!=` split and does not look
-/// at literals.
+/// comparison split is the first `==`/`!=` outside a string literal.
 pub fn read_procedure_term(term: &str) -> ProcedureTerm<'_> {
     if term == AUTH_NOT_NULL_TERM {
         return ProcedureTerm::AuthNotNull;

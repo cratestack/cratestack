@@ -121,3 +121,38 @@ fn only_the_scalar_subset_is_decidable_in_memory() {
     ]);
     assert_eq!(in_memory_columns(&expr), Ok(vec!["amount", "status"]));
 }
+
+#[test]
+fn array_filters_decide_like_sql_any() {
+    use crate::SqlArray;
+    let row = vec![
+        SqlColumnValue {
+            column: "tags",
+            value: SqlValue::Array(SqlArray::String(vec!["a".into(), "b".into()])),
+        },
+        SqlColumnValue {
+            column: "status",
+            value: SqlValue::String("open".into()),
+        },
+    ];
+    let has = |value: &str| {
+        filter(
+            "tags",
+            FilterOp::ArrayHas,
+            FilterValue::Single(SqlValue::String(value.into())),
+        )
+    };
+    assert!(matches(&has("b"), &row));
+    assert!(!matches(&has("z"), &row));
+    let any_of = |values: &[&str]| {
+        filter(
+            "status",
+            FilterOp::AnyOf,
+            FilterValue::Single(SqlValue::Array(SqlArray::String(
+                values.iter().map(|v| (*v).to_owned()).collect(),
+            ))),
+        )
+    };
+    assert!(matches(&any_of(&["x", "open"]), &row));
+    assert!(!matches(&any_of(&[]), &row), "= ANY('{{}}') is false");
+}

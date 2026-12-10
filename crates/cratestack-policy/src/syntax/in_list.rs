@@ -2,10 +2,12 @@
 //! typed literal; the analysis only needs to know the list is one the macros
 //! accept, so both split it here, with the macros' own splitter.
 //!
-//! A comma inside a `"…"` / `'…'` literal does not split. There is no escape
-//! handling: a backslash is an ordinary character, so `["q\", "x"]` reads the
-//! quote after the backslash as the end of the literal. That is how the macros
-//! have always read it.
+//! A comma inside a `"…"` / `'…'` literal does not split, and a backslash
+//! takes the next character with it (see [`super::literal`]). A literal that
+//! holds something the old splitter read differently, such as the `q\", "z`
+//! of `["q\", "z"]`, is an error.
+
+use super::literal::{Item, Items, refusal};
 
 /// Split the bracket contents on commas, ignoring commas inside a
 /// quoted string literal so `["a,b", "c"]` is two elements, not three.
@@ -16,24 +18,26 @@
 pub fn split_list_elements<'a>(source: &'a str, lhs: &str) -> Result<Vec<&'a str>, String> {
     let mut elements = Vec::new();
     let mut start = 0usize;
-    let mut quote: Option<char> = None;
 
-    for (index, character) in source.char_indices() {
-        match quote {
-            Some(open) if character == open => quote = None,
-            Some(_) => {}
-            None if character == '"' || character == '\'' => quote = Some(character),
-            None if character == ',' => {
+    for item in Items::new(source) {
+        match item {
+            Item::Char(index, ',') => {
                 elements.push(source[start..index].trim());
-                start = index + character.len_utf8();
+                start = index + 1;
             }
-            None => {}
+            Item::Char(..) => {}
+            Item::Literal {
+                start: from,
+                end,
+                refused: Some(refused),
+            } => return Err(refusal(source, &source[from..end], refused)),
+            Item::Literal { .. } => {}
+            Item::Unterminated(_) => {
+                return Err(format!(
+                    "unterminated string literal in the `in` list for `{lhs}`"
+                ));
+            }
         }
-    }
-    if quote.is_some() {
-        return Err(format!(
-            "unterminated string literal in the `in` list for `{lhs}`"
-        ));
     }
     elements.push(source[start..].trim());
 
@@ -61,6 +65,12 @@ mod tests {
             split_list_elements("\"a,b\", \"c\"", "label").as_deref(),
             Ok(["\"a,b\"", "\"c\""].as_slice())
         );
+    }
+
+    #[test]
+    fn a_literal_with_a_backslash_is_refused_not_split() {
+        let error = split_list_elements(r#""q\", "z""#, "label").expect_err("refused");
+        assert!(error.contains("`\\`"), "got: {error}");
     }
 
     #[test]

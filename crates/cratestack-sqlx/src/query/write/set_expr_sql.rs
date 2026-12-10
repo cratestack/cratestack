@@ -25,6 +25,13 @@ pub(crate) fn push_value_expr(query: &mut sqlx::QueryBuilder<sqlx::Postgres>, ex
             push_value_expr(query, element);
             query.push(")");
         }
+        ValueExpr::ArrayCat(array, other) => {
+            query.push("array_cat(");
+            push_value_expr(query, array);
+            query.push(", ");
+            push_value_expr(query, other);
+            query.push(")");
+        }
     }
 }
 
@@ -144,6 +151,13 @@ mod tests {
                 ValueExpr::bind("x")
             )),
             "array_append(sent_to, $1)"
+        );
+        assert_eq!(
+            render(&ValueExpr::array_cat(
+                ValueExpr::Column("sent_to"),
+                ValueExpr::bind(vec!["x".to_owned()])
+            )),
+            "array_cat(sent_to, $1)"
         );
         assert_eq!(
             render(&ValueExpr::coalesce([

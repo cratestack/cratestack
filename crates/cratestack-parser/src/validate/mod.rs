@@ -24,6 +24,7 @@ mod frames_attribute;
 mod index_attribute;
 mod isolation_scope;
 mod key_relation_attributes;
+mod list_columns;
 mod mcp;
 mod misspelled_attributes;
 mod mixins_types;

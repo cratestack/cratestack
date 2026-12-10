@@ -1,0 +1,26 @@
+// cratestack#1448: list-valued fields on the RPC transport. Driven by
+// `array_columns_rpc.rs`; this is `array_columns_rest.cstack` over
+// `transport rpc` (keep the two in step). `ArRpc` prefix: the table
+// (`ar_rpc_rows`) must not collide with another fixture's.
+
+transport rpc
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth ArRpcOperator {
+  id Int
+}
+
+model ArRpcRow {
+  id Int @id
+  tags String[]
+  refs Uuid[]
+  bigs BigInt[]
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+  @@allow("update", auth() != null)
+}

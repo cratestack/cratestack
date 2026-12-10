@@ -1,24 +1,34 @@
 //! Dividing a policy term at its comparison operator.
 //!
-//! This is the macros' own reading, reproduced exactly: the term is divided at
-//! the first `==`, else at the first `!=`, wherever that is. It does not look
-//! at string literals, so an operator inside one still divides the term
-//! (`x != "a == b"` is read as `==` with `x != "a` on the left). That is how
-//! the generated server has always read a policy; `contract ops` reads it the
-//! same way so the two cannot disagree. Reading literals better is a
-//! deliberate, separate change (see the changelog).
+//! The term is divided at the first `==` outside a string literal, else at the
+//! first `!=` outside one. A literal is read by [`super::literal::Items`], the
+//! same reader every other policy scanner uses, so `x != "a == b"` is a
+//! comparison of `x` with a literal, not an `==` with a garbled left side. A
+//! literal that holds an operator is refused when the expression is parsed
+//! (see [`super::literal`]), so by the time a term gets here that is moot for
+//! every schema that compiles.
 
-/// Split `term` at its first `==` (else its first `!=`) into
-/// `(lhs, rhs, negate)`, both sides trimmed.
+use super::literal::{Item, Items};
+
+/// Byte offset of the first `op` (two characters) outside every literal.
+fn find_outside_literals(term: &str, op: &str) -> Option<usize> {
+    Items::new(term).find_map(|item| match item {
+        Item::Char(index, _) if term[index..].starts_with(op) => Some(index),
+        _ => None,
+    })
+}
+
+/// Split `term` at its first `==` (else its first `!=`) outside a literal
+/// into `(lhs, rhs, negate)`, both sides trimmed.
 ///
 /// `==` is looked for first, as both dialects always have: a term with both
 /// operators divides at the `==`.
 pub(crate) fn split_comparison(term: &str) -> Option<(&str, &str, bool)> {
-    if let Some((lhs, rhs)) = term.split_once("==") {
-        return Some((lhs.trim(), rhs.trim(), false));
+    if let Some(at) = find_outside_literals(term, "==") {
+        return Some((term[..at].trim(), term[at + 2..].trim(), false));
     }
-    let (lhs, rhs) = term.split_once("!=")?;
-    Some((lhs.trim(), rhs.trim(), true))
+    let at = find_outside_literals(term, "!=")?;
+    Some((term[..at].trim(), term[at + 2..].trim(), true))
 }
 
 #[cfg(test)]
@@ -36,16 +46,17 @@ mod tests {
         assert_eq!(split_comparison("a"), None);
     }
 
-    /// The quirk the server has always had: a literal is not special.
+    /// A literal is not searched for operators.
     #[test]
-    fn an_operator_inside_a_literal_still_divides_the_term() {
+    fn an_operator_inside_a_literal_does_not_divide_the_term() {
         assert_eq!(
             split_comparison(r#"x != "a == b""#),
-            Some((r#"x != "a"#, r#"b""#, false))
+            Some(("x", r#""a == b""#, true))
         );
         assert_eq!(
             split_comparison(r#"x == "a == b""#),
             Some(("x", r#""a == b""#, false))
         );
+        assert_eq!(split_comparison(r#"x in ["a == b"]"#), None);
     }
 }

@@ -40,7 +40,8 @@ use cratestack_sql::ModelDescriptor;
 /// gives SQLite's catch-all (`NONE`) affinity, so each value is stored as
 /// bound (UUID, DateTime, Decimal and JSON all bind as TEXT) with no
 /// coercion.
-/// The primary key is marked `PRIMARY KEY` inline.
+/// The primary key is marked `PRIMARY KEY` inline; an `@@id([a, b])` key is a
+/// table-level `PRIMARY KEY (a, b)` constraint.
 pub fn create_table_sql<M, PK>(descriptor: &ModelDescriptor<M, PK>) -> String {
     let mut sql = format!("CREATE TABLE IF NOT EXISTS {} (\n", descriptor.table_name);
     for (idx, column) in descriptor.columns.iter().enumerate() {
@@ -48,7 +49,8 @@ pub fn create_table_sql<M, PK>(descriptor: &ModelDescriptor<M, PK>) -> String {
             sql.push_str(",\n");
         }
         let _ = write!(&mut sql, "    {} BLOB", column.sql_name);
-        if column.sql_name == descriptor.primary_key {
+        if descriptor.composite_key_columns.is_empty() && column.sql_name == descriptor.primary_key
+        {
             sql.push_str(" PRIMARY KEY");
         }
         if let Some(default) = defaults::column_default(descriptor, column.sql_name) {
@@ -61,6 +63,13 @@ pub fn create_table_sql<M, PK>(descriptor: &ModelDescriptor<M, PK>) -> String {
         sql.push_str(",\n    ");
         sql.push_str(deleted_at);
         sql.push_str(" BLOB");
+    }
+    if !descriptor.composite_key_columns.is_empty() {
+        let _ = write!(
+            &mut sql,
+            ",\n    PRIMARY KEY ({})",
+            descriptor.composite_key_columns.join(", ")
+        );
     }
     sql.push_str("\n)");
     sql
