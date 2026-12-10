@@ -54,3 +54,43 @@ fn insert_checked<M: FromRusqliteRow, PK>(
     }
     Ok(M::from_rusqlite_row(row)?)
 }
+
+/// [`run_create_returning`] for `insert_if_absent`: a conflict returns
+/// no row, so `None` is the "already existed" answer, not an error.
+pub(super) fn run_insert_if_absent_returning<M: FromRusqliteRow, PK>(
+    conn: &rusqlite::Connection,
+    descriptor: &ModelDescriptor<M, PK>,
+    sql: &str,
+    binds: &[SqlValue],
+) -> Result<Option<M>, RusqliteError> {
+    let guarded = !descriptor.database_defaults.is_empty();
+    if guarded {
+        conn.execute_batch("SAVEPOINT cratestack_create")?;
+    }
+    let result = insert_optional(conn, descriptor, sql, binds, guarded);
+    if guarded {
+        conn.execute_batch(match result {
+            Ok(_) => "RELEASE cratestack_create",
+            Err(_) => "ROLLBACK TO cratestack_create; RELEASE cratestack_create",
+        })?;
+    }
+    result
+}
+
+fn insert_optional<M: FromRusqliteRow, PK>(
+    conn: &rusqlite::Connection,
+    descriptor: &ModelDescriptor<M, PK>,
+    sql: &str,
+    binds: &[SqlValue],
+    check_defaults: bool,
+) -> Result<Option<M>, RusqliteError> {
+    let mut stmt = conn.prepare(sql)?;
+    let mut rows = stmt.query(params_from_iter(binds.iter().map(SqlValueParam)))?;
+    let Some(row) = rows.next()? else {
+        return Ok(None);
+    };
+    if check_defaults && let Some(unfilled) = unfilled_default(descriptor, row)? {
+        return Err(RusqliteError::UnfilledDefault(unfilled));
+    }
+    Ok(Some(M::from_rusqlite_row(row)?))
+}

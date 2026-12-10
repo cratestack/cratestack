@@ -141,7 +141,10 @@ async fn a_registered_function_that_does_not_exist_fails_the_migration() {
     let error = apply_emitted_migration(pool)
         .await
         .expect_err("the function was never created");
-    let message = format!("{error:?}");
+    // 42883 = undefined_function. The driver message is redacted from
+    // Display/Debug; it names the missing function, which is the point.
+    assert_eq!(error.db_sqlstate(), Some("42883"), "{error}");
+    let message = error.db_message().unwrap_or_default();
     assert!(
         message.contains("cs1209_ticket_label() does not exist"),
         "{message}"

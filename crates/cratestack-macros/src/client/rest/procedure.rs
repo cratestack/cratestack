@@ -9,7 +9,7 @@ use quote::quote;
 
 use crate::client::procedures_trait::ProcedureSig;
 use crate::computed::{ProcedureOutputComposition, procedure_output_composition};
-use crate::procedure::procedure_client_output_item_tokens;
+use crate::procedure::{procedure_client_bytes_wire_tokens, procedure_client_output_item_tokens};
 use crate::shared::{ident, to_snake_case};
 
 /// `bearing`-driven output type: a procedure whose return type reaches a
@@ -66,12 +66,28 @@ pub(super) fn generate_generated_procedure_client_method(
             )
         }
         None => {
+            let bytes_wire = procedure_client_bytes_wire_tokens(&procedure.return_type);
             let call = if matches!(
                 procedure.return_type.arity,
                 cratestack_core::TypeArity::List
             ) {
-                let item_type = procedure_client_output_item_tokens(&procedure.return_type);
-                quote! { #runtime.post_list::<_, #item_type>(#route_path, args, headers).await }
+                match bytes_wire {
+                    // A bare `Bytes[]`: each item reads through the lenient
+                    // wire type, so a byte string and an integer array both
+                    // decode (cratestack#1427).
+                    Some(wire) => quote! {
+                        #runtime
+                            .post_list::<_, #wire>(#route_path, args, headers)
+                            .await
+                            .map(|items| items.into_iter().map(Into::into).collect())
+                    },
+                    None => {
+                        let item_type = procedure_client_output_item_tokens(&procedure.return_type);
+                        quote! { #runtime.post_list::<_, #item_type>(#route_path, args, headers).await }
+                    }
+                }
+            } else if let Some(wire) = bytes_wire {
+                quote! { #runtime.post::<_, #wire>(#route_path, args, headers).await.map(Into::into) }
             } else {
                 quote! { #runtime.post(#route_path, args, headers).await }
             };
