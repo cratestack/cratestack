@@ -1468,6 +1468,7 @@ dependencies = [
  "cratestack-client-rust",
  "cratestack-codec-cbor",
  "cratestack-core",
+ "reqwest",
  "rusqlite",
  "serde",
  "tokio",

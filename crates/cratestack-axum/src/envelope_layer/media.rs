@@ -56,6 +56,16 @@ pub(super) fn accept_names_stream(headers: &HeaderMap) -> bool {
     })
 }
 
+/// Whether an `Accept` entry with a non-zero weight names a signed stream
+/// (`application/vnd.cratestack.cose-seq+cbor-seq`, ADR 0006 §2): the opt-in
+/// to chain mode (cratestack#1008).
+pub(super) fn accept_names_chain(headers: &HeaderMap) -> bool {
+    accept_entries(headers).any(|entry| {
+        let base = entry.split(';').next().unwrap_or(entry).trim();
+        base.eq_ignore_ascii_case(cratestack_core::COSE_SEQ_MEDIA_TYPE)
+    })
+}
+
 /// Every `Accept` entry, across every `Accept` header, minus those with
 /// `q=0` (explicitly refused, RFC 9110 §12.5.1).
 fn accept_entries(headers: &HeaderMap) -> impl Iterator<Item = &str> {

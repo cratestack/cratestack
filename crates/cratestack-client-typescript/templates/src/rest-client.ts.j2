@@ -154,6 +154,18 @@ export class ProceduresApi {
       .then((value) => {% if procedure.revival_paged %}revivePagedWireFields{% else %}reviveWireFields{% endif %}(value, '{{ procedure.revival_shape_name }}') as {{ procedure.return_type }});
   }
 {% endif %}
+{% if procedure.streamable %}
+
+  /** Streaming sibling of `{{ procedure.method_name }}`: yields each item as it arrives
+   *  over `application/cbor-seq`, so the first is available before the server
+   *  has produced the last. A refusal before the first item, or a failure
+   *  mid-stream, is thrown by the `next()` that reaches it. */
+  async *{{ procedure.stream_method_name }}(args: {{ procedure.args_name }}, options: CratestackRequestConfig = {}): AsyncIterable<{{ procedure.stream_item_type }}> {
+    for await (const item of this.runtime.stream<unknown>("POST", "{{ procedure.route }}", { ...options, body: args })) {
+      yield {% if procedure.revival_kind == "scalar" %}reviveWireScalar(item, "{{ procedure.stream_item_scalar_kind }}"){% else %}reviveWireFields(item, '{{ procedure.revival_shape_name }}'){% endif %} as {{ procedure.stream_item_type }};
+    }
+  }
+{% endif %}
 
 {% endfor %}
 {% for procedure in subscription_procedures %}

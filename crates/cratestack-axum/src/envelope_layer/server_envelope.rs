@@ -3,7 +3,7 @@
 
 use async_trait::async_trait;
 use bytes::Bytes;
-use cratestack_core::{Binding, CratestackError};
+use cratestack_core::{Binding, CratestackError, StreamCadence, StreamSealer};
 
 use super::opened::{OpenedRequest, SealContext, Sealed};
 use super::sealed_chunks::SealedChunks;
@@ -151,5 +151,29 @@ pub trait ServerEnvelope: Send + Sync + 'static {
         self.seal_response(&payload, bind, context)
             .await
             .map(SealedChunks::from)
+    }
+
+    /// A sealer for a **chain-mode stream** answering the request `bind`
+    /// (a response binding) names, or `None` when this envelope cannot sign
+    /// a stream: then a streamed answer to a signed request is the sealed
+    /// `406` it has always been, and the default is `None`, so an existing
+    /// implementation keeps working unchanged (ADR 0006 §6,
+    /// cratestack#1008).
+    ///
+    /// The layer calls it only for a signed request whose `Accept` names
+    /// `application/vnd.cratestack.cose-seq+cbor-seq` and whose handler
+    /// answered `application/cbor-seq`, and then drives the sealer: every
+    /// item through `seal_item`, `checkpoint_now` when `cadence.interval`
+    /// has passed, and exactly one `finish`. An implementation must make the
+    /// last frame a mandatory terminal checkpoint, so that a stream cut
+    /// short is detectable. `Err` is a `500`, sealed.
+    fn stream_sealer(
+        &self,
+        bind: &Binding<'_>,
+        cadence: StreamCadence,
+        context: &SealContext,
+    ) -> Result<Option<Box<dyn StreamSealer>>, CratestackError> {
+        let _ = (bind, cadence, context);
+        Ok(None)
     }
 }

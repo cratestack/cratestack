@@ -78,15 +78,15 @@ pub use chain::{FirstSuccess, Or, first_success};
 pub use codec::{
     Binding, BodyShape, BoundHeaders, CONTRACT_HEADER, CONTRACT_HEADER_VALUE_LEN,
     CONTRACT_SELECTOR_LEN, CONTRACT_UNSUPPORTED_CODE, CONTRACT_UNSUPPORTED_REST_CODE,
-    ContractSelector, CratestackCodec, CratestackEnvelope, DEFAULT_PAYLOAD_MEDIA_TYPE,
-    MAX_PAYLOAD_ACCEPT_ENTRIES, MAX_PAYLOAD_TYPE_LEN, NONCE_HEADER, NONCE_HEADER_VALUE_LEN,
-    NoEnvelope, OpenedFrame, PAYLOAD_ACCEPT_HEADER, PAYLOAD_TYPE_HEADER,
+    COSE_SEQ_MEDIA_TYPE, ContractSelector, CratestackCodec, CratestackEnvelope,
+    DEFAULT_PAYLOAD_MEDIA_TYPE, MAX_PAYLOAD_ACCEPT_ENTRIES, MAX_PAYLOAD_TYPE_LEN, NONCE_HEADER,
+    NONCE_HEADER_VALUE_LEN, NoEnvelope, OpenedFrame, PAYLOAD_ACCEPT_HEADER, PAYLOAD_TYPE_HEADER,
     PAYLOAD_TYPE_NOT_ACCEPTABLE_CODE, PAYLOAD_TYPE_NOT_ACCEPTABLE_REST_CODE,
     PAYLOAD_TYPE_UNSUPPORTED_CODE, PAYLOAD_TYPE_UNSUPPORTED_REST_CODE, PathParams,
     REQUEST_NONCE_LEN, RequestDigest, RequestKind, RequestNonce, ResponseBinding, SealedItem,
-    StreamEnd, StreamOpener, StreamSealer, UNAUTHENTICATED, is_sealable_payload_type,
-    parse_payload_accept, parse_payload_type, payload_accept_header_value, request_digest,
-    request_digest_unsigned,
+    StreamCadence, StreamEnd, StreamOpener, StreamSealer, UNAUTHENTICATED,
+    is_sealable_payload_type, parse_payload_accept, parse_payload_type,
+    payload_accept_header_value, request_digest, request_digest_unsigned,
 };
 pub use context::{
     AuthProvider, CachedAuthProvider, ClaimType, CratestackAuthIdentity, CratestackContext,
@@ -123,7 +123,10 @@ pub use decimal::Decimal;
 pub use decimal::DecimalValue;
 #[cfg(feature = "decimal-rust-decimal")]
 pub use decimal::RustDecimal;
-pub use envelope::{InMemoryNonceStore, KeyProvider, NonceStore, StaticKeyProvider};
+pub use envelope::{
+    DEFAULT_WINDOW, InMemoryNonceStore, InMemoryReplayWindowStore, KeyProvider, MAX_WINDOW,
+    NonceStore, ReplayVerdict, ReplayWindowStore, StaticKeyProvider, WindowState, validate_window,
+};
 pub use error::{
     AbortOwnership, AuthRefusal, AuthRefusalKind, CratestackError, CratestackErrorResponse,
     DOMAIN_ERROR_HEADER, DOMAIN_ERROR_MEMBER, DbErrorInfo, DomainError, DomainErrorInvalid,
@@ -176,6 +179,7 @@ pub use store::{
     InMemoryStateStore, JsonFileStateStore, MAX_TTL_SECS, PersistedClientState, RateLimitConfig,
     RateLimitDecision, RateLimitStore, RequestJournalEntry, bucket_ttl_secs, scope_ttl_secs,
 };
+pub use store::{Enqueued, OfflineQueueStore, QueueItem, QueueStatus, QueuedRequest};
 pub use subscription::{SubscriptionDispatcher, SubscriptionOpen, SubscriptionStream};
 pub use subscription_revocation::{
     DEFAULT_MAX_TOMBSTONES, REVOCATION_CHANNEL, ResyncPolicy, RevocationKey, RevocationKeysFn,

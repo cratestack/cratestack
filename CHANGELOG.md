@@ -2,6 +2,56 @@
 
 ## Unreleased
 
+### TypeScript REST client: `<procedure>Stream` reads a list-returning procedure as `application/cbor-seq` (#997)
+
+**Additive; no breaking change.** The server already answers a list-returning REST procedure as `application/cbor-seq`; the generated TypeScript REST client could only buffer it. Closes #997.
+
+- **New API:** every list-returning (`T[]`, not `Page<T>`) procedure gains `client.procedures.<name>Stream(args, options)` next to the buffered `<name>`, returning an `AsyncIterable<Item>` that sends `Accept: application/cbor-seq` and yields each item as soon as its bytes arrive (the first before the server has produced the last). The runtime method behind it is `CratestackRuntime.stream(method, path, options)`. Items go through the same revival (`Decimal`, `bigint`, `Uuid`, `Bytes`) as the buffered call. The buffered call is unchanged.
+- **Errors:** a non-2xx answer throws `CratestackHttpError` from the first `next()`; the in-band `Tag(48900)` item throws the new `CratestackRestStreamError` after the items already yielded; a dropped connection, a body that ends inside an item and malformed CBOR throw the new `CratestackRestTransportError`; a caller's own abort passes through as the abort. A server that answers with one buffered JSON or CBOR array is read in full and replayed item by item, as the Rust client does.
+- **Presets:** plain gets the client method. `--swr` gets a plain `<name>Stream(runtime, args, options)` function in `src/swr/procedures.ts` and no hook (a cache entry holds one value). `--tanstack`, `--rtk` and `--refine` have no natural streaming API, so they add nothing and the method is reached on the client; each generated file says so.
+- **Mechanics:** the boundary scanner and error-tag handling are the RPC client's own `cbor-seq.ts` template, now free of RPC-only imports (`classifyCborSeqItem` takes a structural decoder), plus `cbor-item.ts`, `cbor-argument.ts` and a new `stream.ts`; a REST package gets these four files (and the runtime's `stream()`) only when its schema has a list-returning procedure (`src/swr/` too under `--swr`); any other schema renders as before apart from a small refactor inside the runtime. Items are CBOR whatever `codec` the request uses, so streaming loads the optional peer `@cratestack/cbor` on first use; `compactKeys` does not apply to a stream. Model `list` routes are not streamed by the server and get no such method. A procedure named `<x>Stream` beside one named `<x>` would collide; there is no collision check for it yet.
+- **Tests:** `crates/cratestack-client-typescript/tests/rest_cbor_seq_generator.rs` (every preset), `tests/rest_cbor_seq_round_trip.rs` (a real Node HTTP server on the published `@cratestack/cbor`: incremental delivery with the server held until the client has item 1, chunk boundaries inside an item, the error item, truncated, reset and garbage bodies, a refusal, buffered fallbacks, early stop, abort, `Bytes[]`, `codec: "cbor"`, plain and `--swr`) and `tests/rest_cbor_seq_typecheck.rs` (`tsc` with every preset on). Snapshots and `examples/react-vite-swr/client` are regenerated.
+- **Not in this change:** signed streams, React hooks over the stream, Dart (#998).
+
+### Test only: the Dart cbor-seq scanner runs the shared conformance vectors (#1002)
+
+No user-visible change; no decoder bug was found. `just verify-dart` now runs every `conformance/cbor-seq/*.json` vector (whole, byte by byte and split at every offset, the same as the Rust and TypeScript runners) through the generated `CratestackCborSeqScanner`, and CI's Dart and TypeScript jobs now also run when `conformance/**` changes. With this, all three framers consume one vector set.
+
+### Signed offline queue: sign at creation, persist the exact bytes and the counter atomically (#1015, Rust client, SQLite store)
+
+**Additive; no breaking change.** Refs #1015 (ADR 0006 §5, §7; Q4 decided SQLite for `window`). TypeScript and Dart clients, the Redis store and the JSON-file store are follow-ups.
+
+- **Sign at creation:** `OfflineQueue::enqueue(call, url)` (`cratestack-client-rust`, feature `cose`) seals a call with the device's next counter as its `cti` and stores the exact sealed bytes, with the headers the seal depends on. `iat` records when the mutation was made, and nothing is re-signed at upload.
+- **Counter and bytes in one write:** the counter lives in the store (`OfflineQueueStore::last_counter`) and `OfflineQueueStore::enqueue` advances it and stores the item in one transaction, so a crash leaves both or neither and a counter is never reissued. If another writer takes the counter meanwhile, `enqueue` seals again under the new one. Purging delivered items never lowers the counter.
+- **Flush:** `OfflineQueue::flush(&reqwest::Client)` replays the stored bytes unchanged in counter order. `2xx` is delivered. A `401` (the one answer a `window` server gives to a replay, a counter below the window or a bad signature) or any other `4xx` but `408`/`429` marks the item rejected, reports it in `FlushReport::rejected` and is never retried; the flush goes on. A transport error, `408`, `429` or `5xx` stops the flush and leaves the item pending, so the same bytes are resent later.
+- **New API:** `cratestack_core::{OfflineQueueStore, QueuedRequest, QueueItem, QueueStatus, Enqueued}`; `cratestack_client_store_sqlite::SqliteStateStore` implements `OfflineQueueStore` (new tables, created on open); `cratestack_cose::CoseEnvelope::{kid, counter_cti, with_counter}`; `SealCall::counter`, `ClientEnvelope::kid`, `OfflineQueue`, `FlushReport`, `FlushStop`, `Rejection`.
+- **Not in this change:** verifying the answer's signature on flush (the stored request digest and binding are not persisted yet), upload over `/rpc/batch` (the next ticket), the idempotency-key retry path, the TypeScript, Dart and Redis queues, docs and skills pages.
+- Tests: `crates/cratestack-client-store-sqlite/tests/offline_queue_store.rs` (injected failures between the counter and the item, restart, exact bytes, verify after restart), `offline_queue_flush.rs` (end to end against `CoseEnvelope::server_windowed` with `InMemoryReplayWindowStore`: accepted then replay refused, out of order inside the window, below the window, transient failure), `crates/cratestack-cose/tests/counter_seal.rs`.
+
+### Signed streams: chain mode, the server half (#1008, first slice)
+
+**Additive; no breaking change.** A signed request had no way to receive a `@stream` answer: it got one buffered, sealed array, or a sealed `406`. Refs #1008 (client decoding is #1009, the per-op cadence override is open).
+
+- **Opt in:** a signed request whose `Accept` names `application/vnd.cratestack.cose-seq+cbor-seq` gets a `@stream` operation's answer (REST and RPC, one code path in the envelope layer) as the bare cbor-seq items the handler wrote, with `Tag(48901, COSE_Sign1)` checkpoints between them (ADR 0006 §6). A request that does not ask is answered exactly as before. A route that does not stream still answers one sealed message.
+- **The chain:** `h0 = SHA-256(external_aad)` of the response binding, `hi = SHA-256(h(i-1) || item_i)` over the item bytes exactly as written. A checkpoint is `[seq, h_seq]`, or `[seq, h_seq, end]`, signed under that same AAD, so it is bound to this request and status; a checkpoint of another response fails.
+- **Mandatory terminal checkpoint** (`end: true`, or the `RpcErrorBody`): a body without it is truncated. In signed mode it replaces the unsigned `Tag(48900, ..)` sentinel, so a forged error is detectable. A read error, half an item, a non-CBOR body, or an item that leads with tag 48901 also ends in a signed error checkpoint. If signing itself fails, the body just ends with no terminal checkpoint.
+- **Cadence:** every 64 items, 32 KiB or 2 s, whichever comes first (`EnvelopeLayerBuilder::stream_checkpoint(StreamCadence { .. })`; zero is refused by `build`). The 2 s limit covers a slow producer: the layer asks for a checkpoint after it, without waiting for the next item.
+- **Deterministic and nonce-free:** Ed25519 and the definite-length payload encoding (`RpcErrorBody::to_deterministic_cbor`, new) make the same stream the same bytes. `seq` belongs to one owned sealer that `finish` consumes. Sign1 only: a Mac0 envelope offers no chain sealer, and its stream is the sealed `406` as before.
+- **New API:** `cratestack_core::rpc::RPC_STREAM_CHECKPOINT_TAG` (48901), `COSE_SEQ_MEDIA_TYPE`, `StreamCadence`; `cratestack_cose::CoseEnvelope::chain_sealer` and `ChainSealer` (a `StreamSealer`); `ServerEnvelope::stream_sealer` (defaults to `None`, so a custom envelope is unaffected). The bound payload type of a chained answer is `application/cbor-seq`.
+- **Still open on #1008:** `@stream(checkpoint: 16|64|256)` (grammar, parser and descriptor change); measured overhead on the checked-in fixture; chain mode for an unsigned request sealed under a `Cratestack-Nonce`, for Mac0, and for subscriptions (#1020). Client verification and the shared 48901 vectors are #1009.
+- Tests: `crates/cratestack-cose/tests/chain.rs`, `crates/cratestack-axum/src/envelope_layer/tests/chain*.rs` (happy path, tampered, dropped, reordered, injected, truncated, wrong key, forged error, cross-response splice; REST and RPC).
+
+### `window` replay mode for device keys, with in-memory, Redis and Postgres stores (#1014, server side)
+
+**Additive; no breaking change.** Refs #1014 (ADR 0006 §5). The client side (the counter persisted with the queued frame) is the next ticket.
+
+- **New API (`cratestack-core`):** `ReplayWindowStore::accept(kid, counter) -> ReplayVerdict` (`Accepted`, `Replay`, `TooOld`) atomically tests and records one device counter in a per-kid window (highest counter plus a ring bitmap, 64 counters by default, up to 256). `InMemoryReplayWindowStore` implements it for one process; `WindowState` is the pure rule the other stores mirror.
+- **New API (`cratestack-redis`):** `RedisReplayWindowStore`, one Lua script per counter (two keys sharing a hash tag), so replicas racing on one counter cannot both win. State is O(1) per device and does not expire.
+- **New API (`cratestack-sqlx`, re-exported by `cratestack-pg`):** `SqlxReplayWindowStore`, one conditional `INSERT .. ON CONFLICT DO UPDATE .. WHERE` per counter over a `bit(256)` column; `ensure_schema()` creates the table (`cratestack_replay_window`, or `with_table(..)`).
+- **New API (`cratestack-cose`):** `CoseEnvelope::server_windowed(mode, signer, resolver, window_store)`. The request `cti` is a minimal big-endian counter of 1 to 4 bytes; `iat` is not checked against the clock, so a request signed days ago opens while its counter is new. A random 16-byte `cti` or a non-minimal counter is a `401`. `nonce` mode (`CoseEnvelope::server`) is unchanged and stays the mode for service keys; pick per key class by building one envelope of each (for example under `CompositeEnvelope`).
+- **Fail direction: closed.** A counter at or below the floor (`highest - window`) or already seen is the coarse `401`. A store that cannot answer (Redis or Postgres down) is a `500` and the handler never runs; nothing is ever accepted on an error. The counter is recorded only after the signature verified, so a forged message cannot burn it.
+- **Not in this change:** the client-side counter (and its persistence), the idempotency key derived from `(kid, cti)`, the axum layer's selection of `window` per key class, docs and skills pages (follow-ups).
+
 ### TypeScript REST client: a `codec` option, so `codec: "cbor"` puts CBOR on the wire (#996)
 
 **Additive; no breaking change.** The generated REST runtime hardcoded JSON for requests and responses; the RPC runtime has had a codec seam since #746. Refs #996 (see the first bullet for the one deliberate difference from the ticket).
@@ -42,6 +92,7 @@
 - **Response in the request's form:** the form travels in the `SealContext`, so a Mac0 request is answered with `cose-mac0` and a Sign1 request with `cose-sign1`. A response to an unsigned request (`Optional` with a nonce) has no form: it is a local `500` unless `.unsigned_reply(CoseMode)` names one.
 - **Construction checks:** `new` refuses (`Validation`) a swapped pair, a client-role envelope, or two of one mode.
 - **Not in this change:** streams (ADR 0006 P1), docs and skills pages (follow-ups). Tests: `crates/cratestack-axum/src/envelope_layer/tests/composite*.rs`.
+
 
 ### `HAVING` on grouped aggregates, and grouped aggregates on SQLite (#1446, second slice)
 

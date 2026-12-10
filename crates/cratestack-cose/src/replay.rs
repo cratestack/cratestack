@@ -42,6 +42,19 @@ pub(crate) fn nonce_expiry(iat: u64, skew: u64) -> Option<DateTime> {
     DateTime::from_unix(last, 0)
 }
 
+/// The counter a `window`-mode `cti` carries: 1 to 4 bytes, big-endian,
+/// minimal (no leading zero byte unless the counter is `0` itself, so each
+/// counter has one encoding and two encodings cannot dodge the window).
+pub(crate) fn window_counter(cti: &[u8]) -> Option<u32> {
+    if cti.is_empty() || cti.len() > 4 || (cti.len() > 1 && cti[0] == 0) {
+        return None;
+    }
+    Some(
+        cti.iter()
+            .fold(0u32, |acc, byte| (acc << 8) | u32::from(*byte)),
+    )
+}
+
 /// The key a `(kid, cti)` pair is recorded under. `NonceStore` takes a
 /// string, and the store may be shared with other nonce users, so the key is
 /// namespaced and hex-encoded; the fixed `kid` length keeps the split

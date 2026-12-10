@@ -10,8 +10,13 @@
 //! (`cratestack_cose::CoseEnvelope` in `CoseMode::Mac0`) replaces it.
 
 mod keys;
+mod window;
 
 #[cfg(test)]
 mod tests;
 
 pub use keys::{InMemoryNonceStore, KeyProvider, NonceStore, StaticKeyProvider};
+pub use window::{
+    DEFAULT_WINDOW, InMemoryReplayWindowStore, MAX_WINDOW, ReplayVerdict, ReplayWindowStore,
+    WindowState, validate_window,
+};

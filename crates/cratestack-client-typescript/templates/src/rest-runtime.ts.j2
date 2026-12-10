@@ -5,6 +5,13 @@
 import { encodeBinaryAsJson, encodeWireFields } from "{{ models_import_path }}";
 import { COMPACT_JSON_CONTENT_TYPE, RestCompactSession } from "./compact.js";
 import type { RestCompactCall } from "./compact.js";
+{% if has_streamed_lists %}
+import { firstCborSeqItem } from "./cbor-seq.js";
+import { CBOR_SEQ_CONTENT_TYPE, CratestackRestTransportError, readCborSeqFrames } from "./stream.js";
+import type { CborSeqErrorBody } from "./cbor-seq.js";
+
+export { CratestackRestTransportError } from "./stream.js";
+{% endif %}
 {% if has_subscriptions %}
 import type { SubscriptionClientOptions } from "./subscriptions.js";
 {% endif %}
@@ -388,6 +395,31 @@ export class CratestackHttpError extends Error {
   }
 }
 
+{% if has_streamed_lists %}
+/** Thrown by `stream()` when the stream ends in the CBOR-tagged mid-stream
+ *  error item: a list that failed after the `200` was sent, so there is no
+ *  honest status to report (hence not a {@link CratestackHttpError}). Items
+ *  already yielded stay valid. */
+export class CratestackRestStreamError extends Error {
+  readonly code: string;
+  readonly details: unknown;
+  readonly body: CborSeqErrorBody;
+  readonly extra: Readonly<Record<string, unknown>>;
+  /** As {@link CratestackHttpError.domain}. */
+  readonly domain: CratestackDomainError | undefined;
+
+  constructor(body: CborSeqErrorBody) {
+    super(`CrateStack stream failed with code ${body.code}: ${body.message}`);
+    this.name = "CratestackRestStreamError";
+    this.code = body.code;
+    this.details = body.details;
+    this.body = body;
+    this.extra = extraErrorMembers(body);
+    this.domain = domainMember(body);
+  }
+}
+
+{% endif %}
 /** The domain error of a {@link CratestackHttpError} (its `domain`);
  *  `undefined` for anything else. */
 export function domainErrorOf(error: unknown): CratestackDomainError | undefined {
@@ -440,15 +472,20 @@ export class CratestackRuntime {
    *  next call tries again. */
   private resolveCodec(): Promise<CratestackRestCodec> {
     if (this.codecOption === "cbor") {
-      this.cborCodec ??= createCborRestCodec().then(withWireEncoding, (error: unknown) => {
-        this.cborCodec = undefined;
-        throw error;
-      });
-      return this.cborCodec;
+      return this.loadCbor();
     }
     return Promise.resolve(
       this.codecOption === jsonRestCodec ? jsonRestCodec : withWireEncoding(this.codecOption),
     );
+  }
+
+  /** The CBOR codec, loaded once; a rejected load is not memoized. */
+  private loadCbor(): Promise<CratestackRestCodec> {
+    this.cborCodec ??= createCborRestCodec().then(withWireEncoding, (error: unknown) => {
+      this.cborCodec = undefined;
+      throw error;
+    });
+    return this.cborCodec;
   }
 
   /** Prepare a keyed request for caller-owned durable storage before sending. */
@@ -597,6 +634,82 @@ export class CratestackRuntime {
     return { value: payload as T, response };
   }
 
+{% if has_streamed_lists %}
+  /** A list-returning call read as it arrives (cratestack#997): requests
+   *  `application/cbor-seq` and yields each item once its bytes are in, so the
+   *  first item is available before the server has produced the last. The
+   *  request is sent on the first `next()`; a non-2xx answer throws a
+   *  {@link CratestackHttpError} there, a mid-stream failure a
+   *  {@link CratestackRestStreamError}, and a dropped or malformed body a
+   *  {@link CratestackRestTransportError}. A server that answers with one
+   *  buffered array (JSON or CBOR) is read in full and replayed item by item.
+   *  Items are CBOR whatever `codec` the request body uses, so this needs
+   *  `@cratestack/cbor` (loaded on first use); `compactKeys` does not apply.
+   *  Stopping the iteration early cancels the response. Items are unrevived
+   *  wire values: generated callers apply their own revival. */
+  async *stream<T = unknown>(
+    method: string,
+    path: string,
+    options: CratestackRequestOptions = {},
+  ): AsyncGenerator<T> {
+    const headers = new Headers(await resolveHeaders(this.defaultHeaders));
+    if (SCHEMA_SHA256 !== "") {
+      headers.set(SCHEMA_SHA_HEADER, SCHEMA_SHA256);
+    }
+    const codec = await this.resolveCodec();
+    const decoder = codec.contentType === "application/cbor" ? codec : await this.loadCbor();
+    headers.set("Accept", CBOR_SEQ_CONTENT_TYPE);
+    let body: BodyInit | undefined;
+    if (options.body !== undefined) {
+      headers.set("Content-Type", codec.contentType);
+      body = codec.encode(options.body);
+    }
+    for (const [key, value] of new Headers(options.headers)) {
+      headers.set(key, value);
+    }
+    const response = await this.fetchFn(this.url(path, options.query), {
+      method,
+      headers,
+      body: body ?? null,
+      signal: options.signal ?? null,
+    });
+
+    const mediaType = (response.headers.get("Content-Type") ?? "").split(";", 1)[0]?.trim().toLowerCase();
+    if (!response.ok) {
+      // A refusal before the first item: one item of a sequence, or a plain body.
+      if (mediaType === CBOR_SEQ_CONTENT_TYPE && !response.headers.has(DOMAIN_ERROR_HEADER)) {
+        const first = firstCborSeqItem(new Uint8Array(await response.arrayBuffer()));
+        throw new CratestackHttpError(response, first === undefined ? undefined : decoder.decode(first));
+      }
+      const { payload, text } = await readResponsePayload(response, undefined, decoder);
+      throw new CratestackHttpError(response, payload, text);
+    }
+    if (mediaType === CBOR_SEQ_CONTENT_TYPE) {
+      if (response.body === null) {
+        throw new CratestackRestTransportError(`${CBOR_SEQ_CONTENT_TYPE} response has no body`);
+      }
+      for await (const frame of readCborSeqFrames<T>(response.body, decoder)) {
+        if (frame.kind === "error") {
+          throw new CratestackRestStreamError(frame.error);
+        }
+        yield frame.output;
+      }
+      return;
+    }
+    // The server answered with one buffered array.
+    const { payload } = await readResponsePayload(response, undefined, decoder);
+    if (payload === undefined) {
+      return;
+    }
+    if (!Array.isArray(payload)) {
+      throw new CratestackRestTransportError(
+        `streamed list answered with unsupported Content-Type "${mediaType ?? ""}"`,
+      );
+    }
+    yield* payload as T[];
+  }
+
+{% endif %}
   get<T>(path: string, options: Omit<CratestackRequestOptions, "body"> = {}): Promise<T> {
     return this.request<T>("GET", path, options);
   }

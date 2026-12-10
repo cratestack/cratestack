@@ -1266,6 +1266,14 @@ verify-dart:
 	    echo "=== flutter test (streamed list procedures over cbor-seq): $pkg ==="
 	    (lib="$(native_cbor_vendored_lib_for "$pkg")" && cd "$pkg" && CRATESTACK_CBOR_NATIVE_LIB="$lib" flutter test test/streamed_procedures_rest_test.dart)
 	  fi
+	  # cratestack#1002: the shared `conformance/cbor-seq/` vectors (Rust and
+	  # TypeScript run the same files) through the generated pure-Dart cbor-seq
+	  # scanner.
+	  if [ "$fixture" = "ci_rpc" ]; then
+	    cp "crates/cratestack-client-dart/tests/fixtures/cbor_seq_vectors_test.dart" "$pkg/test/"
+	    echo "=== flutter test (shared cbor-seq conformance vectors): $pkg ==="
+	    (lib="$(native_cbor_vendored_lib_for "$pkg")" && cd "$pkg" && CRATESTACK_CBOR_SEQ_VECTORS="$repo_root/conformance/cbor-seq" CRATESTACK_CBOR_NATIVE_LIB="$lib" flutter test test/cbor_seq_vectors_test.dart)
+	  fi
 	done
 
 	# `subscriptions_rpc` (slice S6): the model and procedure stream providers

@@ -50,6 +50,19 @@ pub const RPC_SUBSCRIBE_PATH: &str = "/rpc/subscribe/{op_id}";
 /// human double-check.
 pub const RPC_STREAM_ERROR_TAG: u64 = 48900;
 
+/// CBOR tag number of a chain-mode checkpoint (ADR 0006 §6): in a signed
+/// stream, `Tag(RPC_STREAM_CHECKPOINT_TAG, COSE_Sign1)` follows the items it
+/// covers. Its payload is `[seq, h_seq, ? resume, ? end]`, the running hash
+/// being `h₀ = SHA-256(external_aad)`, `hᵢ = SHA-256(hᵢ₋₁ ‖ itemᵢ_bytes)`.
+/// The last item of a signed stream is always a checkpoint carrying `end`
+/// (`true`, or an [`RpcErrorBody`]); in signed mode it **replaces** the
+/// unsigned [`RPC_STREAM_ERROR_TAG`] sentinel, so a forged error is
+/// detectable and a stream cut short has no terminal checkpoint.
+///
+/// A sibling of [`RPC_STREAM_ERROR_TAG`], chosen the same way (First Come
+/// First Served range, ADR 0006 D5: both are to be registered before 1.0).
+pub const RPC_STREAM_CHECKPOINT_TAG: u64 = 48901;
+
 /// Wire shape of a single batch request frame.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct RpcRequest {
@@ -118,6 +131,9 @@ pub use subscribe_input::RpcSubscribeInput;
 mod error_body;
 
 pub use error_body::RpcErrorBody;
+
+// `RpcErrorBody::to_deterministic_cbor`, for a chain checkpoint's `end`.
+mod error_body_cbor;
 
 // The two error-code maps, split out for the ~200-LoC ceiling when
 // `TransactionAborted` (GHSA-r67q-4qqq-g9gm) added an arm to each.

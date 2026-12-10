@@ -56,7 +56,10 @@ pub use request_nonce::{
     request_digest_unsigned,
 };
 pub use response_binding::{RequestDigest, RequestKind, ResponseBinding};
-pub use stream::{OpenedFrame, SealedItem, StreamEnd, StreamOpener, StreamSealer};
+pub use stream::{
+    COSE_SEQ_MEDIA_TYPE, OpenedFrame, SealedItem, StreamCadence, StreamEnd, StreamOpener,
+    StreamSealer,
+};
 
 pub trait CratestackCodec: Clone + Send + Sync + 'static {
     const CONTENT_TYPE: &'static str;

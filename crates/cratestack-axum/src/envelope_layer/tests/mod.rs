@@ -25,6 +25,20 @@ mod bound_headers;
 #[cfg(feature = "cose")]
 mod builder;
 #[cfg(feature = "cose")]
+mod chain;
+#[cfg(feature = "cose")]
+mod chain_attacks;
+#[cfg(feature = "cose")]
+mod chain_edges;
+#[cfg(feature = "cose")]
+mod chain_failing;
+#[cfg(feature = "cose")]
+mod chain_forgery;
+#[cfg(feature = "cose")]
+mod chain_support;
+#[cfg(feature = "cose")]
+mod chain_verify;
+#[cfg(feature = "cose")]
 mod composite;
 #[cfg(feature = "cose")]
 mod composite_refusals;

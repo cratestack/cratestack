@@ -429,15 +429,20 @@ export class CratestackRuntime {
    *  next call tries again. */
   private resolveCodec(): Promise<CratestackRestCodec> {
     if (this.codecOption === "cbor") {
-      this.cborCodec ??= createCborRestCodec().then(withWireEncoding, (error: unknown) => {
-        this.cborCodec = undefined;
-        throw error;
-      });
-      return this.cborCodec;
+      return this.loadCbor();
     }
     return Promise.resolve(
       this.codecOption === jsonRestCodec ? jsonRestCodec : withWireEncoding(this.codecOption),
     );
+  }
+
+  /** The CBOR codec, loaded once; a rejected load is not memoized. */
+  private loadCbor(): Promise<CratestackRestCodec> {
+    this.cborCodec ??= createCborRestCodec().then(withWireEncoding, (error: unknown) => {
+      this.cborCodec = undefined;
+      throw error;
+    });
+    return this.cborCodec;
   }
 
   /** Prepare a keyed request for caller-owned durable storage before sending. */

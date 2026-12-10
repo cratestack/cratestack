@@ -1,6 +1,7 @@
 //! SQLite-backed `ClientStateStore` for `cratestack-client-rust`.
 
 mod bootstrap;
+mod offline_queue;
 mod ops;
 mod store;
 

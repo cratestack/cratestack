@@ -31,6 +31,7 @@ pub struct SealCall<'a> {
     pub(super) payload_accept: &'a str,
     pub(super) idempotency_key: Option<&'a str>,
     pub(super) if_match: Option<&'a str>,
+    pub(super) counter: Option<u32>,
 }
 
 impl<'a> SealCall<'a> {
@@ -47,6 +48,7 @@ impl<'a> SealCall<'a> {
             payload_accept: DEFAULT_PAYLOAD_MEDIA_TYPE,
             idempotency_key: None,
             if_match: None,
+            counter: None,
         }
     }
 
@@ -86,6 +88,20 @@ impl<'a> SealCall<'a> {
     #[must_use]
     pub fn if_match(mut self, if_match: &'a str) -> Self {
         self.if_match = Some(if_match);
+        self
+    }
+
+    /// The HTTP method.
+    pub(crate) fn method(&self) -> &str {
+        self.method
+    }
+
+    /// Seal under this device counter as the `cti` (`window` mode, ADR 0006
+    /// §5), instead of the envelope's own `cti` source. The offline queue
+    /// allocates it from its store, so that it is persisted with the bytes.
+    #[must_use]
+    pub fn counter(mut self, counter: u32) -> Self {
+        self.counter = Some(counter);
         self
     }
 }

@@ -169,6 +169,7 @@ pub(crate) fn build_shared_context(
         // custom templates that still test it keep rendering.
         native_cbor: true,
         has_subscriptions: false,
+        has_streamed_lists: crate::streamed_lists::has_streamed_lists(schema),
     }
 }
 

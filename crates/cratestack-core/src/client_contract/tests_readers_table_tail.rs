@@ -12,6 +12,8 @@ pub(super) const TAIL_READERS: &[(&str, &[&str])] = &[
             "cratestack-sqlx/src/bound/join.rs",
             "cratestack-sqlx/src/bound/nested.rs",
             "cratestack-sqlx/src/isolated_run.rs",
+            "cratestack-sqlx/src/tx_options.rs",
+            "cratestack-sqlx/src/tx_retry.rs",
         ],
     ),
     // Read through `cratestack_core::schema::authn_attribute`; the LSP

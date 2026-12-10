@@ -63,6 +63,10 @@ pub(crate) struct TemplateContext {
     /// the runtime's `subscriptions` option, so a schema without one renders
     /// exactly as before.
     has_subscriptions: bool,
+    /// A REST schema with a list-returning procedure: gates the runtime's
+    /// `stream()` and the files it needs (`crate::streamed_lists`), so any
+    /// other schema renders exactly as before.
+    has_streamed_lists: bool,
     /// One row per model/`type` in the schema — the generated
     /// `wireShapes` registry `models.ts.j2` renders and every decode
     /// call site looks a name up in (`crate::decimal`'s module doc has the
@@ -386,6 +390,7 @@ pub(crate) fn build_template_context(
         query_procedures,
         mutation_procedures,
         has_subscriptions: crate::subscriptions::has_subscriptions(schema),
+        has_streamed_lists: crate::streamed_lists::has_streamed_lists(schema),
         subscription_procedures: schema
             .subscription_procedures
             .iter()
