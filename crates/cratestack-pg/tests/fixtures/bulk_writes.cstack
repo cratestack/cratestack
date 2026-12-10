@@ -19,4 +19,5 @@ model Item {
   @@allow("read", auth() != null)
   @@allow("update", auth() != null)
   @@allow("delete", auth() != null)
+  @@map("bulk_write_items")
 }
