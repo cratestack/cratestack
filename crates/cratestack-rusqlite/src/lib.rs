@@ -40,11 +40,12 @@ pub use cratestack_sql::{SpatialFilter, SpatialPoint, point};
 
 pub use batch::{BatchCreate, BatchDelete, BatchGet, BatchUpdate, BatchUpdateItem, BatchUpsert};
 pub use create_defaults::UnfilledDefault;
+pub use delegate::agg;
 pub use delegate::{
-    Aggregate, AggregateColumn, AggregateCount, CreateRecord, DeleteMany, DeleteRecord, FindMany,
-    FindManyWith, FindUnique, InsertIfAbsent, ModelDelegate, ProjectedFindMany,
-    ProjectedFindUnique, UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertRecord,
-    ViewDelegate, ViewDelegateNoUnique,
+    Aggregate, AggregateColumn, AggregateCount, AggregateExpr, CreateRecord, DeleteMany,
+    DeleteRecord, FindMany, FindManyWith, FindUnique, GroupedAggregate, HavingExpr, InsertIfAbsent,
+    ModelDelegate, ProjectedFindMany, ProjectedFindUnique, UpdateMany, UpdateManySet, UpdateRecord,
+    UpdateRecordSet, UpsertRecord, ViewDelegate, ViewDelegateNoUnique,
 };
 pub use render::{
     render_delete, render_delete_many, render_insert, render_insert_if_absent,

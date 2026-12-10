@@ -2,7 +2,7 @@
 
 use cratestack_core::{CratestackContext, CratestackError};
 
-use crate::{AggregateExpr, Filter, FilterExpr, GroupedAggregate, sqlx};
+use crate::{AggregateExpr, Filter, FilterExpr, GroupedAggregate, HavingExpr, sqlx};
 
 #[derive(Clone)]
 pub struct ScopedGroupedAggregate<'a, M: 'static, PK: 'static> {
@@ -13,6 +13,11 @@ pub struct ScopedGroupedAggregate<'a, M: 'static, PK: 'static> {
 impl<'a, M: 'static, PK: 'static> ScopedGroupedAggregate<'a, M, PK> {
     pub fn select(mut self, exprs: impl IntoIterator<Item = AggregateExpr>) -> Self {
         self.request = self.request.select(exprs);
+        self
+    }
+
+    pub fn having(mut self, condition: HavingExpr) -> Self {
+        self.request = self.request.having(condition);
         self
     }
 

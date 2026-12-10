@@ -112,6 +112,20 @@ impl AggregateExpr {
         if self.as_text {
             query.push("(");
         }
+        self.push_call(query, ctx);
+        if self.as_text {
+            query.push(")::text");
+        }
+        query.push(" AS ").push(&self.alias);
+    }
+
+    /// `AGG(col) [FILTER (WHERE ..)]`, no cast and no alias: the form
+    /// a `HAVING` comparison uses.
+    pub(super) fn push_call(
+        &self,
+        query: &mut sqlx::QueryBuilder<sqlx::Postgres>,
+        ctx: &CratestackContext,
+    ) {
         match (self.func, self.column) {
             (Func::CountAll, _) | (Func::Count, None) => query.push("COUNT(*)"),
             (func, Some(col)) => {
@@ -131,10 +145,6 @@ impl AggregateExpr {
             push_filter_query(query, &self.filters, ctx);
             query.push(")");
         }
-        if self.as_text {
-            query.push(")::text");
-        }
-        query.push(" AS ").push(&self.alias);
     }
 
     pub(super) fn alias_str(&self) -> &str {

@@ -3,6 +3,8 @@
 mod aggregate;
 mod aggregate_column;
 mod aggregate_count;
+mod aggregate_expr;
+mod aggregate_group;
 mod create;
 mod delete;
 mod delete_many;
@@ -24,6 +26,13 @@ mod view;
 pub use aggregate::Aggregate;
 pub use aggregate_column::AggregateColumn;
 pub use aggregate_count::AggregateCount;
+pub use aggregate_expr::{AggregateExpr, HavingExpr};
+pub use aggregate_group::GroupedAggregate;
+
+/// Free functions that build [`AggregateExpr`]s for `.select([..])`.
+pub mod agg {
+    pub use super::aggregate_expr::{avg, count, count_all, max, min, sum};
+}
 pub use create::CreateRecord;
 pub use delete::DeleteRecord;
 pub use delete_many::DeleteMany;

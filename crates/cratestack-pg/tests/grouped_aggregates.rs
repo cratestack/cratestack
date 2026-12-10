@@ -7,7 +7,7 @@ mod support;
 use cratestack::include_server_schema;
 use cratestack::sqlx::postgres::PgRow;
 use cratestack::sqlx::{FromRow, Row, query};
-use cratestack::{CratestackContext, Value, WideInt, agg};
+use cratestack::{CratestackContext, HavingExpr, Value, WideInt, agg};
 use support::pg;
 
 include_server_schema!("tests/fixtures/grouped_aggregates.cstack", db = Postgres);
@@ -216,4 +216,98 @@ async fn grouped_aggregate_rejects_empty_select_and_duplicate_names() {
         .expect("valid");
     assert!(sql.starts_with("SELECT kind, COUNT(*) FILTER (WHERE due_at < $1) AS overdue FROM"));
     assert!(sql.contains("GROUP BY kind ORDER BY kind"));
+}
+
+#[tokio::test]
+async fn having_filters_groups_with_bound_values_over_policy_scoped_rows() {
+    let _guard = pg::serial_guard().await;
+    let Some(test_pg) = pg::connect_or_skip().await else {
+        return;
+    };
+    let pool = &test_pg.pool;
+    reset_and_seed(pool).await;
+    let db = cratestack_schema::Cratestack::builder(pool.clone()).build();
+    use cratestack_schema::grouped_job as job;
+    let grouped = || {
+        db.grouped_job()
+            .bind(ctx(1))
+            .aggregate()
+            .group_by([job::kind()])
+    };
+
+    // Owner 1 sees rent x2 (the tombstone and owner 2's row are out) and fee x1.
+    let busy: Vec<(String, i64)> = grouped()
+        .select([agg::count_all()])
+        .having(agg::count_all().gt(1))
+        .run()
+        .await
+        .expect("having count");
+    assert_eq!(busy, vec![("rent".to_owned(), 2)]);
+
+    // HAVING over a different aggregate than the selected one, and a FILTER.
+    let min_due: Vec<(String, i64)> = grouped()
+        .select([agg::count_all()])
+        .having(agg::min(job::dueAt()).gte(30))
+        .run()
+        .await
+        .expect("having min");
+    assert_eq!(min_due, vec![("fee".to_owned(), 1)]);
+    let overdue: Vec<(String,)> = grouped()
+        .select([agg::count_all()])
+        .having(agg::count_all().filter(job::dueAt().lt(20)).eq(1))
+        .run()
+        .await
+        .map(|r: Vec<(String, i64)>| r.into_iter().map(|(k, _)| (k,)).collect())
+        .expect("having filter");
+    assert_eq!(overdue, vec![("rent".to_owned(),)]);
+
+    // Repeated having() is ANDed; any() is OR; wide sums compare exactly.
+    let both: Vec<(String, i64)> = grouped()
+        .select([agg::count_all()])
+        .having(agg::count_all().gte(1))
+        .having(agg::sum(job::amount()).gt(i64::MAX))
+        .run()
+        .await
+        .expect("and");
+    assert_eq!(both, vec![("rent".to_owned(), 2)]);
+    let either: Vec<(String, i64)> = grouped()
+        .select([agg::count_all()])
+        .having(HavingExpr::any([
+            agg::count_all().gt(1),
+            agg::min(job::dueAt()).eq(30),
+        ]))
+        .run()
+        .await
+        .expect("or");
+    assert_eq!(either.len(), 2);
+
+    // An injection-shaped value is bound, not interpolated.
+    let none: Vec<(String, i64)> = grouped()
+        .select([agg::count_all()])
+        .having(agg::min(job::kind()).eq("x'; DROP TABLE grouped_jobs; --"))
+        .run()
+        .await
+        .expect("bound");
+    assert!(none.is_empty());
+
+    // Clause order and placeholders; HAVING without group_by.
+    let sql = grouped()
+        .select([agg::count_all()])
+        .where_(job::dueAt().gt(0))
+        .having(agg::count_all().gt(1))
+        .preview_scoped_sql()
+        .expect("sql");
+    assert!(sql.contains("GROUP BY kind HAVING COUNT(*) > $"), "{sql}");
+    assert!(sql.ends_with("ORDER BY kind"), "{sql}");
+    let total: Vec<(i64,)> = db
+        .grouped_job()
+        .bind(ctx(1))
+        .aggregate()
+        .group_by(Vec::<&'static str>::new())
+        .select([agg::count_all()])
+        .having(agg::count_all().gt(100))
+        .run()
+        .await
+        .expect("no group_by having");
+    assert!(total.is_empty());
 }
