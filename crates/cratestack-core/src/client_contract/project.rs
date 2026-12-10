@@ -106,6 +106,8 @@ fn wire_enum(e: &EnumDecl) -> CEnum<'_> {
         // Retired ordinals never reach the wire; they only constrain the
         // schema's own future edits.
         reserved: _,
+        // `@@open` is the Rust client's decode policy, not wire shape.
+        open: _,
         span: _,
     } = e;
     // An ordinal is the value the wire carries, so it is contract.
@@ -126,6 +128,7 @@ fn wire_enum(e: &EnumDecl) -> CEnum<'_> {
         name,
         ordinals,
         reserved: None,
+        open: false,
         variants,
     }
 }

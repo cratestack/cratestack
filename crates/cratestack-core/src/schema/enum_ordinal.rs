@@ -14,6 +14,10 @@ pub const ENUM_ORDINAL_MAX: i64 = i16::MAX as i64;
 /// number can never be handed to a new one.
 pub const ENUM_RESERVED_ATTRIBUTE: &str = "@@reserved";
 
+/// The block attribute that opts an ordinal enum into tolerant client
+/// decoding: an unknown ordinal becomes `Unrecognized(n)` instead of an error.
+pub const ENUM_OPEN_ATTRIBUTE: &str = "@@open";
+
 /// An enum's `@@reserved(n, …)` line: ordinals no variant may use, ever.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReservedOrdinals {

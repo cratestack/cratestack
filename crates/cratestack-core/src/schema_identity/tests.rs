@@ -67,6 +67,7 @@ pub(super) fn enum_decl(name: &str, variants: &[&str]) -> EnumDecl {
             })
             .collect(),
         reserved: None,
+        open: false,
         span: span(0),
     }
 }

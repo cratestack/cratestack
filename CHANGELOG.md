@@ -27,6 +27,16 @@
 
 **Additive; no breaking change.** Refs #1449. `include_embedded_schema!` now accepts `@@id([a, b])`. A composite model gets `find_unique`, `update`, `delete` and `upsert` keyed on every key column, plus the table-level `PRIMARY KEY (a, b)` in the generated DDL. The key types implement the new `SqliteKey` trait (a blanket impl covers every single-column key, so single `@id` models are unchanged). REST routes, RPC ops, the generated clients and composite foreign keys are still pending, and the client and CLI generators still refuse `@@id`.
 
+### `@@open` enums: the Rust client decodes an unknown ordinal as `Unrecognized(n)` (#1416)
+
+**Additive; no breaking change.** Refs #1416. A server can add a value to an enum without breaking installed Rust clients, for the enums that opt in. Rust client only: the TypeScript and Dart clients accept the attribute (it is ignored) and still refuse an unknown value; teaching them is a follow-up.
+
+- **Schema:** `@@open` inside an ordinal enum (`Pending = 1`, ..). It needs ordinals, so a string enum with `@@open` is a schema error; the raw value is the ordinal. Enums without it are closed and behave exactly as before.
+- **Generated Rust client (`include_client_schema!`):** an open enum gains `Unrecognized(i64)`, holding the raw ordinal. Decoding an ordinal the client was not generated with (any integer: unknown, reserved or out of range) yields it, on JSON and CBOR, so one new value no longer fails a reply or a whole page. Encoding it is a serialize error, so it is never sent back. `ordinal()` returns `Option<i16>` on an open enum (`None` for `Unrecognized`), and `unrecognized()` returns the raw value. An unknown variant name is still refused. A filter built from `Unrecognized` sends the name `Unrecognized`, which the server rejects.
+- **Server and embedded:** unchanged. They are generated with every value, so `@@open` adds no variant there and a request with an unknown value is still refused.
+- **Digests:** `@@open` enters the schema digest only when present, so every existing schema digest and vector is unchanged. It is decode policy, not wire shape, so the client contract (and its compatibility verdicts) ignores it.
+- **Tests:** `crates/cratestack-client/tests/open_enums.rs` (open decodes, a list with one unknown value decodes, closed still refuses, encoding errors, JSON and CBOR), `crates/cratestack-sqlite/tests/open_enum_server_closed.rs`, `crates/cratestack-parser/tests/enum_open.rs`, and digest and contract tests in `cratestack-core`.
+
 ### Resumable signed streams: the TypeScript client resumes (#1019)
 
 **Additive.** Refs #1019 (ADR 0006 section 6). A dropped signed `@stream(resumable)` can be resumed from `@cratestack/cbor`, as the Rust client does; the Dart client is still open.
