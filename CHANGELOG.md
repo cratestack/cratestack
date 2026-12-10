@@ -11,6 +11,15 @@
 - **`@cratestack/ts-types`:** `CoseResumeCheckpoint`, `CoseStreamOpener.resumeCheckpoint` and the `resume` argument of `CoseClient.openStream`.
 - **Vectors:** `chain.json` gains a `resume` section (a dropped stream, the kept checkpoint, the resumed request and its continuation, and negative continuations), derived and checked by `chain_vectors.rs`, and run by the napi and wasm Rust tests and the shared TypeScript conformance suite.
 
+### TypeScript clients fetch and pin the server's COSE keys at enrolment: `fetchPinnedServerKeys` (#1012)
+
+**Additive.** Refs #1012 (ADR 0006 section 8). The server publishes its keys (#1557, #1559 pinned them from TypeScript given the bytes); this fetches them. `@cratestack/cbor/cose` (Node and browser) exports `fetchPinnedServerKeys(baseUrl, pins, { fetch?, init? })`, the TypeScript twin of the Rust client's `fetch_pinned_server_keys`, and `pinServerKeys(keyset, pins)` for bytes already in hand. `pins` is the enrolment response's `serverKeys`; the result is the `serverKeys` for `createCoseClient`.
+
+- **Same rules as Rust:** a `GET` of `/.well-known/cratestack/cose-keys` under the base URL (any mount prefix kept) asking for `application/cose-key-set`; no redirect is followed; any non-2xx, any other `Content-Type` (parameters ignored) and a body over `MAX_KEY_SET_BYTES` (16 KiB, enforced while reading) are refused as `ServerKeysError` `invalid-response`, with nothing pinned. No pins is `bad-input`, and a malformed pin (not 43 characters of canonical unpadded base64url) is `codec`, both before any request. A tampered or malformed set, and a set with none of the pinned keys, are `codec` (the key set decoder and the thumbprint match are `cratestack-cose`'s, through `pinnedServerKeys`). Only pinned keys come back: a published but unpinned key is not trusted.
+- **Kid-thumbprint vectors:** the TypeScript suites already assert every `keys.json` thumbprint and that the kid is its first 8 bytes (`cose-conformance.ts`, #1557); the new suite reads the same `keyset.json` pins and key set.
+- **Tests:** `packages/cratestack-cbor/tests/server-keys.test.ts` against the native addon: URL building, accept header and no redirect, rotation (both keys pinned), unpinned, tampered, truncated, trailing-byte and garbage sets, no or bad pins before any request, 404, 500, a redirect, wrong or missing content type, an oversized and an endless body.
+- **Not done:** Dart has no fetch-and-pin (it has no COSE key set decoder yet); the Dart vectors already assert the thumbprint rule.
+
 ### Composite primary keys: typed Postgres builders for `@@id([a, b])` models (#1449)
 
 **Additive; no breaking change.** Refs #1449 (the deferred half of #136). Only the server-side builders ship here: REST routes, RPC ops, the generated clients, the embedded (SQLite) runtime and composite foreign keys are still pending, and `include_client_schema!`, `include_embedded_schema!` and the CLI generators still refuse `@@id`.
