@@ -9,6 +9,7 @@
 mod batch;
 mod create_defaults;
 mod delegate;
+mod key;
 mod render;
 mod row;
 mod runtime;
@@ -47,9 +48,11 @@ pub use delegate::{
     ModelDelegate, ProjectedFindMany, ProjectedFindUnique, UpdateMany, UpdateManySet, UpdateRecord,
     UpdateRecordSet, UpsertRecord, ViewDelegate, ViewDelegateNoUnique,
 };
+pub use key::SqliteKey;
 pub use render::{
-    render_delete, render_delete_many, render_insert, render_insert_if_absent,
-    render_insert_if_absent_read_back, render_select, render_select_by_pk, render_update,
+    render_delete, render_delete_by_key, render_delete_many, render_insert,
+    render_insert_if_absent, render_insert_if_absent_read_back, render_select,
+    render_select_by_key, render_select_by_pk, render_update, render_update_by_key,
     render_update_many, render_upsert, render_upsert_with_conflict,
 };
 pub use row::{FromPartialRusqliteRow, FromRusqliteRow};

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Composite primary keys: embedded (SQLite) `@@id([a, b])` models (#1449)
+
+**Additive; no breaking change.** Refs #1449. `include_embedded_schema!` now accepts `@@id([a, b])`. A composite model gets `find_unique`, `update`, `delete` and `upsert` keyed on every key column, plus the table-level `PRIMARY KEY (a, b)` in the generated DDL. The key types implement the new `SqliteKey` trait (a blanket impl covers every single-column key, so single `@id` models are unchanged). REST routes, RPC ops, the generated clients and composite foreign keys are still pending, and the client and CLI generators still refuse `@@id`.
+
 ### Composite primary keys: typed Postgres builders for `@@id([a, b])` models (#1449)
 
 **Additive; no breaking change.** Refs #1449 (the deferred half of #136). Only the server-side builders ship here: REST routes, RPC ops, the generated clients, the embedded (SQLite) runtime and composite foreign keys are still pending, and `include_client_schema!`, `include_embedded_schema!` and the CLI generators still refuse `@@id`.
