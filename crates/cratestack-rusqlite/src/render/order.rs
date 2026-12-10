@@ -10,7 +10,8 @@ pub(super) fn render_order_clause(clause: &OrderClause, sql: &mut String) {
         OrderTarget::Column(column) => {
             let _ = write!(
                 sql,
-                "{column} {} {}",
+                "{column}{} {} {}",
+                collate(clause),
                 sort_dir(clause.direction),
                 null_order(clause.null_order),
             );
@@ -31,7 +32,8 @@ pub(super) fn render_order_clause(clause: &OrderClause, sql: &mut String) {
             let value_sql = cratestack_sql::order_value_sql(hops, column);
             let _ = write!(
                 sql,
-                "(SELECT {value_sql} FROM {related} WHERE {related}.{related_column} = {parent}.{parent_column} LIMIT 1) {} {}",
+                "(SELECT {value_sql} FROM {related} WHERE {related}.{related_column} = {parent}.{parent_column} LIMIT 1){} {} {}",
+                collate(clause),
                 sort_dir(clause.direction),
                 null_order(clause.null_order),
                 related = root.related_table,
@@ -70,6 +72,14 @@ fn sort_dir(direction: SortDirection) -> &'static str {
         SortDirection::Asc => "ASC",
         SortDirection::Desc => "DESC",
     }
+}
+
+/// ` COLLATE BINARY` (leading space) when the clause asks for one.
+fn collate(clause: &OrderClause) -> String {
+    clause
+        .collation
+        .map(|c| format!(" {}", c.sqlite_sql()))
+        .unwrap_or_default()
 }
 
 fn null_order(order: NullOrder) -> &'static str {

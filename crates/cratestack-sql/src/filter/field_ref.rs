@@ -31,6 +31,7 @@ impl<M, T> FieldRef<M, T> {
             target: OrderTarget::Column(self.column),
             direction: SortDirection::Asc,
             null_order: crate::NullOrder::Last,
+            collation: None,
         }
     }
 
@@ -39,6 +40,7 @@ impl<M, T> FieldRef<M, T> {
             target: OrderTarget::Column(self.column),
             direction: SortDirection::Desc,
             null_order: crate::NullOrder::Last,
+            collation: None,
         }
     }
 }

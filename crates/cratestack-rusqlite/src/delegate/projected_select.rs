@@ -73,7 +73,11 @@ pub(super) fn build_partial_select<M, PK>(
                         cratestack_sql::NullOrder::First => "NULLS FIRST",
                         cratestack_sql::NullOrder::Last => "NULLS LAST",
                     };
-                    let _ = write!(&mut sql, "{column} {direction} {nulls}");
+                    let collate = clause
+                        .collation
+                        .map(|c| format!(" {}", c.sqlite_sql()))
+                        .unwrap_or_default();
+                    let _ = write!(&mut sql, "{column}{collate} {direction} {nulls}");
                 }
                 OrderTarget::RelationScalar { .. } => {
                     // Relation-scalar ordering on a projected query is

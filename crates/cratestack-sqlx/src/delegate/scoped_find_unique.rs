@@ -40,6 +40,27 @@ impl<'a, M: 'static, PK: 'static> ScopedFindUnique<'a, M, PK> {
         self
     }
 
+    /// See [`FindUnique::where_`].
+    pub fn where_(mut self, filter: crate::Filter) -> Self {
+        self.request = self.request.where_(filter);
+        self
+    }
+
+    /// See [`FindUnique::where_expr`].
+    pub fn where_expr(mut self, filter: crate::FilterExpr) -> Self {
+        self.request = self.request.where_expr(filter);
+        self
+    }
+
+    /// See [`FindUnique::where_row_not_distinct_from`].
+    pub fn where_row_not_distinct_from(
+        mut self,
+        values: impl IntoIterator<Item = crate::SqlColumnValue>,
+    ) -> Self {
+        self.request = self.request.where_row_not_distinct_from(values);
+        self
+    }
+
     /// See [`FindUnique::as_detail`].
     pub fn as_detail(mut self) -> Self {
         self.request = self.request.as_detail();

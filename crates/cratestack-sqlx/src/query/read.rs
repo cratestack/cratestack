@@ -17,6 +17,7 @@ mod find_unique;
 mod projected_find_many;
 mod projected_find_unique;
 mod row_lock;
+mod row_match;
 mod shaped_entry;
 mod shaped_find_many;
 mod shaped_run;

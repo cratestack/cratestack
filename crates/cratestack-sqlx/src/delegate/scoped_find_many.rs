@@ -43,6 +43,15 @@ impl<'a, M: 'static, PK: 'static> ScopedFindMany<'a, M, PK> {
         self
     }
 
+    /// See [`FindMany::where_row_not_distinct_from`].
+    pub fn where_row_not_distinct_from(
+        mut self,
+        values: impl IntoIterator<Item = crate::SqlColumnValue>,
+    ) -> Self {
+        self.request = self.request.where_row_not_distinct_from(values);
+        self
+    }
+
     pub fn order_by(mut self, clause: OrderClause) -> Self {
         self.request = self.request.order_by(clause);
         self

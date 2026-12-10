@@ -90,7 +90,7 @@ pub use futures_util as futures;
 // SQL primitives shared by every backend — re-exported directly from
 // `cratestack-sql` so consumers don't transit through `cratestack-sqlx`.
 pub use cratestack_sql::{
-    CoalesceExpr, CoalesceFilter, ConflictTarget, CreateDefault, CreateDefaultType,
+    CoalesceExpr, CoalesceFilter, Collation, ConflictTarget, CreateDefault, CreateDefaultType,
     CreateModelInput, FieldRef, Filter, FilterExpr, FilterOp, GeneratedDefault, GeneratedValue,
     InsertIfAbsentOutcome, IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, KeysetColumn,
     KeysetLeaf, ModelColumn, ModelDescriptor, ModelPrimaryKey, NullOrder, OrderCatalog,
