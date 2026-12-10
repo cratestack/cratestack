@@ -2,7 +2,7 @@
 // the COSE signed transport over the native addon. See
 // `@cratestack/cbor-node/cose` for the API; `@cratestack/ts-types` has its types.
 
-export { createCoseClient } from "@cratestack/cbor-node/cose";
+export { createCoseClient, pinnedServerKeys } from "@cratestack/cbor-node/cose";
 export type {
   CoseAlgName,
   CoseCallBinding,
@@ -12,12 +12,15 @@ export type {
   CoseOpened,
   CoseServerKey,
   CoseSignerOptions,
+  CoseStreamEvent,
+  CoseStreamOpener,
 } from "@cratestack/ts-types";
-export { CoseFailure } from "@cratestack/ts-types";
+export { CoseChunkFeeder, CoseFailure } from "@cratestack/ts-types";
 export type { CoseClientSource, OpContracts, SealedSubscriptions } from "./sealed.js";
 export {
   createSealedFetch,
   createSealedLink,
+  createSealedStreamLink,
   createSealedSubscriptions,
   SealRequired,
   UnsignedFramesRefused,

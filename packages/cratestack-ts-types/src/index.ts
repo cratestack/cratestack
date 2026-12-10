@@ -123,3 +123,4 @@ export interface RpcCaller {
 // public surface for boundary-scanning.
 export * from "./cbor-seq.js";
 export * from "./cose.js";
+export * from "./cose-stream.js";

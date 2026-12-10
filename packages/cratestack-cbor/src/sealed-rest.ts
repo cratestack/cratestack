@@ -5,8 +5,9 @@ import type { CoseClientSource, OpContracts, SealedRoute } from "./sealed.js";
 import { hexBytes, pick, sealedFetch, urlOf } from "./sealed.js";
 import { SealRequired } from "./sealed-required.js";
 
-/** Whether the call's `Accept` names a stream type: `sealedFetch` binds the
- *  payload types an answer may be sealed under, and a stream is none. */
+/** Whether the call's `Accept` names an event stream: `sealedFetch` binds the
+ *  payload types an answer may be sealed under, and `text/event-stream` is none
+ *  (a `cbor-seq` stream is answered in chain mode, which `sealedFetch` does). */
 function asksForStream(input: RequestInfo | URL, init: RequestInit | undefined): boolean {
   const accept = new Headers(
     init?.headers ?? (input instanceof Request ? input.headers : undefined),
@@ -14,9 +15,7 @@ function asksForStream(input: RequestInfo | URL, init: RequestInit | undefined):
   return (accept.get("accept") ?? "")
     .split(",")
     .some((type) =>
-      ["application/cbor-seq", "text/event-stream"].includes(
-        type.split(";", 1)[0]?.trim().toLowerCase() ?? "",
-      ),
+      ["text/event-stream"].includes(type.split(";", 1)[0]?.trim().toLowerCase() ?? ""),
     );
 }
 
@@ -105,7 +104,7 @@ export function createSealedFetch(options: {
       if (asksForStream(input, init)) {
         throw new CoseFailure(
           "misuse",
-          `a stream cannot be sealed: "${candidate.key}" asked for one (a signed subscription open is transport rpc only)`,
+          `an event stream cannot be sealed: "${candidate.key}" asked for one (a signed subscription open is transport rpc only)`,
         );
       }
       const client = pick(options.cose, candidate.key, method);

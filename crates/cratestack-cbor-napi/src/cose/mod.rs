@@ -26,9 +26,13 @@ mod fail;
 mod inputs;
 #[cfg(not(target_arch = "wasm32"))]
 mod pending;
+mod pinned;
 #[cfg(not(target_arch = "wasm32"))]
 mod shell;
 mod spec;
+mod stream;
+#[cfg(not(target_arch = "wasm32"))]
+mod stream_shell;
 
 #[cfg(test)]
 mod tests;
@@ -37,3 +41,5 @@ mod tests;
 pub use pending::{PendingSeal, canonical_query, contract_header_value};
 #[cfg(not(target_arch = "wasm32"))]
 pub use shell::ClientEnvelope;
+#[cfg(not(target_arch = "wasm32"))]
+pub use stream_shell::{StreamEventOutput, StreamOpener, pinned_server_keys_of};

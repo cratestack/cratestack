@@ -12,5 +12,6 @@ wasm_bindgen_test::wasm_bindgen_test_configure!(run_in_browser);
 mod external;
 mod misuse;
 mod outcome;
+mod stream;
 mod support;
 mod vectors;

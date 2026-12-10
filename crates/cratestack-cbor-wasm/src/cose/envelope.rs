@@ -25,8 +25,8 @@ use super::outcome;
 #[wasm_bindgen]
 #[derive(Clone)]
 pub struct ClientEnvelope {
-    inner: CoseEnvelope,
-    audience: String,
+    pub(super) inner: CoseEnvelope,
+    pub(super) audience: String,
     kid: Vec<u8>,
 }
 

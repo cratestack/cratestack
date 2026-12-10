@@ -119,6 +119,31 @@ export function asCoseFailure(thrown: unknown): unknown {
   return thrown;
 }
 
+/** What one framed item of a signed stream was, as the verifier (Rust) judged
+ *  it. `item`: hashed, not yet covered by a verified checkpoint. `covers`: a
+ *  checkpoint verified, so the first `covered` items are authentic. `end`: the
+ *  terminal checkpoint verified over `covered` items; `failed` is the signed
+ *  error body (a CBOR map, an `RpcErrorBody`) when the producer failed. */
+export type CoseStreamEvent =
+  | { readonly kind: "item" }
+  | { readonly kind: "covers"; readonly covered: number }
+  | { readonly kind: "end"; readonly covered: number; readonly failed?: Uint8Array | undefined };
+
+/** Verifies one signed (chain-mode) stream, an item at a time. Every hash and
+ *  every checkpoint signature is Rust's; the caller frames the body into
+ *  top-level cbor-seq items (see {@link CoseChunkFeeder}). */
+export interface CoseStreamOpener {
+  /** Feed one top-level item, exactly as received. Throws a {@link CoseFailure}
+   *  `rejected`, with no detail, for a tampered, dropped, reordered, injected,
+   *  spliced or unsigned-error item; the opener takes nothing after that. */
+  frame(item: Uint8Array): CoseStreamEvent;
+  /** The body ended. Throws `rejected` unless the terminal checkpoint
+   *  verified: a cut stream is never a short success. */
+  finish(): void;
+  /** Items hashed so far, authenticated or not. */
+  readonly items: number;
+}
+
 /** Seals requests and opens responses for one service. */
 export interface CoseClient {
   /** `sign1` or `mac0`. */
@@ -147,6 +172,18 @@ export interface CoseClient {
    *  response's `Cratestack-Payload-Type` header (absent: CBOR). Rejects with
    *  a {@link CoseError} `rejected` for a tampered, replayed, wrong-audience,
    *  wrong-signer or unrequested-type answer. */
+  /** Start verifying the signed stream that answers `sealedRequest` (the exact
+   *  bytes that were sent) with HTTP `status`. `responsePayloadType` is the
+   *  answer's `Cratestack-Payload-Type`, which must be `application/cbor-seq`.
+   *  The request asked for it with `Accept:
+   *  application/vnd.cratestack.cose-seq+cbor-seq`. Sign1 only: a Mac0 holder
+   *  could forge a chain, so a Mac0 client throws `misuse`. */
+  openStream(
+    binding: CoseCallBinding,
+    sealedRequest: Uint8Array,
+    status: number,
+    responsePayloadType?: string | undefined,
+  ): CoseStreamOpener;
   openResponse(
     body: Uint8Array,
     binding: CoseCallBinding,
@@ -160,4 +197,11 @@ export interface CoseClient {
  *  `/cose` subpaths) exports. */
 export interface CoseModule {
   createCoseClient(options: CoseClientOptions): Promise<CoseClient>;
+  /** The keys of a published COSE_KeySet (the bytes served at
+   *  `/.well-known/cratestack/cose-keys`) whose RFC 9679 thumbprint is one of
+   *  `pins` (unpadded base64url, as the enrolment response carries them), as the
+   *  `serverKeys` a client trusts. A key in the set that was not pinned is not
+   *  trusted, however well it verifies. Throws `misuse` for a malformed set or
+   *  pin, or when none of the keys is pinned. */
+  pinnedServerKeys(keyset: Uint8Array, pins: readonly string[]): Promise<CoseServerKey[]>;
 }

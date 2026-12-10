@@ -5,7 +5,13 @@
 // and its test runner's `describe`/`it`/`expect`; the suite itself imports
 // no test framework and no signing code of its own: the only crypto here is
 // WebCrypto standing in for a non-extractable key.
+
 import { CoseFailure, type CoseModule } from "./cose.js";
+import {
+  type ChainVectors,
+  defineCoseChainConformance,
+  type KeysetVectors,
+} from "./cose-chain-conformance.js";
 
 /** The slice of a test runner the suite needs. */
 export interface TestApi {
@@ -48,6 +54,8 @@ interface VectorCase {
 export interface CoseVectors {
   keys: Record<string, KeyEntry>;
   unary: { cases: VectorCase[] };
+  chain: ChainVectors;
+  keyset: KeysetVectors;
 }
 
 export const hex = (text: string): Uint8Array =>
@@ -135,6 +143,7 @@ export function defineCoseConformance(
   { describe, it, expect }: TestApi,
 ): void {
   const { keys, unary } = vectors;
+  defineCoseChainConformance(cose, vectors, { describe, it, expect });
   const requests = unary.cases.filter((c) => c.direction === "request");
   const responses = unary.cases.filter((c) => c.direction === "response");
   const client = (key: string, pin?: VectorCase, audience = AUDIENCE) => {

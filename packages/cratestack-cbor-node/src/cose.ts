@@ -12,13 +12,18 @@ import {
   CoseFailure,
   type CoseModule,
   type CoseOpened,
+  type CoseServerKey,
   type CoseSignerOptions,
+  type CoseStreamEvent,
+  type CoseStreamOpener,
 } from "@cratestack/ts-types";
 import {
   type BindingInput,
   canonicalQuery,
   contractHeaderValue,
   ClientEnvelope as NativeClientEnvelope,
+  type StreamOpener as NativeStreamOpener,
+  pinnedServerKeys as nativePinnedServerKeys,
 } from "../native.mjs";
 
 export type {
@@ -31,6 +36,8 @@ export type {
   CoseOpened,
   CoseServerKey,
   CoseSignerOptions,
+  CoseStreamEvent,
+  CoseStreamOpener,
 } from "@cratestack/ts-types";
 export { CoseFailure } from "@cratestack/ts-types";
 
@@ -114,6 +121,24 @@ async function callSigner(
   return signature;
 }
 
+function streamOpener(native: NativeStreamOpener): CoseStreamOpener {
+  return {
+    frame: (item) =>
+      guard((): CoseStreamEvent => {
+        const event = native.frame(item);
+        if (event.kind === "item") return { kind: "item" };
+        const covered = event.covered ?? 0;
+        return event.kind === "covers"
+          ? { kind: "covers", covered }
+          : { kind: "end", covered, failed: event.failed && bytes(event.failed) };
+      }),
+    finish: () => guard(() => native.finish()),
+    get items() {
+      return native.items;
+    },
+  };
+}
+
 /**
  * Builds a {@link CoseClient}. Throws a {@link CoseFailure} `misuse` for a bad
  * key or an empty audience. Async for call-site parity with
@@ -146,6 +171,12 @@ export async function createCoseClient(options: CoseClientOptions): Promise<Cose
         throw failure(error);
       }
     },
+    openStream: (binding, sealedRequest, status, responsePayloadType) =>
+      guard(() =>
+        streamOpener(
+          envelope.openStream(native(binding), sealedRequest, status, responsePayloadType),
+        ),
+      ),
     async openResponse(body, binding, sealedRequest, status, responsePayloadType) {
       const opened = guard(() =>
         envelope.openResponse(body, native(binding), sealedRequest, status, responsePayloadType),
@@ -161,5 +192,20 @@ export async function createCoseClient(options: CoseClientOptions): Promise<Cose
   };
 }
 
+/** The keys of a published COSE_KeySet that were pinned at enrolment; see
+ *  {@link CoseModule.pinnedServerKeys}. Async for call-site parity with the
+ *  browser build. */
+export async function pinnedServerKeys(
+  keyset: Uint8Array,
+  pins: readonly string[],
+): Promise<CoseServerKey[]> {
+  return guard(() =>
+    nativePinnedServerKeys(keyset, [...pins]).map((key) => ({
+      alg: key.alg as CoseServerKey["alg"],
+      bytes: bytes(key.bytes),
+    })),
+  );
+}
+
 /** The module shape `@cratestack/cbor/cose` re-exports. */
-export const cose: CoseModule = { createCoseClient };
+export const cose: CoseModule = { createCoseClient, pinnedServerKeys };

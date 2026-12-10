@@ -26,9 +26,11 @@ mod error;
 mod external;
 mod opened;
 mod outcome;
+mod stream;
 
 #[cfg(test)]
 mod tests;
 
 pub use envelope::ClientEnvelope;
 pub use opened::{canonical_query, contract_header_value};
+pub use stream::{StreamOpener, pinned_server_keys};

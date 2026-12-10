@@ -8,7 +8,13 @@
 // what the request carries, as the Rust client's `request_sealed` does. It
 // holds no crypto and no canonical form: the signature, the hash, the query
 // and the AAD are the `CoseClient`'s (Rust). What is left is header plumbing.
-import { type CoseClient, CoseFailure } from "@cratestack/ts-types";
+import {
+  CBOR_SEQ_MEDIA_TYPE,
+  COSE_SEQ_MEDIA_TYPE,
+  type CoseClient,
+  CoseFailure,
+} from "@cratestack/ts-types";
+import { verifiedStream } from "./sealed-chain.js";
 import { mediaTypeOf, openAnswer, type SealedRoute, sealRequest } from "./sealed-request.js";
 import { SealRequired } from "./sealed-required.js";
 
@@ -69,9 +75,29 @@ export async function sealedFetch(
       `a ${method} cannot be sealed from fetch (it refuses a body on a ${method}): use transport rpc for "${target.route}"`,
     );
   }
-  const { url, sealed, headers, binding } = await sealRequest(cose, target, input, init);
+  const headersIn = new Headers(init.headers ?? (input instanceof Request ? input.headers : {}));
+  const chain = asksForChain(headersIn);
+  if (chain && cose.mode !== "sign1") {
+    // A Mac0 holder could forge the chain: it cannot verify one, so no stream
+    // is asked for (as the Rust client refuses before anything is sent).
+    throw new CoseFailure("misuse", "a signed stream needs a COSE_Sign1 client, not Mac0");
+  }
+  const { url, sealed, headers, binding } = await sealRequest(
+    cose,
+    target,
+    input,
+    init,
+    chain ? COSE_SEQ_MEDIA_TYPE : undefined,
+  );
   const response = await fetchFn(url, { ...init, headers, body: sealed as BodyInit });
   const contentType = mediaTypeOf(response.headers.get("content-type") ?? "");
+  if (chain && response.ok && contentType === COSE_SEQ_MEDIA_TYPE) {
+    // One `Content-Type`, exactly: a repeated header is not the stream asked for.
+    if ((response.headers.get("content-type") ?? "").includes(",")) {
+      throw new CoseFailure("rejected", "");
+    }
+    return verifiedStream(cose, response, binding, sealed);
+  }
   if (contentType !== mediaTypeOf(cose.mediaType)) {
     if (response.ok) {
       throw new CoseFailure("rejected", "");
@@ -80,6 +106,13 @@ export async function sealedFetch(
   }
   return openAnswer(cose, response, binding, sealed);
 }
+
+/** Whether the call's `Accept` asks for a plain `application/cbor-seq` stream:
+ *  a sealed call turns that into a request for a signed one. */
+const asksForChain = (headers: Headers): boolean =>
+  (headers.get("accept") ?? "")
+    .split(",")
+    .some((type) => mediaTypeOf(type) === CBOR_SEQ_MEDIA_TYPE);
 
 /** The `OP_CONTRACTS` of a generated client. */
 export type OpContracts = Readonly<Record<string, string>>;
@@ -103,8 +136,8 @@ type RpcSealLink = <R extends RpcSealRequest, T>(
  * (`undefined`), goes out unsealed unless `requireSealed` is `true`; then the
  * call is refused locally, before any `fetch`, with a {@link SealRequired}
  * naming the route (use it where a silent downgrade to plaintext is worse than
- * a failed call). `requireSealed` defaults to `false`. `stream()` is not a link of this chain and
- * is never sealed (chain-mode streams are not implemented).
+ * a failed call). `requireSealed` defaults to `false`. `stream()` is not a link of this chain: seal it
+ * with {@link createSealedStreamLink}.
  *
  * ```ts
  * import { createCoseClient, createSealedLink } from "@cratestack/cbor/cose";
@@ -133,6 +166,58 @@ export function createSealedLink(options: {
       return next(request);
     }
     const target: SealedRoute = { route, pathParams: [], contractSha: hexBytes(contract) };
+    const sealedFetchFn = ((input: RequestInfo | URL, init?: RequestInit) =>
+      sealedFetch(request.fetchFn, client, target, input, init)) as typeof fetch;
+    return next({ ...request, fetchFn: sealedFetchFn });
+  };
+}
+
+/** The slice of a generated RPC runtime's stream link types this file needs. */
+interface RpcSealStreamRequest {
+  readonly opId: string;
+  readonly fetchFn: typeof fetch;
+}
+type RpcSealStreamLink = <R extends RpcSealStreamRequest, T>(
+  request: R,
+  next: (request: R) => T,
+) => T;
+
+/**
+ * An `RpcStreamLink` that seals every `stream()` of a generated RPC client in
+ * chain mode (ADR 0006 section 6): the call is sealed as the op id, asks for a
+ * signed stream, and the items reach the reader after the checkpoint that
+ * covers them verified. A stream that does not verify, or that ends without
+ * its terminal checkpoint, ends the iteration with a {@link CoseFailure}
+ * `rejected`. Needs a COSE_Sign1 client (a Mac0 holder could forge a chain):
+ * a Mac0 client throws `misuse` before anything is sent. `requireSealed` and
+ * an op with no contract behave as for {@link createSealedLink}.
+ *
+ * ```ts
+ * const runtime = new CratestackRpcRuntime(origin, {
+ *   links: [createSealedLink({ cose, contracts: OP_CONTRACTS })],
+ *   streamLinks: [createSealedStreamLink({ cose, contracts: OP_CONTRACTS })],
+ * });
+ * ```
+ */
+export function createSealedStreamLink(options: {
+  cose: CoseClientSource;
+  contracts: OpContracts;
+  requireSealed?: boolean;
+}): RpcSealStreamLink {
+  return (request, next) => {
+    const client = pick(options.cose, request.opId, "POST");
+    const contract = options.contracts[request.opId];
+    if (client === undefined || contract === undefined) {
+      if (options.requireSealed === true) {
+        throw new SealRequired(request.opId, contract === undefined ? "no-contract" : "declined");
+      }
+      return next(request);
+    }
+    const target: SealedRoute = {
+      route: request.opId,
+      pathParams: [],
+      contractSha: hexBytes(contract),
+    };
     const sealedFetchFn = ((input: RequestInfo | URL, init?: RequestInit) =>
       sealedFetch(request.fetchFn, client, target, input, init)) as typeof fetch;
     return next({ ...request, fetchFn: sealedFetchFn });
