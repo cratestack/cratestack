@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Test only: browser tests for the embedded store bootstrap and `opfs::delete_store` on wasm32 (#1382)
+
+No library change. `crates/cratestack-sqlite/tests/opfs_store_wasm.rs` runs in a Dedicated Worker in headless Chrome over a real OPFS SAH pool (`wasm-bindgen-test`, `just test-opfs`): the generated `store::open` records the schema digest and persists rows across opens, a digest mismatch is `BootstrapError::SchemaMismatch` that changes nothing, `store::open_or_reset` wipes (including tables the schema does not own) and re-creates, `delete_store` removes the database with its `-journal`, `-wal` and `-shm` entries and is idempotent, and deleting an open store returns `OpfsDeleteError::InUse` and removes nothing. `cratestack-sqlite`'s `tokio` and `tracing-subscriber` dev-dependencies are now native-only so its tests build for wasm32. Not run in CI yet (no browser driver there). Refs #1382.
+
 ### Examples: `tauri-native` and `tauri-web` bootstrap through the generated `store` module (#1382)
 
 **Examples only; no change to a library crate.** Both examples ran `conn.execute_batch(&create_table_sql(..))` on a raw connection. They now call `cratestack_schema::store::open` (`tauri-native`) and `store::open_or_reset` (`tauri-web`), so the tables, indexes and schema digest come from one transaction and no SQL is written in the application. `tauri-web` also exports `delete_db(name)`, which closes the open store and calls `opfs::delete_store` (sign-out); a second tab holding the store makes it fail instead of deleting under it. A native test in `tauri-web` covers re-open and `delete_store`. Refs #1382.

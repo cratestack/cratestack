@@ -299,6 +299,13 @@ test-pg *args='':
 	just pg-up
 	CRATESTACK_TEST_DATABASE_URL='{{PG_URL}}' cargo test --workspace --exclude embedded_flutter_native --features cratestack-migrate/postgres-introspect --no-fail-fast {{args}}
 
+# Browser tests for the embedded store bootstrap and `opfs::delete_store` over a real
+# OPFS pool (cratestack#1382). Needs `wasm-bindgen-cli` matching the `wasm-bindgen` in
+# Cargo.lock, plus Chrome and a same-major chromedriver (`CHROMEDRIVER=/path`).
+# Not in CI: no job installs a browser driver yet.
+test-opfs:
+	CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUNNER=wasm-bindgen-test-runner cargo test -p cratestack-sqlite --target wasm32-unknown-unknown --test opfs_store_wasm
+
 # Run only the cratestack-pg integration tests against PG (faster inner loop).
 # Targets the server-facade package explicitly — the workspace also
 # ships a documentation-only `cratestack` vitrine crate, so
