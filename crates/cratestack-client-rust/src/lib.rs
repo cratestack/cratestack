@@ -80,6 +80,7 @@ pub use rpc::batch::BatchBuilder;
 pub use rpc::batch_call::{BatchHandle, BatchableCall};
 pub use rpc::batch_results::BatchResults;
 pub use rpc::client::RpcClient;
+pub use rpc::client_batch_seq::BatchSeqOutcome;
 pub use rpc::error::{RpcClientError, RpcRemoteError, RpcStream};
 #[cfg(not(target_arch = "wasm32"))]
 pub use runtime::handle::RuntimeHandle;

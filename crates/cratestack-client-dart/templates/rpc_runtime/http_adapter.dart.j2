@@ -124,6 +124,72 @@ class CratestackRpcHttpAdapter implements CratestackRpcAdapter {
         .toList(growable: false);
   }
 
+  /// POST /rpc/batch as `application/cbor-seq` (cratestack#1000): each
+  /// request goes up as one CBOR item, the server dispatches it as it
+  /// arrives, and each [RpcResponseFrame] is yielded as it is answered.
+  /// Per-frame errors do not poison the batch. An error that ends the
+  /// stream (more than 1000 frames, a body over the size limit, a malformed
+  /// body) throws a [CratestackRpcException] after the frames answered
+  /// before it. Needs the CBOR format, and is sent with no request signature
+  /// over the body (the server authenticates before the body arrives).
+  Stream<RpcResponseFrame> batchSeq(
+    List<RpcRequest> requests, {
+    CratestackRpcCallOptions? options,
+  }) async* {
+    if (format == CratestackWireFormat.json) {
+      throw StateError('a cbor-seq batch needs the CBOR wire format');
+    }
+    final body = BytesBuilder(copy: false);
+    for (final request in requests) {
+      body.add((await _encodeBody(format, request.toWire()))!);
+    }
+    final response = await transport.send(CratestackHttpRequest(
+      method: 'POST',
+      uri: _resolveUri(baseUri, '/rpc/batch', null),
+      headers: _mergeHeaders([
+        <String, String>{
+          'Accept': 'application/cbor-seq',
+          'Content-Type': 'application/cbor-seq',
+          if (cratestackSchemaSha256 != null)
+            'x-cratestack-schema-sha': cratestackSchemaSha256!,
+        },
+        options?.headers,
+      ]),
+      body: body.takeBytes(),
+      abort: options?.abort,
+      extra: <String, Object?>{...?options?.extra},
+    ));
+    if (response.status < 200 || response.status >= 300) {
+      await _decodeSuccess(response, null); // throws the typed refusal
+    }
+    if (!_isCborSeqContentType(response.headers['content-type'])) {
+      throw StateError('batch response is not application/cbor-seq');
+    }
+    final decoder = (cborSeqDecoder ?? CratestackCborSeqScanner.new)();
+    await for (final item in response.body.transform(
+      CborSeqStreamTransformer(decoder),
+    )) {
+      final tag = _cratestackReadLeadingTag(item);
+      if (tag != null && tag.$1 == cratestackRpcStreamErrorTag) {
+        // The stream-error sentinel is always the last item.
+        final error = await _decodeBody(
+          Uint8List.sublistView(item, tag.$2),
+          'application/cbor',
+          'CratestackRpcHttpAdapter',
+        );
+        throw CratestackRpcException(
+          status: response.status,
+          body: RpcErrorBody.fromWire(error),
+        );
+      }
+      yield RpcResponseFrame.fromWire(await _decodeBody(
+        item,
+        'application/cbor',
+        'CratestackRpcHttpAdapter',
+      ));
+    }
+  }
+
   @override
   Stream<Object?> stream(
     String opId,

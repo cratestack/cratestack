@@ -17,6 +17,7 @@ pub use cratestack_axum::rpc::{
     procedure_query_args, serve_subscription_admitted, serve_subscription_with,
     subscribe_input_query, until_credential_expires, until_principal_ends,
 };
+pub use cratestack_axum::rpc::{cbor_frame_headers, is_cbor_seq_batch, serve_cbor_seq_batch};
 /// Re-exports for the macro-emitted RPC batch dispatcher
 /// (`crates/cratestack-macros/src/include/server/rpc_module/batch.rs`).
 /// Not part of the public API surface — schema authors should never

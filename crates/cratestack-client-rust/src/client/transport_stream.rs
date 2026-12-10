@@ -52,6 +52,36 @@ where
         accept: &'static str,
         compact: bool,
     ) -> Result<(crate::client::http::HttpResponse, Option<ItemTranscoder>), ClientError> {
+        self.request_streamed_as(
+            method,
+            path,
+            body,
+            canonical_query,
+            headers,
+            accept,
+            compact,
+            None,
+        )
+        .await
+    }
+
+    /// [`Self::request_streamed_compact`] for a body that is not the
+    /// codec's own: `upload` names its `Content-Type` (a cbor-seq batch,
+    /// cratestack#1000). The request is signed over the body it carries, as
+    /// any other: the server authenticates such an upload against an empty
+    /// body, so a provider that binds the body hash refuses it instead of
+    /// accepting a signature that covers none of the frames.
+    pub(crate) async fn request_streamed_as(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<Vec<u8>>,
+        canonical_query: Option<&str>,
+        headers: &[HeaderPair<'_>],
+        accept: &'static str,
+        compact: bool,
+        upload: Option<&'static str>,
+    ) -> Result<(crate::client::http::HttpResponse, Option<ItemTranscoder>), ClientError> {
         // Every stream and subscription goes through here. Sealed streams are
         // ADR 0006 P1; until then a client with an envelope refuses them
         // instead of sending a plain request.
@@ -71,13 +101,14 @@ where
                 let sent = call.prepare(body, C::CONTENT_TYPE, accept, true);
                 (sent.body, sent.content_type, sent.accept)
             }
-            None => (body, C::CONTENT_TYPE, accept.to_owned()),
+            None => (body, upload.unwrap_or(C::CONTENT_TYPE), accept.to_owned()),
         };
+        let signed: Option<&[u8]> = body.as_deref();
         let mut header_map = self
             .build_header_map_as(
                 &method,
                 path,
-                body.as_deref(),
+                signed,
                 canonical_query,
                 headers,
                 &accept,
