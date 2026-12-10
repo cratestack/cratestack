@@ -2874,6 +2874,10 @@ cbor-verify-package:
 	target_dir="$(cargo metadata --no-deps --format-version=1 | python3 -c "import json,sys;print(json.load(sys.stdin)['target_directory'])")"
 	export CRATESTACK_COSE_SERVER="$target_dir/debug/examples/cose_roundtrip_server"
 	export CRATESTACK_COSE_REQUIRE_LIVE=1
+	# The Flutter runtime's signed round trip (cratestack#1011) drives the same
+	# server through `FlutterRuntime::with_envelope`, the Rust side of the bridge.
+	echo "=== cargo test (cratestack-client-flutter cose_runtime: FlutterRuntime signed round trip) ==="
+	cargo test --locked -p cratestack-client-flutter --features cose --test cose_runtime
 	echo "=== dart pub get: $pkg ==="
 	(cd "$pkg" && dart pub get)
 	echo "=== dart test (native backend, @TestOn('vm')): $pkg ==="

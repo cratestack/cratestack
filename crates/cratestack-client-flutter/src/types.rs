@@ -32,7 +32,11 @@ pub enum FlutterRuntimeCodec {
 pub enum FlutterRuntimeEnvelope {
     #[default]
     None,
+    /// Seal and open as COSE_Sign1. Needs `FlutterRuntime::with_envelope`
+    /// (feature `cose`): the keys cannot travel in a config.
     CoseSign1,
+    /// The same as COSE_Mac0 (an HMAC key shared with the server).
+    CoseMac0,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]

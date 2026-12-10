@@ -106,6 +106,17 @@ impl FlutterClientEnvelope {
         })
     }
 
+    /// The envelope as `cratestack-client-rust` holds it, for
+    /// `FlutterRuntime::with_envelope`. A copy that shares the signer and the
+    /// pinned server keys; not bridged.
+    #[cfg_attr(feature = "frb-glue", flutter_rust_bridge::frb(ignore))]
+    pub fn to_client_envelope(
+        &self,
+    ) -> Result<cratestack_client_rust::ClientEnvelope, FlutterCoseError> {
+        cratestack_client_rust::ClientEnvelope::new(self.inner.clone(), self.audience.clone())
+            .map_err(|error| CratestackError::Validation(error.to_string()).into())
+    }
+
     /// COSE_Sign1 or COSE_Mac0.
     #[cfg_attr(feature = "frb-glue", flutter_rust_bridge::frb(sync, getter))]
     pub fn mode(&self) -> FlutterCoseMode {
