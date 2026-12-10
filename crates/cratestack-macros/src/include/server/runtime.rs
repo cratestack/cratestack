@@ -11,6 +11,7 @@
 mod none;
 mod postgres;
 mod sub_accessors;
+pub(super) use sub_accessors::transaction_option_methods;
 #[cfg(test)]
 mod tests;
 

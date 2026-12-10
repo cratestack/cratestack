@@ -222,8 +222,8 @@ pub use cratestack_sqlx::sqlx;
 pub use cratestack_sqlx::topic::Topic;
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
-    AdvisoryKey, PgPoolConfig, Tx, cratestack_error_from_sqlx, run_in_isolated_tx,
-    run_in_isolated_tx_with_retries,
+    AdvisoryKey, Isolation, MAX_ATTEMPTS_CEILING, PgPoolConfig, RetryPolicy, Tx, TxOptions,
+    cratestack_error_from_sqlx, run_in_isolated_tx, run_in_isolated_tx_with_retries,
 };
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
