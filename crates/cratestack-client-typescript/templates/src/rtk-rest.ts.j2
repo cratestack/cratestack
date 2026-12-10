@@ -5,6 +5,9 @@
 {% macro tag_id(model, id_expr) -%}
 {% if model.primary_key_type == "bigint" %}{{ id_expr }}.toString(){% else %}{{ id_expr }}{% endif %}
 {%- endmacro -%}
+// A list-returning procedure also has a `<name>Stream` method on the client's
+// `procedures` (cratestack#997), an `AsyncIterable` read from `application/cbor-seq`.
+// RTK Query caches one value per endpoint, so no endpoint wraps it; call it on the client.
 import { createApi, fakeBaseQuery } from "@reduxjs/toolkit/query/react";
 import type { {{ client_class_name }} } from "./client.js";
 import { CratestackHttpError, type StepUpRequired } from "./runtime.js";

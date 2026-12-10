@@ -59,7 +59,9 @@ src/
 
 An RPC-transport package also carries `links.ts` and the CBOR helpers `cbor-argument.ts`,
 `cbor-item.ts`, `cbor-seq.ts` and `stream-terminal.ts` (see the `tiny_rpc_native_default`
-snapshot under `tests/snapshots/`).
+snapshot under `tests/snapshots/`). A REST-transport package whose schema has a list-returning procedure carries the same
+`cbor-argument.ts`, `cbor-item.ts` and `cbor-seq.ts`, plus `stream.ts`, the incremental reader behind
+`runtime.stream()`.
 
 Generated content covers:
 
@@ -213,8 +215,23 @@ naming the real cause (unsupported platform). Passing `codec: jsonRpcCodec` does
 it: the runtime's import of `@cratestack/cbor` is static, and the Node build loads the binding
 on import. Browsers are unaffected (they get the wasm build).
 
-No effect on a REST-transport schema: `rest-runtime.ts.j2` hardcodes JSON and has no codec
-seam at all, so REST output never depends on `@cratestack/cbor`.
+A REST-transport schema has its own `codec` option (`"json"` by default, `"cbor"` opt-in) and
+never depends on `@cratestack/cbor` unless it opts in or streams a list.
+
+## REST streamed lists
+
+A list-returning procedure (`T[]`, not `Page<T>`) on a REST-transport schema also gets a
+`<name>Stream` method, next to the buffered `<name>`: `client.procedures.<name>Stream(args)` returns an
+`AsyncIterable<Item>` read from `Accept: application/cbor-seq`, one item as soon as its bytes are in.
+The request goes out on the first `next()`. A refusal before the first item throws
+`CratestackHttpError`, a failure mid-stream (the `Tag(48900)` item) throws `CratestackRestStreamError`
+after the items already yielded, and a dropped or malformed body throws
+`CratestackRestTransportError`. A server that answers with one buffered array is read in full and
+replayed. Items are CBOR whatever `codec` the request uses, so this loads the optional peer
+`@cratestack/cbor` on first use. `compactKeys` does not apply. Under `--swr` it is a plain function in
+`src/swr/procedures.ts` (no hook); `--tanstack`, `--rtk` and `--refine` have no streaming API, so it is
+reached through the client. Model `list` routes are not streamed by the server and get no such method.
+`tests/js/rest_cbor_seq/` is the round trip against a real Node HTTP server.
 
 ## See Also
 

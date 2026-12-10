@@ -1,0 +1,23 @@
+// cratestack#997: the fixture `tests/rest_cbor_seq_round_trip.rs` runs against
+// the REAL, published `@cratestack/cbor`. REST transport: a `@stream` list, a
+// buffered list, a `Bytes[]` list and a single-value procedure, which has no
+// streaming sibling.
+
+type Item {
+  id Int
+  label String
+  amount Decimal
+}
+
+procedure ticks(count: Int): Item[]
+  @allow(true)
+  @stream
+
+procedure listItems(limit: Int): Item[]
+  @allow(true)
+
+procedure blobs(count: Int): Bytes[]
+  @allow(true)
+
+procedure one(id: Int): Item
+  @allow(true)
