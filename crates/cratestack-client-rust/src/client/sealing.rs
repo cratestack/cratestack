@@ -34,6 +34,9 @@ pub(crate) struct Sealing {
     /// The route of the call in flight, set by [`CratestackClient::at`].
     #[cfg(feature = "cose")]
     pub(crate) route: Option<OwnedRoute>,
+    /// How a signed stream's items are released (`sealed_chain.rs`).
+    #[cfg(feature = "cose")]
+    pub(crate) consumption: crate::streaming_chain::StreamConsumption,
 }
 
 impl<C> CratestackClient<C>
@@ -119,7 +122,9 @@ where
     /// re-sent. Do not put a redirecting hop in front of a browser client.
     /// **Compact keys** adapt under the seal as on a plain call (`compact` module docs).
     /// **Streams** ([`RpcClient::call_streaming`](crate::RpcClient), the
-    /// `*_streamed` methods) are refused with
+    /// `*_streamed` methods) are signed chains with a Sign1 envelope
+    /// (cratestack#1009; [`with_stream_consumption`](Self::with_stream_consumption)
+    /// picks `Verified` or `Optimistic`); a Mac0 envelope refuses them with
     /// [`EnvelopeError::StreamsUnsupported`](crate::EnvelopeError). A
     /// **subscription** the schema marks `@frames(unsigned)` is opened
     /// sealed and then streams plain frames (cratestack#1378); the frames

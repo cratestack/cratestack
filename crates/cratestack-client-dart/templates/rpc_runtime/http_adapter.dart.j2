@@ -1,6 +1,3 @@
-bool _isCborSeqContentType(String? contentType) =>
-    _cratestackMimeOf(contentType) == 'application/cbor-seq';
-
 /// The RPC adapter, written once over a [CratestackHttpTransport].
 ///
 /// It owns the headers, the CBOR/JSON choice and the dispatch on the answer's
@@ -154,6 +151,12 @@ class CratestackRpcHttpAdapter implements CratestackRpcAdapter {
         CborSeqStreamTransformer(decoder),
       )) {
         final tag = _cratestackReadLeadingTag(item);
+        if (tag != null && tag.$1 == cratestackRpcStreamCheckpointTag) {
+          throw const FormatException(
+            'a signed chain-mode cbor-seq stream (Tag 48901 checkpoint) '
+            'cannot be read as plain items; verify it in Rust',
+          );
+        }
         if (tag != null && tag.$1 == cratestackRpcStreamErrorTag) {
           // The stream-error sentinel is always the last item.
           final error = await _decodeBody(

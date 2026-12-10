@@ -16,6 +16,12 @@
 /// `docs/design/rpc-transport.md` §3.3).
 const int cratestackRpcStreamErrorTag = 48900;
 
+/// `Tag(48901, COSE_Sign1)` is a chain checkpoint of a signed stream
+/// (`cratestack_core::rpc::RPC_STREAM_CHECKPOINT_TAG`, ADR 0006 section 6).
+/// This scanner only frames: it never verifies a chain (that is Rust's,
+/// `cratestack-cose`), so a checkpoint is refused, never read as an item.
+const int cratestackRpcStreamCheckpointTag = 48901;
+
 class CratestackCborSeqScanner implements CborSeqDecoderHandle {
   Uint8List _buffer = Uint8List(0);
 
@@ -61,3 +67,7 @@ class CratestackCborSeqScanner implements CborSeqDecoderHandle {
     return null;
   }
 }
+
+/// Whether [contentType] is `application/cbor-seq`, parameters ignored.
+bool _isCborSeqContentType(String? contentType) =>
+    _cratestackMimeOf(contentType) == 'application/cbor-seq';

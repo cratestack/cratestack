@@ -34,8 +34,11 @@ pub(crate) mod raw_path;
 mod response;
 pub(crate) mod route;
 #[cfg(feature = "cose")]
+mod sealed_chain;
+#[cfg(feature = "cose")]
 mod sealed_stream;
 pub(crate) mod sealing;
+pub(crate) mod streamed_call;
 mod streaming;
 mod transport;
 mod transport_stream;

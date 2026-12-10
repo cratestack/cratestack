@@ -15,6 +15,35 @@
 - **Verifier note (#1009):** a checkpoint payload may now be `[seq, h_seq, resume: bstr]`; a verifier that reads a third element only as `end` (`true` or a map) must accept a byte string there.
 - **Tests:** `crates/cratestack-axum/src/envelope_layer/tests/resume.rs` and `resume_refusals.rs` (REST and RPC: resume at 80% of 100 items, resume twice, resume at the end, forged and tampered checkpoints, a client-key forgery, another principal, another query, the terminal checkpoint, malformed, empty, oversized and repeated headers, a non-resumable op, no chain, unsigned), `crates/cratestack-cose/tests/chain_resume.rs`, and the grammar tests in `cratestack-parser` (`tests_stream_resumable.rs`).
 
+### Test only: browser tests for the embedded store bootstrap and `opfs::delete_store` on wasm32 (#1382)
+
+No library change. `crates/cratestack-sqlite/tests/opfs_store_wasm.rs` runs in a Dedicated Worker in headless Chrome over a real OPFS SAH pool (`wasm-bindgen-test`, `just test-opfs`): the generated `store::open` records the schema digest and persists rows across opens, a digest mismatch is `BootstrapError::SchemaMismatch` that changes nothing, `store::open_or_reset` wipes (including tables the schema does not own) and re-creates, `delete_store` removes the database with its `-journal`, `-wal` and `-shm` entries and is idempotent, and deleting an open store returns `OpfsDeleteError::InUse` and removes nothing. `cratestack-sqlite`'s `tokio` and `tracing-subscriber` dev-dependencies are now native-only so its tests build for wasm32. Not run in CI yet (no browser driver there). Refs #1382.
+
+### Examples: `tauri-native` and `tauri-web` bootstrap through the generated `store` module (#1382)
+
+**Examples only; no change to a library crate.** Both examples ran `conn.execute_batch(&create_table_sql(..))` on a raw connection. They now call `cratestack_schema::store::open` (`tauri-native`) and `store::open_or_reset` (`tauri-web`), so the tables, indexes and schema digest come from one transaction and no SQL is written in the application. `tauri-web` also exports `delete_db(name)`, which closes the open store and calls `opfs::delete_store` (sign-out); a second tab holding the store makes it fail instead of deleting under it. A native test in `tauri-web` covers re-open and `delete_store`. Refs #1382.
+
+### Signed streams: the Rust client verifies chains, `Verified` and `Optimistic` (#1009, Rust slice)
+
+**Additive; one behaviour change.** A signed request's `@stream` answer (#1008) could not be read: the Rust client refused every stream while it held an envelope. Refs #1009 (TypeScript and Dart only frame and refuse; see the last bullet).
+
+- **Rust client:** with a Sign1 envelope, `post_list_streamed`, the generated `<proc>_streamed` and `RpcClient::call_streaming` seal the request, ask for `application/vnd.cratestack.cose-seq+cbor-seq`, and verify the chain as it arrives. **Behaviour change:** these calls used to fail locally with `EnvelopeError::StreamsUnsupported` for any envelope; now only a Mac0 envelope does (a holder of the shared key could forge a chain, so it can neither sign nor verify one). Subscriptions, raw streams and WebSocket/WebTransport are unchanged.
+- **Two consumption modes** (`CratestackClient::with_stream_consumption(StreamConsumption::..)`): `Verified` (default) yields an item only after the checkpoint covering it verified; `Optimistic` yields at once and ends with an `Err` at the first failing checkpoint or at the end of the body, after which the items since the last checkpoint are to be treated as forged. `Verified` holds at most 16 MiB of unverified items, then fails.
+- **What is rejected, in both modes:** a tampered, dropped, reordered or injected item (at the next checkpoint), a checkpoint of another response, status or key, a non-advancing `seq`, an unsigned `Tag(48900)` error item, bytes after the terminal checkpoint (all `EnvelopeError::Unverified`, the coarse error of ADR 0006 section 10), and a body that ends without its terminal checkpoint or inside an item (new `EnvelopeError::StreamIncomplete`, code `envelope_stream_incomplete`, never a short success). A signed failure in the terminal checkpoint is reported after the items it covers. A signed stream is always named: compact keys do not apply to it.
+- **Verifier (reusable):** `cratestack_cose::CoseEnvelope::chain_verifier` and `ChainVerifier` / `ChainError` / `ChainFrame` / `Checkpoint` / `ChainEnd`, the incremental counterpart of `ChainSealer`, which frames nothing. `cratestack_core::rpc::StreamFrameKind` classifies a framed item by its leading tag (`Item`, `Error` = 48900, `Checkpoint` = 48901; a COSE_Sign1 item is tag 18 and stays an item), and `CborSeqChunkDecoder::feed_frames` returns the classified frames.
+- **TypeScript and Dart:** they recognise tag 48901 and never read it as an item (TS `classifyCborSeqFrame`, `RPC_STREAM_CHECKPOINT_TAG`; `classifyCborSeqItem` and the Dart HTTP adapter refuse a checkpoint). Chain verification stays in Rust (ADR 0006 section 11), so neither verifies a chain, and neither asks for a signed stream. Shared vectors `conformance/cbor-seq/*48901*` are new and run in Rust and TypeScript.
+- **Not in this change:** the Flutter FFI decoder's classified output, wasm/napi exports (next ticket), `StreamOpener` (core's provisional trait; the verifier is not an implementation of it), a signed `GET` stream on REST without a route, the runtime/FFI streamed path (`execute_streamed`), subscriptions.
+- **Tests:** `crates/cratestack-cose/tests/chain_verify.rs`, `crates/cratestack-client-rust/src/streaming_chain_*.rs` (both modes against every attack), `crates/cratestack-api/tests/cose_client_chain_{rest,rpc}.rs` (the generated client over HTTP against the real generated server and `EnvelopeLayer`, with a hop that attacks the stream), `crates/cratestack-codec-cbor/tests/cbor_seq_vectors.rs`, `packages/cratestack-ts-types/tests/cbor-seq-vectors.test.ts`.
+
+### Flutter: `FlutterRuntime::with_envelope` seals and opens through the Rust client (#1011, unary half)
+
+**Additive; no breaking change** to a default build. `FlutterRuntimeEnvelope::CoseSign1` named an envelope that `FlutterRuntime` had no way to build: the config cannot carry keys and the runtime had no `with_envelope`, so every signed config was refused. Refs #1011 (streamed verification waits on #1009).
+
+- **New API** (feature `cose`): `FlutterRuntime::with_envelope(config, &FlutterClientEnvelope, OP_CONTRACTS)` hands the envelope to `RuntimeHandle::with_envelope`, the one implementation. The config must name the envelope's mode, the codec must be CBOR, and raw requests must be RPC ones. `FlutterRuntimeEnvelope` gains `CoseMac0`. `cratestack-client-flutter`'s `cose` feature now also turns on `cratestack-client-rust/cose`.
+- **Unchanged and now tested:** `FlutterRuntime::new` still refuses a config that names an envelope, with a `BadInput` that points at `with_envelope`; a stream under an envelope is refused as `envelope_streams_unsupported` until #1009.
+- **Tests:** `crates/cratestack-client-flutter/tests/cose_runtime.rs`: the refusals (no envelope, a mode or `None` the envelope does not match, a raw REST path, a stream) and a signed unary round trip in Sign1 and Mac0 against `cratestack-api`'s `cose_roundtrip_server` (`just cbor-verify-package` builds it and makes the live test mandatory).
+- **Not in this change:** verifying a streamed (chain) response (#1009), the Dart sealer for streams.
+
 ### TypeScript REST client: `<procedure>Stream` reads a list-returning procedure as `application/cbor-seq` (#997)
 
 **Additive; no breaking change.** The server already answers a list-returning REST procedure as `application/cbor-seq`; the generated TypeScript REST client could only buffer it. Closes #997.
@@ -75,6 +104,16 @@ No user-visible change; no decoder bug was found. `just verify-dart` now runs ev
 - **Limits:** `compactKeys` is JSON-only and stays inert under a non-JSON codec; `prepare()` / `executePrepared()` always speak JSON. A `Bytes` field travels as a CBOR byte string and a `bigint` / `Decimal` as its canonical string, as on RPC.
 - **Tests:** `crates/cratestack-client-typescript/tests/rest_cbor_generator.rs` (every preset) and `tests/rest_cbor_round_trip.rs` (a real HTTP server on the published `@cratestack/cbor`: model round trip, CBOR error body, custom codec, JSON default, absent peer). `tests/snapshots/tiny_rest` and `examples/react-vite-swr/client` are regenerated.
 - **Not in this change:** cbor-seq streaming (#997 onward), COSE.
+
+### Dart REST client: list-returning procedures stream as `application/cbor-seq` (#998)
+
+**Additive; no breaking change.** Refs #998 (child of #1022).
+
+- **New API (generated Dart REST client):** every procedure that returns a plain list (`T[]`) gets a `<name>Streamed` sibling returning `Stream<T>`. It sends `Accept: application/cbor-seq` and yields each item as its bytes arrive, the body never buffered. The buffered `<name>` call is unchanged.
+- **Errors:** a mid-stream `Tag(48900)` item ends the stream with the existing `CratestackRestException` (`code`, `message`, `details` read as on any REST error), not a decode failure; a non-2xx answer throws the same exception before any item; a server that answers with one buffered array (`application/cbor`, JSON) is read in full and replayed item by item. A body that stops mid-item is a `FormatException`.
+- **Shared decoder, no second copy:** the REST runtime includes the RPC runtime's `CborSeqDecoderHandle`, `CborSeqStreamTransformer` and pure-Dart `CratestackCborSeqScanner`. `CratestackHttpAdapter` takes the same optional `cborSeqDecoder:` hook as `CratestackRpcHttpAdapter`, so an FFI-backed scanner plugs into both. Items decode through the package's own codec, native `cratestack_cbor` or pure Dart. The new surface (`CratestackHttpAdapter.executeStream`, the client's `executeStream`) is emitted only for a schema with a list-returning procedure.
+- **Not in this slice:** Riverpod stream providers; model list routes (`GET /<model>`).
+- Generated output of every REST package changes slightly (the adapter's request builder takes a `stream:` flag); `examples/flutter-riverpod/client` is regenerated. Tests: `crates/cratestack-client-dart/tests/streamed_procedures_rest.rs`, and `tests/fixtures/streamed_procedures_rest_test.dart` under `just verify-dart` (incremental delivery, mid-stream error).
 
 ### Publish the server's COSE keys at `/.well-known/cratestack/cose-keys` and pin them at enrolment (#1012, first slice)
 

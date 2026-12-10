@@ -162,13 +162,24 @@ macro_rules! failure_suite {
             }
         }
 
-        // 7. Streams are refused locally, before anything is sent.
+        // 7. A Mac0 client cannot sign or verify a chain (a holder of the
+        // shared key could forge it), so it refuses a stream locally, before
+        // anything is sent. A Sign1 client does not refuse it locally
+        // (cratestack#1009: `cose_client_chain_{rest,rpc}.rs`).
         #[tokio::test]
-        async fn a_stream_is_refused_locally() {
+        async fn a_stream_is_refused_locally_by_mac0_only() {
             for kind in KINDS {
                 let (proxy, client) = through_proxy(kind, AUDIENCE).await;
-                assert_eq!($app::stream(&client).await, Outcome::StreamsUnsupported);
-                assert!(proxy.request_content_types().is_empty(), "nothing was sent");
+                let outcome = $app::stream(&client).await;
+                match kind {
+                    Kind::Mac0 => {
+                        assert_eq!(outcome, Outcome::StreamsUnsupported);
+                        assert!(proxy.request_content_types().is_empty(), "nothing was sent");
+                    }
+                    _ => {
+                        assert_ne!(outcome, Outcome::StreamsUnsupported, "{kind:?}");
+                    }
+                }
             }
         }
     };

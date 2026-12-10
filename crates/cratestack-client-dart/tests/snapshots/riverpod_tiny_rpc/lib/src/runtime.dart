@@ -1407,9 +1407,6 @@ String cratestackDecodeUuid(Object? value, String site) {
   throw FormatException('$site: expected a Uuid as a string or 16 bytes, got $found');
 }
 
-bool _isCborSeqContentType(String? contentType) =>
-    _cratestackMimeOf(contentType) == 'application/cbor-seq';
-
 /// The RPC adapter, written once over a [CratestackHttpTransport].
 ///
 /// It owns the headers, the CBOR/JSON choice and the dispatch on the answer's
@@ -1552,6 +1549,12 @@ class CratestackRpcHttpAdapter implements CratestackRpcAdapter {
         CborSeqStreamTransformer(decoder),
       )) {
         final tag = _cratestackReadLeadingTag(item);
+        if (tag != null && tag.$1 == cratestackRpcStreamCheckpointTag) {
+          throw const FormatException(
+            'a signed chain-mode cbor-seq stream (Tag 48901 checkpoint) '
+            'cannot be read as plain items; verify it in Rust',
+          );
+        }
         if (tag != null && tag.$1 == cratestackRpcStreamErrorTag) {
           // The stream-error sentinel is always the last item.
           final error = await _decodeBody(
@@ -1805,6 +1808,12 @@ class CborSeqStreamTransformer
 /// `docs/design/rpc-transport.md` §3.3).
 const int cratestackRpcStreamErrorTag = 48900;
 
+/// `Tag(48901, COSE_Sign1)` is a chain checkpoint of a signed stream
+/// (`cratestack_core::rpc::RPC_STREAM_CHECKPOINT_TAG`, ADR 0006 section 6).
+/// This scanner only frames: it never verifies a chain (that is Rust's,
+/// `cratestack-cose`), so a checkpoint is refused, never read as an item.
+const int cratestackRpcStreamCheckpointTag = 48901;
+
 class CratestackCborSeqScanner implements CborSeqDecoderHandle {
   Uint8List _buffer = Uint8List(0);
 
@@ -1850,3 +1859,7 @@ class CratestackCborSeqScanner implements CborSeqDecoderHandle {
     return null;
   }
 }
+
+/// Whether [contentType] is `application/cbor-seq`, parameters ignored.
+bool _isCborSeqContentType(String? contentType) =>
+    _cratestackMimeOf(contentType) == 'application/cbor-seq';

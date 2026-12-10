@@ -119,9 +119,11 @@ impl RpcResponseFrame {
 // verbatim re-export of it — resolves unchanged.
 mod frame_value;
 mod inputs;
+mod stream_frame;
 mod subscribe_input;
 
 pub use frame_value::RpcFrameValue;
+pub use stream_frame::{StreamFrameKind, checkpoint_body};
 
 pub use inputs::*;
 pub use subscribe_input::RpcSubscribeInput;

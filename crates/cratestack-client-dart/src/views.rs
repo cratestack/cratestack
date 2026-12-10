@@ -32,6 +32,8 @@ pub(crate) struct TemplateContext {
     /// Any subscription op: gates the runtime's subscription half and its
     /// imports, so every other package renders exactly as before.
     pub(crate) has_subscriptions: bool,
+    /// Any list-returning procedure: gates the REST runtime's cbor-seq half.
+    pub(crate) has_streamed_procedures: bool,
     pub(crate) sample_model: Option<SampleModelView>,
     /// Which preset is rendering (`is_riverpod_preset`, `is_fespalier_preset`,
     /// `fespalier_ref`), flattened into the template context.
@@ -187,4 +189,9 @@ pub(crate) struct ProcedureView {
     /// A subscription procedure's `@frames` mode (`"unsigned"`), which makes a
     /// signed open possible (cratestack#1378); `None` for every other.
     pub(crate) frames: Option<&'static str>,
+    /// A list-returning procedure's streamed REST sibling (cratestack#998):
+    /// the Dart type of one item, `None` for any other procedure.
+    pub(crate) streamed_item_type: Option<String>,
+    /// The expression decoding one streamed item from `item`.
+    pub(crate) streamed_item_decode_expr: Option<String>,
 }

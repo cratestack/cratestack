@@ -1,0 +1,18 @@
+{
+  "name": "tag-48901-checkpoint",
+  "description": "Tag(48901) over a COSE_Sign1 is a chain checkpoint, whatever the signature holds; the items around it are output. The framer never verifies it.",
+  "input": "01d9bf05d2844101a0404002d9bf05d2844101a04040",
+  "items": [
+    "01",
+    "d9bf05d2844101a04040",
+    "02",
+    "d9bf05d2844101a04040"
+  ],
+  "kinds": [
+    "output",
+    "checkpoint",
+    "output",
+    "checkpoint"
+  ],
+  "pending": ""
+}
