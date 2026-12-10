@@ -94,8 +94,11 @@ impl ClientEnvelope {
             bound,
             call.payload_type,
         );
-        let sealed = self
-            .cose()
+        let cose = match call.counter {
+            Some(counter) => self.cose().with_counter(counter),
+            None => self.cose().clone(),
+        };
+        let sealed = cose
             .seal_request(call.payload, &binding)
             .await
             .map_err(|error| ClientError::from(EnvelopeError::Seal(error)))?;
