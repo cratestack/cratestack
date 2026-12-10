@@ -1,0 +1,16 @@
+{
+  "name": "uints",
+  "description": "Three single-byte items.",
+  "input": "000102",
+  "items": [
+    "00",
+    "01",
+    "02"
+  ],
+  "kinds": [
+    "output",
+    "output",
+    "output"
+  ],
+  "pending": ""
+}

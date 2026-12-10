@@ -89,7 +89,7 @@ use crate::sqlx;
 /// the module doc comment) — this is an implementation detail, not an
 /// invitation to import `sqlx` yourself. Nothing about the public
 /// `db.transaction(...)` call site requires it.
-pub struct Tx(sqlx::Transaction<'static, sqlx::Postgres>);
+pub struct Tx(pub(crate) sqlx::Transaction<'static, sqlx::Postgres>);
 
 impl Tx {
     pub(crate) fn new(inner: sqlx::Transaction<'static, sqlx::Postgres>) -> Self {

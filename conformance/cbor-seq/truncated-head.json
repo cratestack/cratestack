@@ -1,0 +1,12 @@
+{
+  "name": "truncated-head",
+  "description": "Argument head cut short: 0x19 needs two more bytes.",
+  "input": "011901",
+  "items": [
+    "01"
+  ],
+  "kinds": [
+    "output"
+  ],
+  "pending": "1901"
+}

@@ -1,0 +1,6 @@
+{
+  "name": "mismatched-indefinite-chunk",
+  "description": "Indefinite text string containing a byte-string chunk.",
+  "input": "7f4100ff",
+  "error": "malformed"
+}

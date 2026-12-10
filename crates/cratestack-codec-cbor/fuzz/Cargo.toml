@@ -1,0 +1,21 @@
+[package]
+name = "cratestack-codec-cbor-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+cratestack-codec-cbor = { path = ".." }
+
+[[bin]]
+name = "cbor_seq_chunk_decoder"
+path = "fuzz_targets/cbor_seq_chunk_decoder.rs"
+test = false
+doc = false
+
+# Not a member of the CrateStack workspace.
+[workspace]

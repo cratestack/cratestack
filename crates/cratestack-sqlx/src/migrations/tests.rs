@@ -73,3 +73,5 @@ fn checksum_without_up_pre_matches_the_pre_up_pre_digest() {
 
     assert_eq!(migration.checksum(), legacy);
 }
+
+mod pg;

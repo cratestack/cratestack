@@ -203,3 +203,30 @@ fn a_wrong_type_still_errors() {
         "a text string must not decode as Bytes"
     );
 }
+
+/// A bare `Bytes` / `Bytes?` procedure return is the whole body, not a
+/// map field: the client decodes it through the wire newtypes so it keeps
+/// reading both the deployed integer array and the byte string a later
+/// server release sends (cratestack#1427).
+#[test]
+fn bare_return_wire_types_read_both_cbor_shapes_and_json() {
+    let expected = vec![1u8, 2, 3, 4];
+    for body in [&BYTE_STRING[..], &INT_ARRAY[..]] {
+        let required: LenientBytes = minicbor_serde::from_slice(body).unwrap();
+        assert_eq!(Vec::<u8>::from(required), expected);
+        let optional: LenientOptionalBytes = minicbor_serde::from_slice(body).unwrap();
+        assert_eq!(Option::<Vec<u8>>::from(optional), Some(expected.clone()));
+        let list: Vec<LenientBytes> =
+            minicbor_serde::from_slice(&[&[0x82u8][..], body, body].concat()).unwrap();
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[1].0, expected);
+    }
+    // CBOR null.
+    let none: LenientOptionalBytes = minicbor_serde::from_slice(&[0xf6]).unwrap();
+    assert_eq!(none.0, None);
+    // JSON stays an integer array (or null).
+    let json: LenientBytes = serde_json::from_str("[1,2,3,4]").unwrap();
+    assert_eq!(json.0, expected);
+    let json_none: LenientOptionalBytes = serde_json::from_str("null").unwrap();
+    assert_eq!(json_none.0, None);
+}

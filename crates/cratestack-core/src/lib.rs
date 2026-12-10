@@ -139,8 +139,8 @@ pub use idempotency_record::{IdempotencyRecord, ReservationOutcome};
 pub use jiff;
 pub use json::Json;
 pub use lenient_bytes::{
-    LenientBytes, deserialize_bytes, deserialize_bytes_list, deserialize_double_option_bytes,
-    deserialize_optional_bytes, deserialize_optional_bytes_list,
+    LenientBytes, LenientOptionalBytes, deserialize_bytes, deserialize_bytes_list,
+    deserialize_double_option_bytes, deserialize_optional_bytes, deserialize_optional_bytes_list,
 };
 pub use lenient_uuid::{
     LenientUuid, deserialize_double_option_uuid, deserialize_optional_uuid,

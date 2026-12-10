@@ -36,24 +36,49 @@ use crate::rpc::error::RpcClientError;
 /// Conversion errors surface lazily — eagerly on `.await`, per-handle on
 /// the batch path.
 #[must_use = "BatchableCall does nothing until `.await`ed or `.queue(&mut batch)`d"]
-pub struct BatchableCall<C, O> {
+///
+/// `W` is the type the response is *decoded* as, converted to `O` after.
+/// It defaults to `O`, so every existing `BatchableCall<C, O>` is
+/// unchanged; a bare `Bytes` procedure return sets it to a lenient wire
+/// type that reads both a CBOR byte string and an integer array
+/// (cratestack#1427).
+pub struct BatchableCall<C, O, W = O> {
     rpc: RpcClient<C>,
     op_id: String,
     /// Request-codec bytes of the input, for the eager (`.await`) mode.
     input_body: Result<Vec<u8>, CratestackError>,
     /// `fn() -> O` instead of `O` so `BatchableCall` is `Send` + `Sync`
     /// regardless of whether `O` is — the marker is variance-only.
-    _output: std::marker::PhantomData<fn() -> O>,
+    _output: std::marker::PhantomData<fn() -> (O, W)>,
 }
 
-impl<C, O> BatchableCall<C, O>
+impl<C, O> BatchableCall<C, O, O>
 where
     C: HttpClientCodec + Clone + Send + 'static,
     O: serde::de::DeserializeOwned + Send + 'static,
 {
     /// Construct a prepared call. Callers should generally use the
     /// macro-generated typed methods rather than building this by hand.
+    ///
+    /// Lives in the `W = O` impl so `BatchableCall::new(..)` keeps
+    /// inferring `O` from its use, as it did before `W` existed.
     pub fn new<I>(rpc: RpcClient<C>, op_id: impl Into<String>, input: &I) -> Self
+    where
+        I: serde::Serialize,
+    {
+        Self::new_wire(rpc, op_id, input)
+    }
+}
+
+impl<C, O, W> BatchableCall<C, O, W>
+where
+    C: HttpClientCodec + Clone + Send + 'static,
+    O: Send + 'static,
+    W: serde::de::DeserializeOwned + Into<O> + Send + 'static,
+{
+    /// [`Self::new`] for a call whose response decodes as `W` and is
+    /// converted to `O`.
+    pub fn new_wire<I>(rpc: RpcClient<C>, op_id: impl Into<String>, input: &I) -> Self
     where
         I: serde::Serialize,
     {
@@ -88,7 +113,7 @@ where
     /// preserved per-handle, so a single bad input in a batch
     /// produces a per-handle `take(...)?` error rather than
     /// poisoning the whole batch.
-    pub fn queue(self, batch: &mut BatchBuilder<C>) -> BatchHandle<O> {
+    pub fn queue(self, batch: &mut BatchBuilder<C>) -> BatchHandle<O, W> {
         // The frame is read back out of the very bytes the eager path sends,
         // so a `Uuid` / `Bytes` keeps its codec form (cratestack#1352).
         let frame = self
@@ -105,10 +130,11 @@ where
     }
 }
 
-impl<C, O> std::future::IntoFuture for BatchableCall<C, O>
+impl<C, O, W> std::future::IntoFuture for BatchableCall<C, O, W>
 where
     C: HttpClientCodec + Clone + Send + 'static,
-    O: serde::de::DeserializeOwned + Send + 'static,
+    O: Send + 'static,
+    W: serde::de::DeserializeOwned + Into<O> + Send + 'static,
 {
     type Output = Result<O, RpcClientError>;
     type IntoFuture = crate::task::BoxFuture<'static, Self::Output>;
@@ -116,7 +142,10 @@ where
     fn into_future(self) -> Self::IntoFuture {
         Box::pin(async move {
             let body = self.input_body.map_err(RpcClientError::Codec)?;
-            self.rpc.call_encoded::<O>(&self.op_id, body).await
+            self.rpc
+                .call_encoded::<W>(&self.op_id, body)
+                .await
+                .map(Into::into)
         })
     }
 }
@@ -128,12 +157,12 @@ where
 /// Carries `O` only as a phantom type — there's no runtime overhead.
 /// Cheap to clone; clones share identity (you can `take(handle)` only
 /// once, but the type tracks across passes).
-pub struct BatchHandle<O> {
+pub struct BatchHandle<O, W = O> {
     pub(crate) id: u64,
-    pub(crate) _output: std::marker::PhantomData<fn() -> O>,
+    pub(crate) _output: std::marker::PhantomData<fn() -> (O, W)>,
 }
 
-impl<O> Clone for BatchHandle<O> {
+impl<O, W> Clone for BatchHandle<O, W> {
     // Hand-written (not derived) so the impl doesn't pick up a spurious
     // `O: Clone` bound — `O` is purely a phantom. `BatchHandle` is `Copy`,
     // so the canonical clone is just a copy of `*self`.
@@ -142,9 +171,9 @@ impl<O> Clone for BatchHandle<O> {
     }
 }
 
-impl<O> Copy for BatchHandle<O> {}
+impl<O, W> Copy for BatchHandle<O, W> {}
 
-impl<O> std::fmt::Debug for BatchHandle<O> {
+impl<O, W> std::fmt::Debug for BatchHandle<O, W> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("BatchHandle").field("id", &self.id).finish()
     }

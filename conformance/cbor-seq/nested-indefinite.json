@@ -1,0 +1,12 @@
+{
+  "name": "nested-indefinite",
+  "description": "Indefinite array containing an indefinite map and a definite array.",
+  "input": "9fbf61619f01ffff8100ff",
+  "items": [
+    "9fbf61619f01ffff8100ff"
+  ],
+  "kinds": [
+    "output"
+  ],
+  "pending": ""
+}
