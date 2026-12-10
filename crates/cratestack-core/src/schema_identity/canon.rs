@@ -75,6 +75,9 @@ pub(crate) struct CEnum<'a> {
     pub(crate) ordinals: Option<Vec<Option<i64>>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) reserved: Option<&'a [i64]>,
+    /// `@@open`; skipped when false so a closed enum's bytes are unchanged.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) open: bool,
     pub(crate) variants: Vec<&'a str>,
 }
 

@@ -151,6 +151,7 @@ fn enum_decl(e: &EnumDecl) -> CEnum<'_> {
         name_span: _,
         variants,
         reserved,
+        open,
         span: _,
     } = e;
     let ordinals = enum_ordinals(variants);
@@ -170,6 +171,7 @@ fn enum_decl(e: &EnumDecl) -> CEnum<'_> {
         name,
         ordinals,
         reserved: reserved.as_ref().map(|r| r.values.as_slice()),
+        open: *open,
         variants,
     }
 }

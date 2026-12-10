@@ -187,6 +187,7 @@ pub(crate) fn parse_file_at(source: &str, base: usize) -> Result<ParsedFile, Sch
                 name_span: name_span_in_line(line, line.trimmed, "enum ")?,
                 variants: body.variants,
                 reserved: body.reserved,
+                open: body.open,
                 span,
             });
             cursor = next;

@@ -3,17 +3,19 @@ use cratestack_core::schema::default_functions::{
 };
 use cratestack_core::schema::default_literal::literal_default;
 use cratestack_core::schema::default_markers::{DefaultMarker, default_inner};
+use cratestack_core::schema::postgres_version;
 use cratestack_core::{Datasource, Field, Schema, TypeArity};
 
 use super::default_markers::marker_error;
+use super::postgres_min_version::requires_min_version;
 use crate::diagnostics::{SchemaError, span_error};
 
 /// Check what a field's `@default(...)` calls (cratestack#1209).
 ///
 /// A function-shaped default reaches the migration's `DEFAULT` clause, so
 /// it must name something the database runs: a marker (see
-/// `marker_error`), one of cratestack's own `now()`, `uuid()`, `cuid()`
-/// on a field of the type it generates, or a function the datasource
+/// `marker_error`), one of cratestack's own `now()`, `uuid()`, `cuid()`, or `uuidv7()`
+/// (which needs `postgres_min_version = 18`) on a field of the type it generates, or a function the datasource
 /// registers with `functions = [...]`. Everything else used to pass
 /// `check` and fail when the migration was applied.
 pub(super) fn validate_default(
@@ -27,7 +29,7 @@ pub(super) fn validate_default(
     let message = match classify_default(inner) {
         DefaultValue::Marker(call) => marker_error(owner, field, inner, call),
         DefaultValue::Auth => None,
-        DefaultValue::Builtin(builtin, call) => builtin_error(owner, field, builtin, call),
+        DefaultValue::Builtin(builtin, call) => builtin_error(schema, owner, field, builtin, call),
         DefaultValue::Function(call) => function_error(schema, owner, field, inner, call),
         DefaultValue::Literal => bare_builtin_error(owner, field, inner)
             .or_else(|| literal_error(schema, owner, field, inner)),
@@ -39,6 +41,7 @@ pub(super) fn validate_default(
 }
 
 fn builtin_error(
+    schema: &Schema,
     owner: &str,
     field: &Field,
     builtin: BuiltinDefault,
@@ -69,6 +72,15 @@ fn builtin_error(
             if list { "[]" } else { "" },
             types.join("` or `"),
         ));
+    }
+    if builtin == BuiltinDefault::UuidV7 && super::datasource_provider(schema) == Some("sqlite") {
+        return Some(format!(
+            "{at} uses `@default(uuidv7())`, which is a PostgreSQL 18 function; SQLite has no \
+             `uuidv7()`. Use `@default(uuid())` instead."
+        ));
+    }
+    if builtin == BuiltinDefault::UuidV7 {
+        return requires_min_version(schema, &at, "@default(uuidv7())", postgres_version::UUIDV7);
     }
     None
 }
@@ -104,7 +116,7 @@ fn function_error(
     };
     Some(format!(
         "{at}, but `{}` is neither one of cratestack's default functions (`now()`, `uuid()`, \
-         `cuid()`) nor registered with the datasource.{hint} If your database provides \
+         `cuid()`, `uuidv7()`) nor registered with the datasource.{hint} If your database provides \
          `{}`, register it so `check` knows it exists: `datasource db {{ functions = \
          [\"{}\"] }}`. It must then exist before the migration that uses it runs.",
         call.name, call.name, call.name,

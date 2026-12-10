@@ -23,6 +23,7 @@ mod relations;
 mod renames;
 mod storage_map;
 mod uniques;
+mod uuidv7;
 mod views;
 
 use cratestack_core::Schema;

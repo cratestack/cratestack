@@ -21,12 +21,12 @@ const UUID_V4: &str = "(lower(hex(randomblob(4))) || '-' || lower(hex(randomblob
                        || lower(hex(randomblob(6))))";
 
 impl BuiltinDefault {
-    /// The SQLite `DEFAULT` expression, or `None` for `cuid()`.
+    /// The SQLite `DEFAULT` expression, or `None` for `cuid()` and `uuidv7()`.
     pub fn sqlite_default(self) -> Option<&'static str> {
         match self {
             Self::Now => Some(NOW),
             Self::Uuid => Some(UUID_V4),
-            Self::Cuid => None,
+            Self::Cuid | Self::UuidV7 => None,
         }
     }
 }

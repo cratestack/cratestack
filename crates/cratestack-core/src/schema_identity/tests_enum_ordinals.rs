@@ -49,3 +49,16 @@ fn numbering_renumbering_and_reserving_each_move_the_digest() {
         }
     }
 }
+
+#[test]
+fn open_moves_the_digest_only_when_set() {
+    let closed = status(Some(&[1, 2]), None);
+    let mut open = status(Some(&[1, 2]), None);
+    open.enums[0].open = true;
+
+    assert_ne!(schema_digest(&closed), schema_digest(&open));
+    let closed_bytes = String::from_utf8(canonical_bytes(&closed)).unwrap();
+    assert!(!closed_bytes.contains("open"), "{closed_bytes}");
+    let open_bytes = String::from_utf8(canonical_bytes(&open)).unwrap();
+    assert!(open_bytes.contains(r#""open":true"#), "{open_bytes}");
+}

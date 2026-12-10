@@ -39,6 +39,7 @@ fn status(ordinals: Option<[i64; 2]>) -> EnumDecl {
             variant("Live", ordinals.map(|o| o[1])),
         ],
         reserved: None,
+        open: false,
         span: SPAN,
     }
 }
