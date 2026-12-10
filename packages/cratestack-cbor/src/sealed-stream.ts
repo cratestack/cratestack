@@ -14,9 +14,10 @@
 // for; a plain `200` a proxy forged, or one that lost its marker, is refused
 // with {@link UnsignedFramesRefused}. Every refusal the server sends is
 // sealed, and is opened and returned as the response it is.
-import { CoseFailure } from "@cratestack/ts-types";
+import { CBOR_SEQ_MEDIA_TYPE, COSE_SEQ_MEDIA_TYPE, CoseFailure } from "@cratestack/ts-types";
 import type { CoseClientSource, OpContracts } from "./sealed.js";
 import { hexBytes, pick } from "./sealed.js";
+import { verifiedStream } from "./sealed-chain.js";
 import { mediaTypeOf, openAnswer, sealRequest } from "./sealed-request.js";
 import { SealRequired } from "./sealed-required.js";
 
@@ -53,6 +54,17 @@ export interface SealedSubscriptions {
    * a subscription that was meant to be sealed is never opened in plain.
    */
   fetchFor(target: SealedOpenTarget, underlying: typeof fetch): typeof fetch;
+  /**
+   * As `fetchFor`, for a subscription the schema does not mark `@frames(unsigned)`: the open
+   * asks for `application/vnd.cratestack.cose-seq+cbor-seq` (cratestack#1020), and the `Response`
+   * the returned `fetch` resolves to carries the stream's items as plain `application/cbor-seq`,
+   * each released only after the checkpoint that covers it verified (`verifiedStream`, the Rust
+   * verifier). A stream that does not verify, or ends without its terminal checkpoint, errors its
+   * body with a {@link CoseFailure} `rejected`. Throws `misuse` for a Mac0 client (a Mac0 holder
+   * could forge the chain), as for a REST route, before anything is sent. An answer that is not
+   * the signed stream, a downgrade to plain frames included, rejects.
+   */
+  chainFetchFor(target: SealedOpenTarget, underlying: typeof fetch): typeof fetch;
 }
 
 /**
@@ -72,84 +84,110 @@ export function createSealedSubscriptions(options: {
   contracts: OpContracts;
 }): SealedSubscriptions {
   return {
-    fetchFor(target, underlying) {
-      if (target.ssePath !== `/rpc/subscribe/${target.opId}`) {
-        throw new CoseFailure(
-          "misuse",
-          `a REST subscription cannot be opened sealed (fetch sends no body on a GET): use transport rpc for "${target.opId}"`,
-        );
-      }
-      const cose = pick(options.cose, target.opId, "POST");
-      const contract = options.contracts[target.opId];
-      if (cose === undefined || contract === undefined) {
-        throw new SealRequired(target.opId, contract === undefined ? "no-contract" : "declined");
-      }
-      const route = {
-        route: `subscribe/${target.opId}`,
-        pathParams: [],
-        contractSha: hexBytes(contract),
-      };
-      return (async (input: RequestInfo | URL, init: RequestInit = {}) => {
-        const stream = mediaTypeOf(new Headers(init.headers).get("accept") ?? "");
-        if (!STREAMS.includes(stream) || (init.method ?? "GET").toUpperCase() !== "POST") {
-          throw new CoseFailure(
-            "misuse",
-            "a signed subscription open is a POST asking for a stream",
-          );
-        }
-        const { url, sealed, headers, binding } = await sealRequest(
-          cose,
-          route,
-          input,
-          init,
-          stream,
-        );
-        // A sealed open is never redirected: the seal binds this route, and a hop would send the
-        // signed request to somewhere it was not signed for. `redirect: "error"` stops it in a
-        // runtime that honours it; the `redirected` check below stops one that does not.
-        const response = await underlying(url, {
-          ...init,
-          headers,
-          body: sealed as BodyInit,
-          redirect: "error",
-        });
-        if (response.redirected) {
-          await response.body?.cancel().catch(() => undefined);
-          throw new CoseFailure(
-            "rejected",
-            "a signed subscription open was redirected, which is never followed",
-          );
-        }
-        if (
-          mediaTypeOf(response.headers.get("content-type") ?? "") === mediaTypeOf(cose.mediaType)
-        ) {
-          // A sealed answer is a refusal, opened; a sealed success is no stream.
-          const answer = await openAnswer(cose, response, binding, sealed);
-          if (answer.ok)
-            throw new CoseFailure("rejected", "a subscription answered with a sealed success");
-          return answer;
-        }
-        // An unsigned refusal is a hint, never the server's word: it is returned as a status with
-        // no body, tagged, so the reader reports `unsigned_refusal` and never reads a code from it.
-        if (!response.ok) {
-          await response.body?.cancel().catch(() => undefined);
-          const refusal = new Response(null, {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
-          });
-          Object.defineProperty(refusal, UNSIGNED_REFUSAL, { value: true });
-          return refusal;
-        }
-        if (
-          response.headers.get(FRAMES_HEADER) !== "unsigned" ||
-          mediaTypeOf(response.headers.get("content-type") ?? "") !== stream
-        ) {
-          await response.body?.cancel().catch(() => undefined);
-          throw new UnsignedFramesRefused();
-        }
-        return response;
-      }) as typeof fetch;
-    },
+    fetchFor: (target, underlying) => sealedOpen(options, target, underlying, false),
+    chainFetchFor: (target, underlying) => sealedOpen(options, target, underlying, true),
   };
+}
+
+function sealedOpen(
+  options: { cose: CoseClientSource; contracts: OpContracts },
+  target: SealedOpenTarget,
+  underlying: typeof fetch,
+  chain: boolean,
+): typeof fetch {
+  if (target.ssePath !== `/rpc/subscribe/${target.opId}`) {
+    throw new CoseFailure(
+      "misuse",
+      `a REST subscription cannot be opened sealed (fetch sends no body on a GET): use transport rpc for "${target.opId}"`,
+    );
+  }
+  const cose = pick(options.cose, target.opId, "POST");
+  const contract = options.contracts[target.opId];
+  if (cose === undefined || contract === undefined) {
+    throw new SealRequired(target.opId, contract === undefined ? "no-contract" : "declined");
+  }
+  if (chain && cose.mode !== "sign1") {
+    // A Mac0 holder could forge the chain: it cannot verify one, so none is asked for.
+    throw new CoseFailure(
+      "misuse",
+      "a signed subscription stream needs a COSE_Sign1 client, not Mac0",
+    );
+  }
+  const route = {
+    route: `subscribe/${target.opId}`,
+    pathParams: [],
+    contractSha: hexBytes(contract),
+  };
+  return (async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const stream = mediaTypeOf(new Headers(init.headers).get("accept") ?? "");
+    const asked = chain ? [CBOR_SEQ_MEDIA_TYPE] : STREAMS;
+    if (!asked.includes(stream) || (init.method ?? "GET").toUpperCase() !== "POST") {
+      throw new CoseFailure("misuse", "a signed subscription open is a POST asking for a stream");
+    }
+    // A chain is asked for with its own media type beside the seal's (`sealRequest` names it).
+    const { url, sealed, headers, binding } = await sealRequest(
+      cose,
+      route,
+      input,
+      init,
+      chain ? COSE_SEQ_MEDIA_TYPE : stream,
+    );
+    // A sealed open is never redirected: the seal binds this route, and a hop would send the
+    // signed request to somewhere it was not signed for. `redirect: "error"` stops it in a
+    // runtime that honours it; the `redirected` check below stops one that does not.
+    const response = await underlying(url, {
+      ...init,
+      headers,
+      body: sealed as BodyInit,
+      redirect: "error",
+    });
+    if (response.redirected) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new CoseFailure(
+        "rejected",
+        "a signed subscription open was redirected, which is never followed",
+      );
+    }
+    const contentType = response.headers.get("content-type") ?? "";
+    if (chain && response.ok && mediaTypeOf(contentType) === COSE_SEQ_MEDIA_TYPE) {
+      // One `Content-Type`, exactly: a repeated header is not the stream asked for.
+      if (contentType.includes(",")) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new CoseFailure("rejected", "");
+      }
+      return verifiedStream(cose, response, binding, sealed);
+    }
+    if (mediaTypeOf(contentType) === mediaTypeOf(cose.mediaType)) {
+      // A sealed answer is a refusal, opened; a sealed success is no stream.
+      const answer = await openAnswer(cose, response, binding, sealed);
+      if (answer.ok)
+        throw new CoseFailure("rejected", "a subscription answered with a sealed success");
+      return answer;
+    }
+    // An unsigned refusal is a hint, never the server's word: it is returned as a status with
+    // no body, tagged, so the reader reports `unsigned_refusal` and never reads a code from it.
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      const refusal = new Response(null, {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      });
+      Object.defineProperty(refusal, UNSIGNED_REFUSAL, { value: true });
+      return refusal;
+    }
+    if (chain) {
+      // Anything but the signed stream is a downgrade, `Cratestack-Frames: unsigned` included.
+      await response.body?.cancel().catch(() => undefined);
+      throw new CoseFailure(
+        "rejected",
+        "a signed subscription was answered without a signature chain",
+      );
+    }
+    if (response.headers.get(FRAMES_HEADER) !== "unsigned" || mediaTypeOf(contentType) !== stream) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new UnsignedFramesRefused();
+    }
+    return response;
+  }) as typeof fetch;
 }

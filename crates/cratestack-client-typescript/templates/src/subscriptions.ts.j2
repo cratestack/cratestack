@@ -13,12 +13,15 @@
 // a policy or setup error) is the server's answer: it is thrown, never a reason to fall back.
 //
 // A runtime built with `subscriptions.seal` (`createSealedSubscriptions` from
-// `@cratestack/cbor/cose`, cratestack#1378) opens the subscriptions its schema marks
-// `@frames(unsigned)` signed: the open is sealed, the stream that answers is plain frames the
-// sealer has checked for `Cratestack-Frames: unsigned`. The frames are hints, so re-read through
-// a sealed call. `"auto"` picks `"cbor-seq"` then; any other subscription, a socket binding
-// (`"websocket"`, `"webtransport"`) and a REST route are refused (`streams_unsupported`, or the
-// sealer's `misuse`) before anything is sent.
+// `@cratestack/cbor/cose`, cratestack#1378, cratestack#1020) opens every subscription signed, and
+// never in plain. One its schema marks `@frames(unsigned)` has its open sealed and answers with
+// plain frames the sealer has checked for the marker (hints, so re-read through a sealed call); any
+// other is opened as a signature chain over `"cbor-seq"`, and its frames reach the reader only
+// after a verified checkpoint covers them. A chain needs a COSE_Sign1 client (the sealer refuses
+// Mac0 with a `misuse`) and ends only when its terminal checkpoint verified: a stream that is cut,
+// or does not verify, fails the read instead. `"auto"` picks `"cbor-seq"` then. A socket binding
+// (`"websocket"`, `"webtransport"`), `"sse"` for an unmarked subscription, and a REST route are
+// refused (`streams_unsupported`, or the sealer's `misuse`) before anything is sent.
 
 import { openSocketSubscription, openWebTransportSubscription, SocketUnreachable } from "./subscription-sockets.js";
 import { openCborSeq } from "./subscription-cbor-seq.js";
@@ -54,8 +57,9 @@ export interface SubscriptionClientOptions {
    *  Default `1048576` (1 MiB). A longer event, or one that never ends,
    *  throws `CratestackEventTooLargeError` and drops the connection. */
   maxEventBytes?: number;
-  /** Seals the open of a subscription the schema marks `@frames(unsigned)`
-   *  (`createSealedSubscriptions` from `@cratestack/cbor/cose`; `transport rpc` only). */
+  /** Seals the open of every subscription: one marked `@frames(unsigned)` answers with unsigned
+   *  frames, any other with a verified signature chain (`createSealedSubscriptions` from
+   *  `@cratestack/cbor/cose`; `transport rpc` only). */
   seal?: SubscriptionSeal;
 }
 

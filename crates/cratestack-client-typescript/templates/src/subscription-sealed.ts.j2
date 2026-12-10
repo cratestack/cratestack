@@ -1,10 +1,16 @@
 // A subscription opened over the signed transport (cratestack#1378): the types the runtime's
 // `subscriptions.seal` option takes, and the choice of reader for a client that has one.
 //
-// A client with a sealer never opens a plain subscription. Only one the schema marks
-// `@frames(unsigned)` can be opened sealed, over `"sse"` or `"cbor-seq"` (`"auto"` picks
-// `"cbor-seq"`); a socket binding and an unmarked subscription are `streams_unsupported`, thrown
-// before anything is sent.
+// A client with a sealer never opens a plain subscription. Two ways to open one signed:
+//
+// - One the schema marks `@frames(unsigned)` is opened over `"sse"` or `"cbor-seq"` (`"auto"` picks
+//   `"cbor-seq"`) and answers with plain frames the sealer has checked for the marker.
+// - Any other is opened as a chain (cratestack#1020), over `"cbor-seq"` or `"auto"`: the sealer's
+//   `chainFetchFor` verifies every checkpoint, so the frames the reader gets are covered by a
+//   verified one. A chain is `application/cbor-seq` with the CBOR codec, so an `"sse"` pin is
+//   refused, and so is a sealer without `chainFetchFor` (an older one).
+//
+// A socket binding is `streams_unsupported`, thrown before anything is sent.
 
 import { openCborSeq } from "./subscription-cbor-seq.js";
 import { openSse } from "./subscription-sse.js";
@@ -14,6 +20,11 @@ import { CratestackSubscriptionError, type Frame, type SubscriptionHost, type Su
  *  and returns the unsigned stream that answers, or the (opened) refusal. */
 export interface SubscriptionSeal {
   fetchFor(target: { opId: string; ssePath: string }, underlying: typeof fetch): typeof fetch;
+  /** As `fetchFor`, for a subscription that is not marked: a `fetch` that seals the open, asks for
+   *  a signature chain, and returns the verified items as `application/cbor-seq`. It refuses (throws,
+   *  or rejects) what is not that stream, and a stream that does not verify or is cut short errors
+   *  its body. Absent on a sealer that cannot read a chain. */
+  chainFetchFor?(target: { opId: string; ssePath: string }, underlying: typeof fetch): typeof fetch;
 }
 
 /** How a reader sends its open: the `fetch` to use, and whether it seals, in which
@@ -21,6 +32,9 @@ export interface SubscriptionSeal {
 export interface OpenVia {
   fetchFn: typeof fetch;
   sealed: boolean;
+  /** The answer is a verified chain's items: the stream ends only when its body does, since the
+   *  terminal checkpoint is checked as the body ends (cratestack#1020). */
+  chain?: boolean;
 }
 
 export async function* openSealed(
@@ -31,13 +45,21 @@ export async function* openSealed(
   seal: SubscriptionSeal,
 ): AsyncGenerator<Frame> {
   const transport = host.subscriptions?.transport ?? "auto";
-  if (target.frames !== "unsigned" || transport === "websocket" || transport === "webtransport") {
-    throw new CratestackSubscriptionError(
-      "streams_unsupported",
-      "this subscription cannot be opened over the signed transport: only one marked `@frames(unsigned)` can, over \"sse\" or \"cbor-seq\"",
-    );
+  if (transport === "websocket" || transport === "webtransport") throw unsupported();
+  const openTarget = { opId: target.opId, ssePath: target.ssePath };
+  if (target.frames !== "unsigned") {
+    // Signed as a chain: `application/cbor-seq`, never SSE, and a sealer that can verify one.
+    if (transport === "sse" || seal.chainFetchFor === undefined) throw unsupported();
+    const via = { fetchFn: seal.chainFetchFor(openTarget, host.fetchFn), sealed: true, chain: true };
+    return yield* openCborSeq(host, target, headers, signal, via);
   }
-  const via = { fetchFn: seal.fetchFor({ opId: target.opId, ssePath: target.ssePath }, host.fetchFn), sealed: true };
+  const via = { fetchFn: seal.fetchFor(openTarget, host.fetchFn), sealed: true };
   if (transport === "sse") return yield* openSse(host, target, headers, signal, via);
   return yield* openCborSeq(host, target, headers, signal, via);
 }
+
+const unsupported = () =>
+  new CratestackSubscriptionError(
+    "streams_unsupported",
+    "this subscription cannot be opened over the signed transport: one marked `@frames(unsigned)` can, over \"sse\" or \"cbor-seq\"; any other only as a signed chain over \"cbor-seq\" with a sealer that reads one",
+  );
