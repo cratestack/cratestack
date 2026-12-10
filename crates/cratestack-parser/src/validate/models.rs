@@ -8,10 +8,10 @@ use crate::validate::builder_setter_collisions::{
     validate_no_add_setter_collision, validate_no_build_setter_collision,
 };
 use crate::validate::collect::record;
+use crate::validate::column_generation::validate_db_enforce;
 use crate::validate::computed_attribute::{
     ComputedFieldSupport, validate_computed_field_attribute,
 };
-use crate::validate::db_enforce::validate_db_enforce;
 use crate::validate::default_functions::validate_default;
 use crate::validate::field_attributes::{FieldHost, validate_field_attributes};
 use crate::validate::fields::{
@@ -166,7 +166,7 @@ pub(super) fn validate_models_collecting(
                 validate_default(schema, &model.name, field)?;
                 validate_field_attributes(FieldHost::Model, &model.name, field)?;
                 super::storage_map::validate_map_not_on_relation(&model.name, field, &model_names)?;
-                validate_db_enforce(&model.name, field)?;
+                validate_db_enforce(&model.name, field, &model_names)?;
                 validate_key_and_relation_attributes("model", &model.name, field)?;
                 validate_field_list_arity_support(
                     schema_has_datasource,

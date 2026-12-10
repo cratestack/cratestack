@@ -110,6 +110,7 @@ pub(crate) fn build_model_file(
         .iter()
         .copied()
         .filter(|field| !is_primary_key(field))
+        .filter(|field| !field.is_database_generated())
         // `@computed` fields are never part of an update input either —
         // same reasoning as `create_fields` above.
         .filter(|field| !is_computed_field(field))

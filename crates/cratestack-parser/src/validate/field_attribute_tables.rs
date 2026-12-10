@@ -8,7 +8,7 @@
 //! `model`, `view`, `mixin`, `type` or the `auth` block now accepts only the
 //! names below for its kind, checked by `super::attribute_shape::check_shape`.
 //!
-//! The union is 19 names. Each kind's list holds the names some reader
+//! The union is 21 names. Each kind's list holds the names some reader
 //! reads on a field of that kind (paths under `crates/`; `shared/attrs.rs`
 //! is `cratestack-macros/src/shared/attrs.rs`):
 //!
@@ -22,6 +22,7 @@
 //! | `@readonly` | none | model: `shared/attrs.rs:38`, `model/inputs.rs:23`, `:31`, `model/descriptor/columns.rs:94` |
 //! | `@server_only` | none | model, view: `shared/attrs.rs:46`, `model/struct_only/field_definition.rs:71` (a view's struct is emitted through it, `view/struct_only.rs:27`); model also `cratestack-client-typescript/src/types.rs:140` |
 //! | `@version` | none | model: `shared/attrs.rs:93`, `model/descriptor.rs:169`, `axum/model/prep.rs:80` |
+//! | `@identity`, `@generated` | optional (`@identity(by_default)`), required | model: `cratestack-core/src/schema/column_generation.rs`, `cratestack-migrate/src/convert/fields.rs`, `cratestack-macros/src/shared/attrs.rs`; see `super::column_generation` |
 //! | `@pii`, `@sensitive` | none | model: `shared/attrs.rs:54`, `:62`, `model/descriptor/columns.rs:66`, `:74` (audit redaction) |
 //! | `@db_enforce` | none | model: `cratestack-migrate/src/convert/checks.rs:8` and `:23`; only beside `@range`, `@length` or `@iso4217`, the validators with a SQL form, see `super::db_enforce` |
 //! | `@email`, `@uri`, `@iso4217` | none | model: `cratestack-macros/src/validators.rs:113` to `:115`, `cratestack-studio/src/validators/predicates.rs`; `@iso4217` also `cratestack-migrate/src/convert/checks.rs:33`; type and model: `cratestack-macros/src/validators/types.rs:84` and `:117` through the same `validators.rs` arms |
@@ -78,6 +79,8 @@ pub(super) const MODEL_FIELD_ATTRIBUTES: &[Known] = &[
     ("@readonly", Arguments::None),
     ("@server_only", Arguments::None),
     ("@version", Arguments::None),
+    ("@identity", Arguments::Optional),
+    ("@generated", Arguments::Required),
     ("@pii", Arguments::None),
     ("@sensitive", Arguments::None),
     ("@db_enforce", Arguments::None),
@@ -104,6 +107,8 @@ pub(super) const MIXIN_FIELD_ATTRIBUTES: &[Known] = &[
     ("@readonly", Arguments::None),
     ("@server_only", Arguments::None),
     ("@version", Arguments::None),
+    ("@identity", Arguments::Optional),
+    ("@generated", Arguments::Required),
     ("@pii", Arguments::None),
     ("@sensitive", Arguments::None),
     ("@db_enforce", Arguments::None),

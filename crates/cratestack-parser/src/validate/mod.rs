@@ -6,6 +6,7 @@ mod builder_collisions;
 mod builder_setter_collisions;
 mod client_method_collisions;
 mod collect;
+mod column_generation;
 mod composite_attributes;
 mod computed;
 mod computed_attribute;

@@ -1,6 +1,7 @@
 mod checks;
 mod default_functions;
 mod default_markers;
+mod generation;
 mod partial_index;
 mod uniques;
 

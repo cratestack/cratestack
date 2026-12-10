@@ -195,7 +195,7 @@ fn has_default(field: &Field) -> bool {
 }
 
 pub(crate) fn is_generated_on_create(field: &Field) -> bool {
-    has_default(field)
+    has_default(field) || field.is_database_generated()
 }
 
 pub(crate) fn is_paged_model(model: &Model) -> bool {

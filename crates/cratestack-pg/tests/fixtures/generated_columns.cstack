@@ -1,0 +1,25 @@
+// cratestack#1448: `@identity` and `@generated` against a real Postgres.
+// `Gc` prefix: the table (`gc_jobs`) must not collide with another fixture's
+// on a shared test Postgres (`fixture_table_names.rs`).
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth GcOperator {
+  id Int
+}
+
+model GcJob {
+  id Int @id @identity
+  seq BigInt @identity(by_default)
+  attempts Int
+  retries Int
+  total Int @generated("attempts + retries")
+  label String
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+  @@allow("update", auth() != null)
+}

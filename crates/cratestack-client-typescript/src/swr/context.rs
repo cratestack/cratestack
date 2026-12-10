@@ -227,6 +227,7 @@ pub(crate) fn build_model_file_contexts(
                         .iter()
                         .copied()
                         .filter(|field| !is_primary_key(field))
+                        .filter(|field| !field.is_database_generated())
                         // `@computed` fields are never part of an update
                         // input either — same reasoning as the create input
                         // above.

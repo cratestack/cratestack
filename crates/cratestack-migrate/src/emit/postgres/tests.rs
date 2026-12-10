@@ -10,6 +10,7 @@ mod default_markers;
 mod enum_ordinals;
 mod enums;
 mod extensions;
+mod generation;
 mod indexes;
 mod literal_defaults;
 mod partial_index;

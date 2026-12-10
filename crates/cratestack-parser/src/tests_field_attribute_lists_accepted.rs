@@ -20,6 +20,8 @@ fn every_listed_name_is_accepted_on_its_kind() {
                 // Only a validator with a SQL form gives it something to enforce.
                 "@db_enforce" => ("String", "@length(min: 1) @db_enforce"),
                 "@version" => ("Int", "@version"),
+                "@identity" => ("Int", "@identity"),
+                "@generated" => ("Int", "@generated(\"1\")"),
                 "@length" => ("String", "@length(min: 1, max: 5)"),
                 "@range" => ("Int", "@range(min: 0, max: 5)"),
                 "@regex" => ("String", "@regex(\"^a$\")"),
