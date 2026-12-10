@@ -4,7 +4,7 @@ use std::fmt;
 use std::sync::Arc;
 use std::time::Duration;
 
-use cratestack_core::{AcceptedContracts, SubscriptionFrames};
+use cratestack_core::{AcceptedContracts, StreamCadence, SubscriptionFrames};
 use tower::Layer;
 
 use super::builder::{EnvelopeLayerBuilder, Transport};
@@ -32,6 +32,8 @@ pub(super) struct Config {
     pub(super) subscriptions: SubscriptionFrames,
     /// The longest a signed subscription streams.
     pub(super) max_signed_stream_life: Duration,
+    /// When a signed stream emits a checkpoint.
+    pub(super) stream_cadence: StreamCadence,
     pub(super) max_body_bytes: usize,
     /// Normalised (`""` or `"/api"`), for the allow-list.
     pub(super) mount_prefix: String,
@@ -85,6 +87,7 @@ impl EnvelopeLayer {
             max_contract_trials: DEFAULT_MAX_CONTRACT_TRIALS,
             subscriptions: &[],
             max_signed_stream_life: DEFAULT_MAX_SIGNED_STREAM_LIFE,
+            stream_cadence: StreamCadence::default(),
             policy: None,
             transport: Transport::None,
             transport_prefix: None,

@@ -3,6 +3,8 @@
 
 use std::time::Duration;
 
+use cratestack_core::StreamCadence;
+
 use super::builder::EnvelopeLayerBuilder;
 
 /// The default longest a signed subscription streams: one hour. Then the
@@ -24,6 +26,17 @@ impl EnvelopeLayerBuilder {
     /// it wins.
     pub fn max_signed_stream_life(mut self, life: Duration) -> Self {
         self.max_signed_stream_life = life;
+        self
+    }
+
+    /// When a signed `@stream` response (chain mode, ADR 0006 §6,
+    /// cratestack#1008) emits a checkpoint: every `items` items, `bytes`
+    /// bytes or `interval`, whichever comes first. Default
+    /// [`StreamCadence::default`]: 64 items, 32 KiB, 2 s (Q3). A zero is
+    /// refused by `build`. The per-op `@stream(checkpoint: 16|64|256)`
+    /// override is not built yet.
+    pub fn stream_checkpoint(mut self, cadence: StreamCadence) -> Self {
+        self.stream_cadence = cadence;
         self
     }
 }
