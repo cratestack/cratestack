@@ -85,11 +85,17 @@ impl OpExecutor {
     /// not observable — they are disjoint conditions — but it does mean a
     /// `@no_idempotency` op never reaches the store at all, which is what
     /// the "reserve call count 0 vs 1" test asserts.
+    ///
+    /// Without an explicit key, a [`crate::SignedIdentity`] on the input supplies
+    /// one. Callers that later `complete`/`release` the reservation must
+    /// use [`OpInput::effective_idempotency_key`], which is what this reserved.
     pub async fn admit(&self, input: &OpInput<'_>) -> Result<Admission, CratestackError> {
         let Some(store) = self.idempotency.as_ref() else {
             return Ok(Admission::Bypass);
         };
-        let Some(key) = input.idempotency_key else {
+        // An explicit header key always wins; a signed identity is only
+        // the fallback (ADR 0006 section 5).
+        let Some(key) = input.effective_idempotency_key() else {
             return Ok(Admission::Bypass);
         };
         if input.op.idempotent_by_default {
@@ -101,7 +107,7 @@ impl OpExecutor {
         // this is the line the HTTP adapter used to own.
         let expires_at = SystemTime::now() + self.ttl;
         let outcome = store
-            .reserve_or_fetch(input.principal, key, input.fingerprint, expires_at)
+            .reserve_or_fetch(input.principal, &key, input.fingerprint, expires_at)
             .await?;
         Ok(match outcome {
             ReservationOutcome::Reserved { token } => Admission::Reserved { token },

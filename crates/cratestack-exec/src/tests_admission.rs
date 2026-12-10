@@ -86,6 +86,7 @@ pub(crate) fn input<'a>(op: OpAdmission, key: Option<&'a str>) -> OpInput<'a> {
         fingerprint: [7u8; 32],
         ctx: None,
         rate_limit_bucket: None,
+        signed_identity: None,
     }
 }
 

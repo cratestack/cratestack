@@ -73,6 +73,7 @@ mod admission;
 mod executor;
 mod input;
 mod rate_limit;
+mod signed_identity;
 mod store_error;
 
 #[cfg(test)]
@@ -84,10 +85,13 @@ mod tests_rate_limit;
 #[cfg(test)]
 mod tests_rate_limit_fail;
 #[cfg(test)]
+mod tests_signed_identity;
+#[cfg(test)]
 mod tests_store_error;
 
 pub use admission::Admission;
 pub use executor::OpExecutor;
 pub use input::{OpAdmission, OpInput};
 pub use rate_limit::{RateLimitAdmission, RateLimitBucket};
+pub use signed_identity::SignedIdentity;
 pub use store_error::{DEFAULT_STORE_TIMEOUT, StoreErrorPolicy};
