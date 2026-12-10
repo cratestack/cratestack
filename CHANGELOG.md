@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.24.0 (2026-12-10)
+
 ### `latest_per`, `distinct_on`, `where_latest` and `after_tuple`: relation-traversing read shapes on the caller's transaction (#1447)
 
 **Additive; no breaking change.** "The latest transition per subject" and a keyset page over a composite key had no typed read, so they went through raw SQL, which skips the model's `@@allow(read)`. Refs #1447.
