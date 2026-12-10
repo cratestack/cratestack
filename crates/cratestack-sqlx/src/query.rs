@@ -5,7 +5,7 @@ mod write;
 
 pub use batch::{BatchCreate, BatchDelete, BatchGet, BatchUpdate, BatchUpdateItem, BatchUpsert};
 pub use read::{
-    Aggregate, AggregateColumn, AggregateCount, FindMany, FindManyWith, FindUnique,
+    Aggregate, AggregateColumn, AggregateCount, FindMany, FindManyWith, FindUnique, Lock,
     ProjectedFindMany, ProjectedFindUnique,
 };
 #[cfg(test)]

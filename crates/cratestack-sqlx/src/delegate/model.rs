@@ -43,7 +43,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             order_by: Vec::new(),
             limit: None,
             offset: None,
-            for_update: false,
+            lock: Default::default(),
         }
     }
 
@@ -52,7 +52,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             id,
-            for_update: false,
+            lock: Default::default(),
             policy_kind: crate::query::ReadPolicyKind::Detail,
         }
     }

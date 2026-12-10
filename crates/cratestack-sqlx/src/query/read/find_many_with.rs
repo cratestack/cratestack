@@ -64,10 +64,26 @@ impl<'a, M: 'static, PK: 'static, Rel: 'static, RelPK: 'static>
         self
     }
 
-    /// Apply `FOR UPDATE` to the parent-row SELECT. The related-side
-    /// side-load query is **not** locked — to lock both sides, wrap
-    /// the call in [`Self::run_in_tx`] and issue an explicit
-    /// `SELECT ... FOR UPDATE` against the related table separately.
+    /// A row lock (see `FindUnique::lock`) held until the transaction ends;
+    /// `run_in_tx` only).
+    pub fn lock(mut self, mode: crate::Lock) -> Self {
+        self.parent = self.parent.lock(mode);
+        self
+    }
+
+    /// See `.lock(..)`: fail at once instead of waiting for a locked row.
+    pub fn nowait(mut self) -> Self {
+        self.parent = self.parent.nowait();
+        self
+    }
+
+    /// See `.lock(..)`: leave out rows another transaction has locked.
+    pub fn skip_locked(mut self) -> Self {
+        self.parent = self.parent.skip_locked();
+        self
+    }
+
+    /// Shorthand for `.lock(Lock::Update)`.
     pub fn for_update(mut self) -> Self {
         self.parent = self.parent.for_update();
         self
