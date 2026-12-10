@@ -76,6 +76,9 @@ mod tests_update_many;
 mod tests_upsert_conflict_predicate;
 pub mod topic;
 mod transaction;
+mod tx_options;
+mod tx_retry;
+mod tx_savepoint;
 
 pub use partial_row::FromPartialPgRow;
 pub use pool_config::PgPoolConfig;
@@ -98,6 +101,7 @@ pub use advisory::AdvisoryKey;
 pub use audit::{
     AUDIT_TABLE_DDL, RunInTxOutcome, dispatch_audit_sink, primary_key_from_snapshot, snapshot_model,
 };
+pub use cratestack_core::TransactionIsolation as Isolation;
 pub use error::cratestack_error_from_sqlx;
 pub use idempotency::{SqlxIdempotencyStore, expiry_from};
 pub use isolation::{run_in_isolated_tx, run_in_isolated_tx_with_retries};
@@ -110,6 +114,8 @@ pub use record_policy::{
     may_read_some_row, missing_policy_columns, record_readable, refuse_unreadable_subscription,
 };
 pub use transaction::Tx;
+pub use tx_options::TxOptions;
+pub use tx_retry::{MAX_ATTEMPTS_CEILING, RetryPolicy};
 
 pub use cratestack_policy::{PolicyExpr, PolicyLiteral, ReadPolicy, ReadPredicate};
 pub use cratestack_sql::{
