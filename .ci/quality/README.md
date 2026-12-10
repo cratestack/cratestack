@@ -143,6 +143,13 @@ Conversation tab:
 degrades to `-reporter=github-pr-annotations` in that case — plain GitHub
 Actions log annotations, which need no write permission at all.
 
+GitHub renders at most 10 warning annotations per step, and reviewdog exits 1
+on hitting that cap before `-fail-level` is consulted. So on the fork path the
+SARIF is first reduced to ERROR-level results with `.ci/quality/errors-only.sh`
+(a result's level is its own, else its rule's default, as semgrep only sets the
+latter). Warnings stay in the uploaded `quality-reports` artifact; the
+**Quality gate** step alone decides pass/fail (cratestack#971).
+
 ## Baseline & Suppression
 
 Findings can be suppressed using `.ci/baselines/`:
