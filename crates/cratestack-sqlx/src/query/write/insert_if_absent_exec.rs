@@ -35,6 +35,7 @@ where
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
 {
     conflict_target.validate()?;
+    conflict_target.validate_read_back(read_back)?;
     let values = authorized_create_values(
         crate::query::support::PolicyDb::Conn(&mut *tx),
         descriptor,

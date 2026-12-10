@@ -1,0 +1,22 @@
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+// cratestack#1450: `set_expr`, bounded `update_many`/`delete_many`
+// (`order_by` + `limit`) and null-safe filters. `note` is nullable.
+model Item {
+  id Int @id
+  attempts Int
+  score Int
+  note String?
+  version Int @version
+
+  @@allow("read", auth() != null)
+  @@allow("update", auth() != null)
+  @@allow("delete", auth() != null)
+}

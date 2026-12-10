@@ -102,3 +102,42 @@ pub(super) fn postgres_stream_revocations() -> proc_macro2::TokenStream {
         }
     }
 }
+
+/// `transaction_with` / `transaction_with_retry` on the handle (cratestack#1444),
+/// delegating to the field `rt` (`runtime` on `Cratestack`, `inner` on the
+/// `@isolation` handle).
+pub(in crate::include::server) fn transaction_option_methods(
+    rt: proc_macro2::Ident,
+) -> proc_macro2::TokenStream {
+    quote! {
+        /// [`Self::transaction`] with per-transaction options: isolation,
+        /// read-only, `lock_timeout`, `statement_timeout`, an expected
+        /// level (cratestack#1444). See `::cratestack::TxOptions`.
+        pub async fn transaction_with<F, T>(
+            &self,
+            options: ::cratestack::TxOptions,
+            body: F,
+        ) -> Result<T, ::cratestack::CratestackError>
+        where
+            F: AsyncFnOnce(&mut ::cratestack::Tx) -> Result<T, ::cratestack::CratestackError>,
+        {
+            self.#rt.transaction_with(options, body).await
+        }
+
+        /// [`Self::transaction_with`], re-run from scratch on the
+        /// `RetryPolicy`'s SQLSTATEs, a bounded number of times. `body`
+        /// runs once per attempt: keep non-transactional effects (object
+        /// store, HTTP) out of it. See `::cratestack::RetryPolicy`.
+        pub async fn transaction_with_retry<F, T>(
+            &self,
+            options: ::cratestack::TxOptions,
+            policy: ::cratestack::RetryPolicy,
+            body: F,
+        ) -> Result<T, ::cratestack::CratestackError>
+        where
+            F: AsyncFn(&mut ::cratestack::Tx) -> Result<T, ::cratestack::CratestackError>,
+        {
+            self.#rt.transaction_with_retry(options, policy, body).await
+        }
+    }
+}

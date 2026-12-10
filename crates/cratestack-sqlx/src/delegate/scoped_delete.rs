@@ -4,7 +4,7 @@
 use cratestack_core::{CratestackContext, CratestackError};
 
 use crate::audit::RunInTxOutcome;
-use crate::{DeleteMany, DeleteRecord, Filter, FilterExpr, sqlx};
+use crate::{DeleteMany, DeleteRecord, Filter, FilterExpr, OrderClause, SqlColumnValue, sqlx};
 
 #[derive(Debug, Clone)]
 pub struct ScopedDeleteRecord<'a, M: 'static, PK: 'static> {
@@ -71,6 +71,27 @@ impl<'a, M: 'static, PK: 'static> ScopedDeleteMany<'a, M, PK> {
 
     pub fn where_any(mut self, filters: impl IntoIterator<Item = FilterExpr>) -> Self {
         self.request = self.request.where_any(filters);
+        self
+    }
+
+    /// See [`DeleteMany::where_row_not_distinct_from`].
+    pub fn where_row_not_distinct_from(
+        mut self,
+        values: impl IntoIterator<Item = SqlColumnValue>,
+    ) -> Self {
+        self.request = self.request.where_row_not_distinct_from(values);
+        self
+    }
+
+    /// See [`DeleteMany::order_by`].
+    pub fn order_by(mut self, clause: OrderClause) -> Self {
+        self.request = self.request.order_by(clause);
+        self
+    }
+
+    /// See [`DeleteMany::limit`].
+    pub fn limit(mut self, limit: i64) -> Self {
+        self.request = self.request.limit(limit);
         self
     }
 

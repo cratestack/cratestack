@@ -7,8 +7,9 @@
 use cratestack_core::CratestackContext;
 
 use crate::{
-    Aggregate, Claim, CreateRecord, DeleteMany, DeleteRecord, FindMany, FindUnique, InsertIfAbsent,
-    ModelDescriptor, SqlxRuntime, UpdateMany, UpdateRecord, UpsertRecord,
+    Aggregate, Claim, CreateRecord, CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany,
+    FindUnique, InsertIfAbsent, ModelDescriptor, SqlxRuntime, UpdateMany, UpdateRecord,
+    UpsertRecord,
 };
 
 use super::scoped::ScopedModelDelegate;
@@ -59,6 +60,16 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
 
     pub fn create<I>(&self, input: I) -> CreateRecord<'a, M, PK, I> {
         CreateRecord {
+            runtime: self.runtime,
+            descriptor: self.descriptor,
+            input,
+        }
+    }
+
+    /// Plain `INSERT` with no `RETURNING` (cratestack#1443), for a role
+    /// granted INSERT only. See [`CreateWithoutReturning`].
+    pub fn create_without_returning<I>(&self, input: I) -> CreateWithoutReturning<'a, M, PK, I> {
+        CreateWithoutReturning {
             runtime: self.runtime,
             descriptor: self.descriptor,
             input,
@@ -122,6 +133,8 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             filters: Vec::new(),
+            bound: Default::default(),
+            set_exprs: Vec::new(),
         }
     }
 
@@ -155,6 +168,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             filters: Vec::new(),
+            bound: Default::default(),
         }
     }
 }

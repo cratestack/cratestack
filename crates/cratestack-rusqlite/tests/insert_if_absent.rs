@@ -206,3 +206,61 @@ fn run_in_tx_and_preview_sql() {
         .unwrap();
     assert!(outcome.was_inserted());
 }
+
+// cratestack#1443: targetless and expression-index conflict shapes.
+#[test]
+fn targetless_conflicts_on_any_unique_index() {
+    let runtime = setup();
+    let delegate = ModelDelegate::new(&runtime, &SLOT_DESCRIPTOR);
+    let any = ConflictTarget::any();
+    let builder = delegate
+        .insert_if_absent(input("env-A", 1, "v1"))
+        .on_conflict(any)
+        .without_read_back();
+    assert!(
+        builder
+            .preview_sql()
+            .contains("VALUES (?1, ?2, ?3) ON CONFLICT DO NOTHING RETURNING"),
+        "{}",
+        builder.preview_sql()
+    );
+    assert!(builder.run().unwrap().was_inserted());
+    let again = delegate
+        .insert_if_absent(input("env-A", 1, "v2"))
+        .on_conflict(any)
+        .without_read_back()
+        .run()
+        .unwrap();
+    assert_eq!(again, InsertIfAbsentOutcome::Existing(None));
+    // A read-back needs plain key columns, so it is refused up front.
+    let refused = delegate
+        .insert_if_absent(input("env-B", 1, "v1"))
+        .on_conflict(any)
+        .run();
+    assert!(refused.is_err(), "targetless cannot read back");
+}
+
+#[test]
+fn expression_index_target() {
+    let runtime = setup();
+    runtime
+        .with_connection(|conn| {
+            conn.execute_batch("CREATE UNIQUE INDEX slots_payload_ci ON slots (lower(payload))")
+                .expect("expression index");
+            Ok(())
+        })
+        .unwrap();
+    let delegate = ModelDelegate::new(&runtime, &SLOT_DESCRIPTOR);
+    let target = ConflictTarget::expression(&["lower(payload)"]);
+    let run = |envelope: &str, payload: &str| {
+        delegate
+            .insert_if_absent(input(envelope, 1, payload))
+            .on_conflict(target)
+            .without_read_back()
+            .run()
+            .expect("a conflict is not an error")
+    };
+    assert!(run("env-A", "AB").was_inserted());
+    assert_eq!(run("env-B", "ab"), InsertIfAbsentOutcome::Existing(None));
+    assert!(run("env-B", "cd").was_inserted());
+}

@@ -46,6 +46,21 @@ where
         self.request.run(&self.ctx).await
     }
 
+    /// See [`InsertIfAbsent::run_without_returning`].
+    pub async fn run_without_returning(self) -> Result<bool, CratestackError> {
+        self.request.run_without_returning(&self.ctx).await
+    }
+
+    /// See [`InsertIfAbsent::run_in_tx_without_returning`].
+    pub async fn run_in_tx_without_returning<'tx>(
+        self,
+        tx: &mut sqlx::Transaction<'tx, sqlx::Postgres>,
+    ) -> Result<RunInTxOutcome<bool>, CratestackError> {
+        self.request
+            .run_in_tx_without_returning(tx, &self.ctx)
+            .await
+    }
+
     pub async fn run_in_tx<'tx>(
         self,
         tx: &mut sqlx::Transaction<'tx, sqlx::Postgres>,

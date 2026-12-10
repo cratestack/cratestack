@@ -87,6 +87,7 @@ pub(super) fn isolated_handle_tokens(
         return proc_macro2::TokenStream::new();
     }
     let accessors = schema.models.iter().map(generate_isolated_model_accessor);
+    let tx_options = super::runtime::transaction_option_methods(quote::format_ident!("inner"));
     // `pub mod topics` exists only when the schema declares a topic.
     let topics = if schema.topics.is_empty() {
         proc_macro2::TokenStream::new()
@@ -151,6 +152,8 @@ pub(super) fn isolated_handle_tokens(
             {
                 self.inner.transaction(body).await
             }
+
+            #tx_options
 
             /// The database's `clock_timestamp()`; see `Cratestack::now`.
             pub async fn now(&self) -> Result<::cratestack::DateTime, ::cratestack::CratestackError> {
