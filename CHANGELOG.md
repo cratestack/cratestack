@@ -15,6 +15,38 @@
 - **Still open on #1008:** `@stream(checkpoint: 16|64|256)` (grammar, parser and descriptor change); measured overhead on the checked-in fixture; chain mode for an unsigned request sealed under a `Cratestack-Nonce`, for Mac0, and for subscriptions (#1020). Client verification and the shared 48901 vectors are #1009.
 - Tests: `crates/cratestack-cose/tests/chain.rs`, `crates/cratestack-axum/src/envelope_layer/tests/chain*.rs` (happy path, tampered, dropped, reordered, injected, truncated, wrong key, forged error, cross-response splice; REST and RPC).
 
+### TypeScript REST client: a `codec` option, so `codec: "cbor"` puts CBOR on the wire (#996)
+
+**Additive; no breaking change.** The generated REST runtime hardcoded JSON for requests and responses; the RPC runtime has had a codec seam since #746. Refs #996 (see the first bullet for the one deliberate difference from the ticket).
+
+- **Option:** `new CratestackRuntime(origin, { codec })` (every REST preset: plain, `--swr`, `--tanstack`, `--rtk`, `--refine`, which all call through the runtime). `codec` is `"json"` (default), `"cbor"`, or a `CratestackRestCodec` (`{ contentType, encode, decode }`, the shape of RPC's `CratestackRpcCodec`). The codec's `contentType` is sent as `Accept` and, with a body, as `Content-Type`; a response in that type is decoded by the codec, including the error envelope behind `CratestackHttpError`. `jsonRestCodec` and `createCborRestCodec()` are exported.
+- **JSON stays the default, unlike RPC.** The ticket asked for CBOR by default; the maintainers' direction for this change was opt-in, so a client that passes nothing is byte-identical on the wire and `@cratestack/cbor` stays an optional peer (loaded by a dynamic `import()` on `codec: "cbor"`), not a dependency. `native_cbor` no longer exists as a switch (it is always true), so there is nothing for it to drive on REST.
+- **Missing peer:** `codec: "cbor"` without `@cratestack/cbor` rejects the call with a message naming the package (nothing is sent), and the next call tries the load again.
+- **Limits:** `compactKeys` is JSON-only and stays inert under a non-JSON codec; `prepare()` / `executePrepared()` always speak JSON. A `Bytes` field travels as a CBOR byte string and a `bigint` / `Decimal` as its canonical string, as on RPC.
+- **Tests:** `crates/cratestack-client-typescript/tests/rest_cbor_generator.rs` (every preset) and `tests/rest_cbor_round_trip.rs` (a real HTTP server on the published `@cratestack/cbor`: model round trip, CBOR error body, custom codec, JSON default, absent peer). `tests/snapshots/tiny_rest` and `examples/react-vite-swr/client` are regenerated.
+- **Not in this change:** cbor-seq streaming (#997 onward), COSE.
+
+### Publish the server's COSE keys at `/.well-known/cratestack/cose-keys` and pin them at enrolment (#1012, first slice)
+
+**Additive, with one struct-literal break.** Refs #1012 (ADR 0006 §8).
+
+- **New API (`cratestack-axum`, feature `cose`):** `cose_keys_router(&[CoseVerifyKey])` serves a COSE_KeySet (`application/cose-key-set`, `Cache-Control: public, max-age=300`) at `/.well-known/cratestack/cose-keys`; merge it next to `jwks_router`. It takes verification keys only and refuses HMAC keys, so no private key material can reach the endpoint. List the signing key first and the keys kept for rotation after it.
+- **New API (`cratestack-cose::keyset`):** `encode_cose_keyset` / `decode_cose_keyset` (strict and deterministic: Ed25519 and P-256, `kid` = first 8 bytes of the RFC 9679 thumbprint, and a `d` parameter or a forged `kid` is refused), `pin_of` / `parse_pins`, and `PinnedVerifierResolver`, which resolves only published keys whose thumbprint was pinned. A published but unpinned key is rejected, and a rotation set pins old and new keys side by side.
+- **Enrolment:** `cratestack_auth::EnrollResponse` gains `server_key_thumbprints` (wire name `serverKeys`, skipped when empty, so existing golden bytes are unchanged). **Breaking for code that builds `EnrollResponse` with a struct literal:** add `server_key_thumbprints: Vec::new()`.
+- **Still open on #1012:** the generated clients do not yet fetch the key set or store the pins at enrolment (the Rust client has no enrolment flow to hook into; TypeScript and Dart follow), and the TypeScript/Dart kid vectors. Tests: `crates/cratestack-cose/tests/keyset.rs`, `crates/cratestack-axum/src/cose_keys_tests.rs`.
+
+### `CompositeEnvelope`: Sign1 devices and Mac0 services on one router (#1078)
+
+**Additive; no breaking change.** A `CoseEnvelope` has one mode, so one router could not accept both device (Sign1) and service (Mac0) requests. Refs #1078 (docs and skills companions remain).
+
+- **New API (`cratestack-axum`, feature `cose`):** `envelope_layer::CompositeEnvelope::new(sign1, mac0)` is a `ServerEnvelope` over two server-role `CoseEnvelope`s. It works on the REST and RPC layer under any policy, with the existing `EnvelopeLayer::builder(..)`.
+- **Dispatch by the leading CBOR tag only:** `0xd2` (tag 18) goes to the Sign1 envelope, `0xd1` (tag 17) to the Mac0 one. Any other leading byte is the layer's coarse unsigned `401`. The `Content-Type` `cose-type`, `Accept` and the key id never select an envelope.
+- **No fallback, no crossing:** a refusal by the chosen envelope is final; the other is never tried. Each inner envelope also refuses the other tag and algorithm family on its own, and the composite checks the verified algorithm against the form.
+- **Response in the request's form:** the form travels in the `SealContext`, so a Mac0 request is answered with `cose-mac0` and a Sign1 request with `cose-sign1`. A response to an unsigned request (`Optional` with a nonce) has no form: it is a local `500` unless `.unsigned_reply(CoseMode)` names one.
+- **Construction checks:** `new` refuses (`Validation`) a swapped pair, a client-role envelope, or two of one mode.
+- **Not in this change:** streams (ADR 0006 P1), docs and skills pages (follow-ups). Tests: `crates/cratestack-axum/src/envelope_layer/tests/composite*.rs`.
+
+
 ### `HAVING` on grouped aggregates, and grouped aggregates on SQLite (#1446, second slice)
 
 **Additive; no breaking change.** Refs #1446.

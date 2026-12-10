@@ -39,6 +39,12 @@ mod chain_support;
 #[cfg(feature = "cose")]
 mod chain_verify;
 #[cfg(feature = "cose")]
+mod composite;
+#[cfg(feature = "cose")]
+mod composite_refusals;
+#[cfg(feature = "cose")]
+mod composite_support;
+#[cfg(feature = "cose")]
 mod contracts;
 #[cfg(feature = "cose")]
 mod contracts_counting;

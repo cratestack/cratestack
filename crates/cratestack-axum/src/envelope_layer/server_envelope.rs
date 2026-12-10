@@ -15,7 +15,8 @@ use super::sealed_chunks::SealedChunks;
 /// Implement it yourself to put a different verifier behind the same layer:
 /// an envelope whose keys live in an HSM or a KMS (for COSE, a custom
 /// `CoseSigner` / `CoseVerifierResolver` on a `CoseEnvelope` is usually
-/// less work), or the Sign1 + Mac0 composite of cratestack#1078. With the
+/// less work). The Sign1 + Mac0 composite (cratestack#1078) is
+/// `CompositeEnvelope` (feature `cose`). With the
 /// `envelope` feature alone, no COSE crate is compiled.
 ///
 /// It is not `cratestack_core::CratestackEnvelope`, which is `Clone` (so not

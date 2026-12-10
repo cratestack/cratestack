@@ -7,9 +7,9 @@ use bytes::Bytes;
 use cratestack_core::{Binding, CratestackError, StreamCadence, StreamSealer, VerifiedSigner};
 use cratestack_cose::{CoseEnvelope, Opened};
 
-use super::opened::{OpenedRequest, SealContext, Sealed};
-use super::sealed_chunks::SealedChunks;
-use super::server_envelope::ServerEnvelope;
+use crate::envelope_layer::opened::{OpenedRequest, SealContext, Sealed};
+use crate::envelope_layer::sealed_chunks::SealedChunks;
+use crate::envelope_layer::server_envelope::ServerEnvelope;
 
 #[async_trait]
 impl ServerEnvelope for CoseEnvelope {

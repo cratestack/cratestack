@@ -1,0 +1,12 @@
+// cratestack#996: the fixture `tests/rest_cbor_round_trip.rs` runs against the
+// REAL, published `@cratestack/cbor`. REST transport (the default), so the
+// generated runtime speaks JSON unless `codec: "cbor"` is passed.
+
+model Blob {
+  id Int @id
+  name String
+  data Bytes?
+
+  @@allow("read", true)
+  @@allow("create", true)
+}

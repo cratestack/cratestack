@@ -87,6 +87,7 @@ mod envelope;
 mod error;
 mod header;
 mod keys;
+pub mod keyset;
 mod maybe_send;
 mod open;
 mod opened;

@@ -123,8 +123,6 @@
 //!   with the current one. A signed `/rpc/batch` binds the whole-contract digest until
 //!   batch frames carry their own, so any client-facing change refuses it.
 //!   Binding version 1 messages are refused.
-//! - One envelope per layer: Sign1 devices and Mac0 services at once need the
-//!   composite of cratestack#1078 ([`SealContext`], [`Sealed`] make it possible).
 
 mod batch;
 mod bound;
@@ -135,7 +133,7 @@ mod builder_stream;
 mod chain;
 mod contract;
 #[cfg(feature = "cose")]
-mod cose_impl;
+mod cose;
 mod dispatch;
 mod generated;
 mod inputs;
@@ -173,6 +171,8 @@ mod tests;
 pub use async_trait::async_trait;
 pub use builder::EnvelopeLayerBuilder;
 pub use builder_stream::{DEFAULT_MAX_SIGNED_STREAM_LIFE, MAX_SIGNED_STREAM_LIFE};
+#[cfg(feature = "cose")]
+pub use cose::CompositeEnvelope;
 pub use layer::EnvelopeLayer;
 pub use mode::{EnvelopeMode, EnvelopePolicy};
 pub use opened::{OpenedRequest, SealContext, Sealed};
