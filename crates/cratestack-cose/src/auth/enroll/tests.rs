@@ -28,6 +28,7 @@ fn round_trips_cose_enroll_responses() {
         challenge: "chl_123".to_string(),
         challenge_format: "cose".to_string(),
         expires_at: cratestack_core::DateTime::now(),
+        server_key_thumbprints: Vec::new(),
     };
 
     let encoded =
@@ -87,6 +88,7 @@ fn golden_enroll_response() -> EnrollResponse {
         // change in how the timestamp is rendered is caught too.
         expires_at: cratestack_core::DateTime::from_unix(1_790_000_000, 123_456_789)
             .expect("in range"),
+        server_key_thumbprints: Vec::new(),
     }
 }
 
@@ -101,4 +103,23 @@ fn cose_enroll_response_matches_the_golden_bytes() {
     let decoded = parse_cose_enroll_response_with_key(&encoded, &key).expect("golden parses");
     assert_eq!(decoded.expires_at, golden_enroll_response().expires_at);
     assert_eq!(decoded.enrollment_id, "enr_golden");
+}
+
+/// The pins ride in the signed payload, and an empty list leaves the golden
+/// bytes above untouched (the field is skipped when empty).
+#[test]
+fn server_key_pins_round_trip_through_the_signed_response() {
+    use crate::Ed25519Signer;
+    use crate::keyset::{parse_pins, pin_of};
+
+    let key = decode_signing_key(test_challenge_signing_key_b64()).expect("test key decodes");
+    let server_key = Ed25519Signer::from_seed(&[9; 32]).verify_key();
+    let mut response = golden_enroll_response();
+    response.server_key_thumbprints = vec![pin_of(&server_key)];
+
+    let encoded = build_cose_enroll_response_with_key(&response, &key).expect("build");
+    let decoded = parse_cose_enroll_response_with_key(&encoded, &key).expect("parse");
+    let pins = parse_pins(&decoded.server_key_thumbprints).expect("pins parse");
+    assert_eq!(pins, vec![server_key.thumbprint()]);
+    assert!(parse_pins(&["not-a-pin"]).is_err());
 }

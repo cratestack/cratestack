@@ -13,6 +13,35 @@
 - **Tests:** `crates/cratestack-client-typescript/tests/rest_cbor_generator.rs` (every preset) and `tests/rest_cbor_round_trip.rs` (a real HTTP server on the published `@cratestack/cbor`: model round trip, CBOR error body, custom codec, JSON default, absent peer). `tests/snapshots/tiny_rest` and `examples/react-vite-swr/client` are regenerated.
 - **Not in this change:** cbor-seq streaming (#997 onward), COSE.
 
+### Publish the server's COSE keys at `/.well-known/cratestack/cose-keys` and pin them at enrolment (#1012, first slice)
+
+**Additive, with one struct-literal break.** Refs #1012 (ADR 0006 §8).
+
+- **New API (`cratestack-axum`, feature `cose`):** `cose_keys_router(&[CoseVerifyKey])` serves a COSE_KeySet (`application/cose-key-set`, `Cache-Control: public, max-age=300`) at `/.well-known/cratestack/cose-keys`; merge it next to `jwks_router`. It takes verification keys only and refuses HMAC keys, so no private key material can reach the endpoint. List the signing key first and the keys kept for rotation after it.
+- **New API (`cratestack-cose::keyset`):** `encode_cose_keyset` / `decode_cose_keyset` (strict and deterministic: Ed25519 and P-256, `kid` = first 8 bytes of the RFC 9679 thumbprint, and a `d` parameter or a forged `kid` is refused), `pin_of` / `parse_pins`, and `PinnedVerifierResolver`, which resolves only published keys whose thumbprint was pinned. A published but unpinned key is rejected, and a rotation set pins old and new keys side by side.
+- **Enrolment:** `cratestack_auth::EnrollResponse` gains `server_key_thumbprints` (wire name `serverKeys`, skipped when empty, so existing golden bytes are unchanged). **Breaking for code that builds `EnrollResponse` with a struct literal:** add `server_key_thumbprints: Vec::new()`.
+- **Still open on #1012:** the generated clients do not yet fetch the key set or store the pins at enrolment (the Rust client has no enrolment flow to hook into; TypeScript and Dart follow), and the TypeScript/Dart kid vectors. Tests: `crates/cratestack-cose/tests/keyset.rs`, `crates/cratestack-axum/src/cose_keys_tests.rs`.
+
+### `CompositeEnvelope`: Sign1 devices and Mac0 services on one router (#1078)
+
+**Additive; no breaking change.** A `CoseEnvelope` has one mode, so one router could not accept both device (Sign1) and service (Mac0) requests. Refs #1078 (docs and skills companions remain).
+
+- **New API (`cratestack-axum`, feature `cose`):** `envelope_layer::CompositeEnvelope::new(sign1, mac0)` is a `ServerEnvelope` over two server-role `CoseEnvelope`s. It works on the REST and RPC layer under any policy, with the existing `EnvelopeLayer::builder(..)`.
+- **Dispatch by the leading CBOR tag only:** `0xd2` (tag 18) goes to the Sign1 envelope, `0xd1` (tag 17) to the Mac0 one. Any other leading byte is the layer's coarse unsigned `401`. The `Content-Type` `cose-type`, `Accept` and the key id never select an envelope.
+- **No fallback, no crossing:** a refusal by the chosen envelope is final; the other is never tried. Each inner envelope also refuses the other tag and algorithm family on its own, and the composite checks the verified algorithm against the form.
+- **Response in the request's form:** the form travels in the `SealContext`, so a Mac0 request is answered with `cose-mac0` and a Sign1 request with `cose-sign1`. A response to an unsigned request (`Optional` with a nonce) has no form: it is a local `500` unless `.unsigned_reply(CoseMode)` names one.
+- **Construction checks:** `new` refuses (`Validation`) a swapped pair, a client-role envelope, or two of one mode.
+- **Not in this change:** streams (ADR 0006 P1), docs and skills pages (follow-ups). Tests: `crates/cratestack-axum/src/envelope_layer/tests/composite*.rs`.
+
+### `HAVING` on grouped aggregates, and grouped aggregates on SQLite (#1446, second slice)
+
+**Additive; no breaking change.** Refs #1446.
+
+- **New API (Postgres):** `aggregate().group_by([..]).select([..]).having(cond)` keeps only the groups satisfying `cond`. A condition is built from the same `agg::*` expressions as the select list: `agg::count_all().gt(5)`, `agg::sum(col).gte(v)`, `agg::min(col).eq(v)` (also `ne`, `lt`, `lte`). A `FILTER (WHERE ..)` on the aggregate carries over. `HavingExpr::all([..])` and `HavingExpr::any([..])` combine conditions; repeated `.having(..)` calls are ANDed. The compared value is always a bind parameter, never interpolated. `HAVING` runs after the read policy and soft-delete scope have restricted the rows, so a group is judged only on rows the caller may read.
+- **New API (SQLite, `cratestack-rusqlite`):** the same `aggregate().group_by(..).select(..).having(..)` with `agg::*`, `.filter(..)`, `.alias(..)`, `run::<T: FromRusqliteRow>()` and `run_in_tx(&conn)`. The embedded layer has no read policy, so only the soft-delete scope applies; there is no `as_text()` / `WideInt` (SQLite sums are `i64` or `f64`).
+- **Still open on #1446:** grouping by expressions, REST/RPC exposure with every generated client, and schema-declared row types.
+- **Server-side Rust API only.** Tests: `crates/cratestack-pg/tests/grouped_aggregates.rs`, `crates/cratestack-rusqlite/tests/grouped_aggregates.rs`.
+
 ### `latest_per`, `distinct_on`, `where_latest` and `after_tuple`: relation-traversing read shapes on the caller's transaction (#1447)
 
 **Additive; no breaking change.** "The latest transition per subject" and a keyset page over a composite key had no typed read, so they went through raw SQL, which skips the model's `@@allow(read)`. Refs #1447.
