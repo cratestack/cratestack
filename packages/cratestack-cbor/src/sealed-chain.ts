@@ -22,11 +22,12 @@ import {
   CoseChunkFeeder,
   type CoseClient,
   CoseFailure,
+  RPC_STREAM_ERROR_TAG,
 } from "@cratestack/ts-types";
 
 const PAYLOAD_TYPE_HEADER = "cratestack-payload-type";
-/** `Tag(48900)`, the head of the mid-stream error sentinel. */
-const ERROR_SENTINEL = Uint8Array.of(0xd9, 0xbf, 0x44);
+/** `Tag(48900)`, the head of the mid-stream error sentinel (`d9 bf 04`). */
+const ERROR_SENTINEL = Uint8Array.of(0xd9, RPC_STREAM_ERROR_TAG >> 8, RPC_STREAM_ERROR_TAG & 0xff);
 
 /**
  * The stream `response` (the answer to the sealed `sealed`, bound as `binding`)

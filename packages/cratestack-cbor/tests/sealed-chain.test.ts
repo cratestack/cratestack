@@ -129,7 +129,11 @@ describe.skipIf(!built)("signed streams through the sealed stream link (native a
     const { delivered, error } = await drain(response);
     expect(error).toBeUndefined();
     const end = failed.events.at(-1) as { failed?: string };
-    expect(delivered).toBe(`01a1616102${"63616263"}d9bf44${end.failed}`);
+    expect(delivered).toBe(`01a1616102${"63616263"}d9bf04${end.failed}`);
+    // The unsigned reader must see the last item as the error sentinel.
+    const { CborSeqBoundaryScanner, classifyCborSeqFrame } = await import("@cratestack/ts-types");
+    const items = new CborSeqBoundaryScanner().feedChunk(hex(delivered));
+    expect(items.map(classifyCborSeqFrame)).toEqual(["output", "output", "output", "error"]);
   });
 
   it("releases items only once a checkpoint covers them, and ends a bad stream with CoseFailure", async () => {
