@@ -54,7 +54,7 @@ fn a_composite_primary_key_is_an_error_not_a_panic() {
     // Names the offending model, and points at the tracking issue rather
     // than leaving the user to guess what to do.
     assert!(
-        message.contains("AccountMembership") && message.contains("issues/136"),
+        message.contains("AccountMembership") && message.contains("issues/1449"),
         "message should name the model and the tracking issue:\n{message}"
     );
     // The old failure mode's wording must not come back.

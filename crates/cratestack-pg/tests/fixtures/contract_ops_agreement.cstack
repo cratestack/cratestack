@@ -171,15 +171,17 @@ model CaSomeItem {
   @@map("ca_some_item")
 }
 
-// Set membership is read before comparison, as the macros do: the server
-// renders `label IN (..)` for these, so an anonymous caller reads rows.
+// Set membership over string literals that hold a comma, a bracket or a lone
+// `=`: all values (cratestack#1392). A literal holding `&&`, `||`, `==`, `!=`,
+// a parenthesis, a backslash or the other quote does not compile, so none is
+// here; `cratestack-macros` pins those errors.
 model CaInLit {
   id Int @id
   published Boolean
   ownerId Int
   label String
 
-  @@allow("read", label in ["== auth().id", "public"])
+  @@allow("read", label in ["a,b", "public"])
   @@allow("create", auth() != null)
   @@emit(created)
   @@subscribe
@@ -192,26 +194,9 @@ model CaNotInLit {
   ownerId Int
   label String
 
-  @@allow("read", label not in ["!= auth().tier"])
+  @@allow("read", label not in ["x[1]"])
   @@allow("create", auth() != null)
   @@emit(created)
   @@subscribe
   @@map("ca_not_in_lit")
-}
-
-// The server's own reading, quirks included: the parentheses inside the two
-// literals hold the whole rule together, so it is ONE comparison, `label`
-// equal to the odd string between the outer quotes. It is not a three-way OR,
-// so `published` rows are not readable. `contract ops` reads it the same way.
-model CaQuirk {
-  id Int @id
-  published Boolean
-  ownerId Int
-  label String
-
-  @@allow("read", label == "(x" || published || label == ")")
-  @@allow("create", auth() != null)
-  @@emit(created)
-  @@subscribe
-  @@map("ca_quirk")
 }

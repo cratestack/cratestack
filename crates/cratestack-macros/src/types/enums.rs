@@ -3,6 +3,7 @@
 use cratestack_core::EnumDecl;
 use quote::quote;
 
+use super::enums_open::{extra_as_str_arm, extra_variant, is_open};
 use super::enums_ordinal::storage_items;
 use super::enums_parts::{
     accepted_variants_lit, as_str_arms, derives, ordinal_impls_if_any, parse_arms,
@@ -15,6 +16,7 @@ pub(crate) fn generate_enum_type(enum_decl: &EnumDecl) -> proc_macro2::TokenStre
         enum_decl,
         storage_items(enum_decl),
         server_sql_value(enum_decl),
+        false,
     )
 }
 
@@ -31,6 +33,7 @@ pub(crate) fn generate_client_enum_type(enum_decl: &EnumDecl) -> proc_macro2::To
         enum_decl,
         quote! {},
         quote! { ::cratestack::SqlValue::String(self.to_string()) },
+        is_open(enum_decl),
     )
 }
 
@@ -38,6 +41,7 @@ fn enum_type(
     enum_decl: &EnumDecl,
     hidden_items: proc_macro2::TokenStream,
     sql_value: proc_macro2::TokenStream,
+    open: bool,
 ) -> proc_macro2::TokenStream {
     let enum_ident = ident(&enum_decl.name);
     let docs = doc_attrs(&enum_decl.docs);
@@ -47,19 +51,23 @@ fn enum_type(
     let parse_arms = parse_arms(enum_decl);
     let enum_name = schema_lit(&enum_decl.name);
     let accepted_variants = accepted_variants_lit(enum_decl);
-    let ordinal_impls = ordinal_impls_if_any(enum_decl);
+    let ordinal_impls = ordinal_impls_if_any(enum_decl, open);
+    let extra_variant = extra_variant(open);
+    let extra_as_str_arm = extra_as_str_arm(open);
 
     quote! {
         #docs
         #derives
         pub enum #enum_ident {
             #(#variants)*
+            #extra_variant
         }
 
         impl #enum_ident {
             pub const fn as_str(self) -> &'static str {
                 match self {
                     #(#as_str_arms)*
+                    #extra_as_str_arm
                 }
             }
 

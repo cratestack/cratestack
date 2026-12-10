@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Breaking: a policy string literal is read as one literal, and the ambiguous spellings no longer compile (#1392)
+
+**Breaking for a schema whose `@allow`/`@deny` literal holds `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash or a quote of the other kind; fail-closed, so no policy changes meaning on upgrade.** Refs #1392 (step 1, plus the shared scanner of step 2). The expression splitter, the comparison split, the `in [...]` bracket and element splits all read a `"..."`/`'...'` literal through one reader in `cratestack-policy` (`syntax/literal.rs`), and `cratestack contract ops` shares it, so it reads what the macros read. The old scanners disagreed: a parenthesis inside a literal held a term together (`label == "(x" || published || label == ")"` was one comparison, not the OR it looks like), a backslash was never unescaped (`@regex` unescapes), `["q\", "z"]` closed at the quote after the backslash, and an operator inside a literal divided the term and blamed a fragment. Re-reading those would silently widen or narrow access, so they are compile errors that name the term and the character.
+
+- **Refused (compile error naming the term):** a policy literal containing `&&`, `||`, `==`, `!=`, `(`, `)`, `\`, or the other kind of quote (`"it's"`, `'say "hi"'`), and a literal that is never closed. Reword the literal, or compare against an enum value or a field.
+- **Unchanged:** every other schema lowers to the same tokens (no `.cstack` in the repository other than the `contract ops` agreement fixture used a refused spelling). Commas, brackets, a lone `=`, `&` or `|` inside a literal are values, and a bracket inside a literal no longer makes a comparison read as a membership test.
+- **Not done (step 2, still open):** unescaping literals the way `@regex` does and sharing the reader with `@regex`/`@default`. Legalising the refused spellings changes what they mean, so it stays a separate breaking release. Docs and skills companions follow after merge.
+- **Tests:** `cratestack-macros` `tests_literal_readings` (one test per defect), `cratestack-policy` literal, ast, in-list and analysis tests, and `crates/cratestack-pg/tests/contract_ops_agreement.rs` against real Postgres (the refused fixture models are gone).
+
+### `postgres_min_version` datasource setting and `@default(uuidv7())` (#1452, item 1)
+
+**Additive.** Refs #1452. First slice of the PostgreSQL 18/19 proposal: the setting that gates version-specific SQL, and its first user.
+
+- **`datasource db { postgres_min_version = 18 }`:** the oldest PostgreSQL major version the generated SQL may assume. Unset (the default) keeps today's SQL byte for byte. A value below 16, one that is not a whole number (`"18"`, `18.1`, `latest`), or any value on a `provider = "sqlite"` datasource is refused by `cratestack check`.
+- **`@default(uuidv7())`:** a builtin next to `uuid()`, on a `Uuid` or `String` field. The migration writes `DEFAULT uuidv7()` (time-ordered keys keep B-tree primary keys compact), and introspection reads `uuidv7()` back as the builtin. The database fills the column: the create input omits it, as for `uuid()`, and cratestack does not generate a v4 in Rust. The schema is refused, naming the field and the setting, unless `postgres_min_version` is 18 or more, and on a `sqlite` datasource.
+- **Still open from #1452:** item 2 (`NOT VALID` / `VALIDATE CONSTRAINT`), item 3 (`ON CONFLICT ... DO SELECT`, PostgreSQL 19), item 4 (`RETURNING OLD`/`NEW`), item 5 (`WITHOUT OVERLAPS` keys).
+- **Tests:** parser and core unit tests, migrate emit/introspection tests, and `crates/cratestack-pg/tests/uuidv7_default.rs` against PostgreSQL 18, which skips unless `CRATESTACK_TEST_DATABASE_URL_PG18` is set.
+
 ### 16- and 32-bit integers: `Int @db.SmallInt` and `Int @db.Integer` bind a model to an existing `smallint` / `integer` column (#1448)
 
 **Additive.** Refs #1448. `Int` is `BIGINT` and `i64`; a model could not bind to a table whose columns are `smallint` or `integer` without altering it. A native-type attribute on an `Int` field now does: `@db.SmallInt` is `SMALLINT` and `i16`, `@db.Integer` is `INTEGER` and `i32`. A plain `Int` is unchanged.
@@ -25,6 +43,20 @@
 - **Migrations:** DDL was already `{base}[] NOT NULL`; Postgres introspection now reads a `NOT NULL` array back as the list (a nullable array, and `int4[]`, stay unmapped).
 - **Clients:** the Rust, TypeScript and Dart models and inputs carry the list.
 - **Tests:** `crates/cratestack-pg/tests/array_columns{,_rest,_rpc}.rs`, parser and migrate tests, `postgres_introspect.rs`, TypeScript and Dart `array_columns.rs`.
+
+### Composite primary keys: embedded (SQLite) `@@id([a, b])` models (#1449)
+
+**Additive; no breaking change.** Refs #1449. `include_embedded_schema!` now accepts `@@id([a, b])`. A composite model gets `find_unique`, `update`, `delete` and `upsert` keyed on every key column, plus the table-level `PRIMARY KEY (a, b)` in the generated DDL. The key types implement the new `SqliteKey` trait (a blanket impl covers every single-column key, so single `@id` models are unchanged). REST routes, RPC ops, the generated clients and composite foreign keys are still pending, and the client and CLI generators still refuse `@@id`.
+
+### `@@open` enums: the Rust client decodes an unknown ordinal as `Unrecognized(n)` (#1416)
+
+**Additive; no breaking change.** Refs #1416. A server can add a value to an enum without breaking installed Rust clients, for the enums that opt in. Rust client only: the TypeScript and Dart clients accept the attribute (it is ignored) and still refuse an unknown value; teaching them is a follow-up.
+
+- **Schema:** `@@open` inside an ordinal enum (`Pending = 1`, ..). It needs ordinals, so a string enum with `@@open` is a schema error; the raw value is the ordinal. Enums without it are closed and behave exactly as before.
+- **Generated Rust client (`include_client_schema!`):** an open enum gains `Unrecognized(i64)`, holding the raw ordinal. Decoding an ordinal the client was not generated with (any integer: unknown, reserved or out of range) yields it, on JSON and CBOR, so one new value no longer fails a reply or a whole page. Encoding it is a serialize error, so it is never sent back. `ordinal()` returns `Option<i16>` on an open enum (`None` for `Unrecognized`), and `unrecognized()` returns the raw value. An unknown variant name is still refused. A filter built from `Unrecognized` sends the name `Unrecognized`, which the server rejects.
+- **Server and embedded:** unchanged. They are generated with every value, so `@@open` adds no variant there and a request with an unknown value is still refused.
+- **Digests:** `@@open` enters the schema digest only when present, so every existing schema digest and vector is unchanged. It is decode policy, not wire shape, so the client contract (and its compatibility verdicts) ignores it.
+- **Tests:** `crates/cratestack-client/tests/open_enums.rs` (open decodes, a list with one unknown value decodes, closed still refuses, encoding errors, JSON and CBOR), `crates/cratestack-sqlite/tests/open_enum_server_closed.rs`, `crates/cratestack-parser/tests/enum_open.rs`, and digest and contract tests in `cratestack-core`.
 
 ### Resumable signed streams: the TypeScript client resumes (#1019)
 
@@ -196,6 +228,18 @@ No user-visible change; no decoder bug was found. `just verify-dart` now runs ev
 - **Not in this change:** verifying the answer's signature on flush (the stored request digest and binding are not persisted yet), upload over `/rpc/batch` (the next ticket), the idempotency-key retry path, the TypeScript, Dart and Redis queues, docs and skills pages.
 - Tests: `crates/cratestack-client-store-sqlite/tests/offline_queue_store.rs` (injected failures between the counter and the item, restart, exact bytes, verify after restart), `offline_queue_flush.rs` (end to end against `CoseEnvelope::server_windowed` with `InMemoryReplayWindowStore`: accepted then replay refused, out of order inside the window, below the window, transient failure), `crates/cratestack-cose/tests/counter_seal.rs`.
 
+### Dart REST client: list-returning procedures stream as `application/cbor-seq` (#998)
+
+**Additive; no breaking change.** Refs #998 (child of #1022).
+
+- **New API (generated Dart REST client):** every procedure that returns a plain list (`T[]`) gets a `<name>Streamed` sibling returning `Stream<T>`. It sends `Accept: application/cbor-seq` and yields each item as its bytes arrive, the body never buffered. The buffered `<name>` call is unchanged.
+- **Errors:** a mid-stream `Tag(48900)` item ends the stream with the existing `CratestackRestException` (`code`, `message`, `details` read as on any REST error), not a decode failure; a non-2xx answer throws the same exception before any item; a server that answers with one buffered array (`application/cbor`, JSON) is read in full and replayed item by item. A body that stops mid-item is a `FormatException`.
+- **Shared decoder, no second copy:** the REST runtime includes the RPC runtime's `CborSeqDecoderHandle`, `CborSeqStreamTransformer` and pure-Dart `CratestackCborSeqScanner`. `CratestackHttpAdapter` takes the same optional `cborSeqDecoder:` hook as `CratestackRpcHttpAdapter`, so an FFI-backed scanner plugs into both. Items decode through the package's own codec, native `cratestack_cbor` or pure Dart. The new surface (`CratestackHttpAdapter.executeStream`, the client's `executeStream`) is emitted only for a schema with a list-returning procedure.
+- **Not in this slice:** Riverpod stream providers; model list routes (`GET /<model>`).
+- Generated output of every REST package changes slightly (the adapter's request builder takes a `stream:` flag); `examples/flutter-riverpod/client` is regenerated. Tests: `crates/cratestack-client-dart/tests/streamed_procedures_rest.rs`, and `tests/fixtures/streamed_procedures_rest_test.dart` under `just verify-dart` (incremental delivery, mid-stream error).
+
+## 0.24.0 (2026-12-10)
+
 ### Signed streams: chain mode, the server half (#1008, first slice)
 
 **Additive; no breaking change.** A signed request had no way to receive a `@stream` answer: it got one buffered, sealed array, or a sealed `406`. Refs #1008 (client decoding is #1009, the per-op cadence override is open).
@@ -230,16 +274,6 @@ No user-visible change; no decoder bug was found. `just verify-dart` now runs ev
 - **Limits:** `compactKeys` is JSON-only and stays inert under a non-JSON codec; `prepare()` / `executePrepared()` always speak JSON. A `Bytes` field travels as a CBOR byte string and a `bigint` / `Decimal` as its canonical string, as on RPC.
 - **Tests:** `crates/cratestack-client-typescript/tests/rest_cbor_generator.rs` (every preset) and `tests/rest_cbor_round_trip.rs` (a real HTTP server on the published `@cratestack/cbor`: model round trip, CBOR error body, custom codec, JSON default, absent peer). `tests/snapshots/tiny_rest` and `examples/react-vite-swr/client` are regenerated.
 - **Not in this change:** cbor-seq streaming (#997 onward), COSE.
-
-### Dart REST client: list-returning procedures stream as `application/cbor-seq` (#998)
-
-**Additive; no breaking change.** Refs #998 (child of #1022).
-
-- **New API (generated Dart REST client):** every procedure that returns a plain list (`T[]`) gets a `<name>Streamed` sibling returning `Stream<T>`. It sends `Accept: application/cbor-seq` and yields each item as its bytes arrive, the body never buffered. The buffered `<name>` call is unchanged.
-- **Errors:** a mid-stream `Tag(48900)` item ends the stream with the existing `CratestackRestException` (`code`, `message`, `details` read as on any REST error), not a decode failure; a non-2xx answer throws the same exception before any item; a server that answers with one buffered array (`application/cbor`, JSON) is read in full and replayed item by item. A body that stops mid-item is a `FormatException`.
-- **Shared decoder, no second copy:** the REST runtime includes the RPC runtime's `CborSeqDecoderHandle`, `CborSeqStreamTransformer` and pure-Dart `CratestackCborSeqScanner`. `CratestackHttpAdapter` takes the same optional `cborSeqDecoder:` hook as `CratestackRpcHttpAdapter`, so an FFI-backed scanner plugs into both. Items decode through the package's own codec, native `cratestack_cbor` or pure Dart. The new surface (`CratestackHttpAdapter.executeStream`, the client's `executeStream`) is emitted only for a schema with a list-returning procedure.
-- **Not in this slice:** Riverpod stream providers; model list routes (`GET /<model>`).
-- Generated output of every REST package changes slightly (the adapter's request builder takes a `stream:` flag); `examples/flutter-riverpod/client` is regenerated. Tests: `crates/cratestack-client-dart/tests/streamed_procedures_rest.rs`, and `tests/fixtures/streamed_procedures_rest_test.dart` under `just verify-dart` (incremental delivery, mid-stream error).
 
 ### Publish the server's COSE keys at `/.well-known/cratestack/cose-keys` and pin them at enrolment (#1012, first slice)
 
@@ -295,8 +329,6 @@ No user-visible change; no decoder bug was found. `just verify-dart` now runs ev
 - **Migrations (SQLite):** `@generated` writes `GENERATED ALWAYS AS (...) STORED` in `CREATE TABLE`; `ADD COLUMN` of a stored column is a comment (SQLite refuses it). SQLite has no identity column: `@identity` writes a comment and no clause. The embedded runtime's own table builder does not know either attribute yet.
 - **Not in this change:** 16/32-bit integer scalars, array columns, `Json` as `jsonb` and `Bytes` length checks (the rest of #1448).
 - Tests: `crates/cratestack-pg/tests/generated_columns.rs` (real Postgres), the parser, migrate emitter and client tests named in the PR.
-
-## 0.24.0 (2026-12-10)
 
 ### Per-transaction options, a public savepoint and a bounded retry policy: `transaction_with`, `tx.savepoint`, `transaction_with_retry` (#1444)
 

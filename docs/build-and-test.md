@@ -124,6 +124,10 @@ Full write-up in `CONTRIBUTING.md`, "Rootless Docker: `DOCKER_HOST` and the fals
   - `just test-pg` — brings up `compose.yml` Postgres, tears down on exit
   - `CRATESTACK_TEST_DATABASE_URL=...` + manual `docker compose up -d postgres`
   - `just test-pg-tc` — ephemeral containers per test binary (CI default)
+- Tests that need a newer server than the default (`uuidv7()` needs PostgreSQL 18, cratestack#1452) read
+  their own variable, `CRATESTACK_TEST_DATABASE_URL_PG18` (for example
+  `postgres://postgres:pw@127.0.0.1:5433/postgres`), and skip cleanly when it is unset, whatever
+  `CRATESTACK_TEST_DATABASE_URL` points at. `crates/cratestack-pg/tests/uuidv7_default.rs` is the one so far.
 - `embedded_flutter_native` is excluded from `--workspace` builds and tests because its
   `flutter_rust_bridge`-generated glue (`src/frb_generated.rs`) is not checked in, so a bare
   `--workspace` run fails with `E0583`. (Its underscored crate name is a separate

@@ -26,7 +26,7 @@ pub fn render_insert_if_absent<M, PK>(
         binds.push(value.value.clone());
     }
     sql.push(')');
-    sql.push_str(&conflict_target.render_on_conflict(descriptor.primary_key));
+    sql.push_str(&conflict_target.render_on_conflict(&descriptor.key_columns().join(", ")));
     sql.push_str(" DO NOTHING RETURNING ");
     sql.push_str(&descriptor.select_projection());
     (sql, binds)

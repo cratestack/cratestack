@@ -1,11 +1,12 @@
 //! `FindUnique` — single-row PK lookup with optional `.select(...)`
 //! projection.
 
-use cratestack_sql::{IntoSqlValue, ReadSource, SqliteDialect};
+use cratestack_sql::{ReadSource, SqliteDialect};
 use rusqlite::params_from_iter;
 
 use crate::{
-    FromRusqliteRow, RusqliteError, RusqliteRuntime, SqlValueParam, render::render_select_by_pk,
+    FromRusqliteRow, RusqliteError, RusqliteRuntime, SqlValueParam, SqliteKey,
+    render::render_select_by_key,
 };
 
 use super::projected_find_unique::ProjectedFindUnique;
@@ -18,7 +19,7 @@ pub struct FindUnique<'a, M: 'static, PK: 'static> {
 
 impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK>
 where
-    PK: IntoSqlValue + Clone,
+    PK: SqliteKey + Clone,
 {
     /// See [`FindMany::for_update`] — no-op on the embedded layer.
     pub fn for_update(self) -> Self {
@@ -41,7 +42,7 @@ where
     pub fn preview_sql(&self) -> String {
         let dialect = SqliteDialect;
         let (sql, _) =
-            render_select_by_pk(&dialect, self.descriptor, self.id.clone().into_sql_value());
+            render_select_by_key(&dialect, self.descriptor, self.id.clone().into_key_values());
         sql
     }
 
@@ -51,7 +52,7 @@ where
     {
         let dialect = SqliteDialect;
         let (sql, binds) =
-            render_select_by_pk(&dialect, self.descriptor, self.id.clone().into_sql_value());
+            render_select_by_key(&dialect, self.descriptor, self.id.clone().into_key_values());
         self.runtime.with_connection(|conn| {
             let mut stmt = conn.prepare(&sql)?;
             let bind_iter = binds.iter().map(SqlValueParam);
@@ -72,7 +73,7 @@ where
     {
         let dialect = SqliteDialect;
         let (sql, binds) =
-            render_select_by_pk(&dialect, self.descriptor, self.id.clone().into_sql_value());
+            render_select_by_key(&dialect, self.descriptor, self.id.clone().into_key_values());
         let mut stmt = conn.prepare(&sql)?;
         let bind_iter = binds.iter().map(SqlValueParam);
         let mut rows = stmt.query(params_from_iter(bind_iter))?;

@@ -160,9 +160,9 @@ pub use patch::deserialize_double_option;
 pub use projection::ProjectionDecoder;
 pub use schema::{
     Attribute, AuthBlock, ComputedParamsArg, ConfigBlock, ConfigEntry, Datasource,
-    ENUM_ORDINAL_MAX, ENUM_RESERVED_ATTRIBUTE, EnumDecl, EnumVariant, ExtensionKind,
-    FRAMES_ATTRIBUTE, FRAMES_HEADER, Field, FramesMode, INTERNAL_ACTIONS, MCP_MAX_PAGE_SIZE,
-    McpConfig, McpName, MixinDecl, Model, ModelMcpExposure, OwnedSchemaSummary,
+    ENUM_OPEN_ATTRIBUTE, ENUM_ORDINAL_MAX, ENUM_RESERVED_ATTRIBUTE, EnumDecl, EnumVariant,
+    ExtensionKind, FRAMES_ATTRIBUTE, FRAMES_HEADER, Field, FramesMode, INTERNAL_ACTIONS,
+    MCP_MAX_PAGE_SIZE, McpConfig, McpName, MixinDecl, Model, ModelMcpExposure, OwnedSchemaSummary,
     PRIMARY_KEY_ATTRIBUTE, ParsedCompositeUnique, ParsedIndexAttribute, Procedure, ProcedureArg,
     ProcedureKind, ProcedureMcpExposure, QUERY_SQL_ATTRIBUTE, Query, ReservedOrdinals, Schema,
     SchemaSummary, SelectionQuery, SourceSpan, SubscriptionFrames, Topic, TransportStyle,

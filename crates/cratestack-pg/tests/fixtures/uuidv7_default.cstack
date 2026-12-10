@@ -1,0 +1,22 @@
+// cratestack#1452: `@default(uuidv7())` end to end on PostgreSQL 18.
+//
+// The database fills `id` (`DEFAULT uuidv7()`): the create input leaves it
+// out and cratestack does not generate a v4 in Rust. See `../uuidv7_default.rs`.
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+  postgres_min_version = 18
+}
+
+auth Operator {
+  id Int
+}
+
+model Uuidv7Probe {
+  id    Uuid   @id @default(uuidv7())
+  label String
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+}

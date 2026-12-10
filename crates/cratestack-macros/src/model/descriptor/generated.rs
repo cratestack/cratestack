@@ -29,6 +29,9 @@ pub(super) fn collect_generated_defaults(
                 }
                 BuiltinDefault::Uuid => quote! { ::cratestack::GeneratedValue::UuidText },
                 BuiltinDefault::Cuid => quote! { ::cratestack::GeneratedValue::Cuid },
+                // The database fills it (`DEFAULT uuidv7()`); a Rust-side
+                // v4 would defeat the point.
+                BuiltinDefault::UuidV7 => return None,
             };
             let column = field.sql_column_name();
             Some(quote! {

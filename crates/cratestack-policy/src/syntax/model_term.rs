@@ -5,6 +5,7 @@
 //! included; in particular `label in ["== auth().id"]` is a membership test
 //! because membership is read before comparison.
 
+use super::literal::{Item, Items};
 use super::scan::split_comparison;
 use super::terms::{
     AUTH_IS_NULL_TERM, AUTH_NOT_NULL_TERM, is_auth_is_system_term, parse_builtin_policy_call,
@@ -50,7 +51,7 @@ pub enum ModelTerm<'a> {
 /// whole-term `auth()` forms, a builtin call, `auth() ==` / `== auth()`, set
 /// membership, then comparison. Membership comes before comparison, so a list
 /// whose literals hold `==` is still a membership test. The comparison split
-/// is a plain first-`==`/first-`!=` split and does not look at literals.
+/// is the first `==`/`!=` outside a string literal.
 pub fn read_model_term(term: &str) -> ModelTerm<'_> {
     if term == AUTH_NOT_NULL_TERM {
         return ModelTerm::AuthNotNull;
@@ -87,11 +88,14 @@ pub fn read_model_term(term: &str) -> ModelTerm<'_> {
 /// Recognise `lhs in [...]` / `lhs not in [...]`, returning the left-hand
 /// side, the bracket contents, and whether it was negated.
 ///
-/// Anchored on the first `[` and the term's final `]` rather than on a
+/// Anchored on the first `[` outside a literal and the term's final `]` rather than on a
 /// substring search for `" in "`, so a value containing the keyword
 /// (`purpose in ["shipped in transit"]`) cannot be mis-split.
 pub(crate) fn split_in_term(term: &str) -> Option<(&str, &str, bool)> {
-    let open = term.find('[')?;
+    let open = Items::new(term).find_map(|item| match item {
+        Item::Char(index, '[') => Some(index),
+        _ => None,
+    })?;
     let (head, list) = term.split_at(open);
     let list = list.strip_prefix('[')?.strip_suffix(']')?;
 
@@ -171,12 +175,21 @@ mod tests {
     }
 
     #[test]
-    fn a_comparison_divides_at_the_first_operator_literal_or_not() {
+    fn a_comparison_does_not_divide_inside_a_literal() {
         assert_eq!(
             read_model_term(r#"x != "a == b""#),
             ModelTerm::Comparison {
-                lhs: r#"x != "a"#,
-                rhs: r#"b""#,
+                lhs: "x",
+                rhs: r#""a == b""#,
+                negate: true
+            }
+        );
+        // A bracket inside a literal does not open a list either.
+        assert_eq!(
+            read_model_term(r#"label == "x in [y]""#),
+            ModelTerm::Comparison {
+                lhs: "label",
+                rhs: r#""x in [y]""#,
                 negate: false
             }
         );

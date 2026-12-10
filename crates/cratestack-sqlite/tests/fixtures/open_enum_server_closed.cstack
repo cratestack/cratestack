@@ -1,0 +1,18 @@
+// `@@open` only changes the generated CLIENT. The embedded/server type is
+// generated with every value and keeps refusing an unknown one.
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+enum Plan {
+  Free = 1
+  Pro = 2
+
+  @@open
+}
+
+model Account {
+  id Int @id
+  plan Plan
+}

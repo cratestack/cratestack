@@ -24,9 +24,11 @@ pub mod internal_attribute;
 pub mod mcp;
 pub mod model;
 pub mod positions;
+pub mod postgres_version;
 pub mod procedure;
 pub mod query;
 pub mod regex_literal;
+pub mod registered_functions;
 pub mod rename_attribute;
 pub mod selection;
 pub mod spatial;
@@ -61,7 +63,9 @@ pub use device_auth_attribute::{
     is_device_auth, parse_device_auth_attribute, procedure_device_auth,
 };
 pub use device_auth_role::DeviceAuthRole;
-pub use enum_ordinal::{ENUM_ORDINAL_MAX, ENUM_RESERVED_ATTRIBUTE, ReservedOrdinals};
+pub use enum_ordinal::{
+    ENUM_OPEN_ATTRIBUTE, ENUM_ORDINAL_MAX, ENUM_RESERVED_ATTRIBUTE, ReservedOrdinals,
+};
 pub use frames_attribute::{
     FRAMES_ATTRIBUTE, FRAMES_HEADER, FramesMode, SubscriptionFrames, is_frames_attribute,
     parse_frames_argument, parse_frames_attribute,
