@@ -686,7 +686,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-api"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "async-stream",
  "cratestack-axum",
@@ -708,7 +708,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-auth"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -730,7 +730,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-auth-conformance"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "cratestack-api",
  "cratestack-codec-json",
@@ -743,7 +743,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-axum"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -756,6 +756,7 @@ dependencies = [
  "erased-serde",
  "futures-util",
  "http",
+ "http-body",
  "ipnet",
  "minicbor",
  "serde",
@@ -770,7 +771,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-client-rust"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "async-trait",
  "bytes",
@@ -796,7 +797,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-codec-cbor"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "cratestack-core",
  "minicbor",
@@ -807,7 +808,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-codec-json"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "cratestack-core",
  "serde",
@@ -817,7 +818,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-core"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -840,7 +841,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-cose"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -864,7 +865,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-exec"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "cratestack-core",
  "uuid",
@@ -872,9 +873,10 @@ dependencies = [
 
 [[package]]
 name = "cratestack-macros"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "cratestack-core",
+ "cratestack-migrate",
  "cratestack-parser",
  "cratestack-policy",
  "proc-macro2",
@@ -885,7 +887,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-mcp"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "axum",
  "bytes",
@@ -906,8 +908,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "cratestack-migrate"
+version = "0.24.0"
+dependencies = [
+ "cratestack-core",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "thiserror",
+]
+
+[[package]]
 name = "cratestack-parser"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "ariadne",
  "chumsky",
@@ -918,7 +931,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-policy"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "cratestack-core",
  "serde",
@@ -926,7 +939,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-sql"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "cratestack-core",
  "cratestack-policy",
@@ -938,7 +951,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-websocket"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "axum",
  "cratestack-codec-cbor",
@@ -954,7 +967,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-webtransport"
-version = "0.23.1"
+version = "0.24.0"
 dependencies = [
  "cratestack-codec-cbor",
  "cratestack-codec-json",
