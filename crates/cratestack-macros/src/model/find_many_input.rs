@@ -11,7 +11,7 @@ use cratestack_core::Model;
 use quote::quote;
 
 use crate::builder::{BuilderField, generate_builder};
-use crate::shared::{generated_doc_attr, ident, is_primary_key, rust_type_tokens, to_snake_case};
+use crate::shared::{generated_doc_attr, ident, to_snake_case};
 
 use super::find_many_order_by::generate_order_by_types;
 use super::find_many_where::generate_where_struct;
@@ -88,12 +88,8 @@ pub(crate) fn generate_find_many_input(
     ));
     let model_ident = ident(&model.name);
     let accessor_ident = ident(&to_snake_case(&model.name));
-    let primary_key = model
-        .fields
-        .iter()
-        .find(|field| is_primary_key(field))
-        .ok_or_else(|| format!("model {} is missing a primary key", model.name))?;
-    let primary_key_type = rust_type_tokens(&primary_key.ty);
+    let primary_key_type =
+        crate::shared::composite_key::primary_key_type(model, &quote! { super::models });
 
     let query_fn_docs = generated_doc_attr(format!(
         "Converts a decoded `FindMany<{}>` procedure argument into a ready-to-run query \

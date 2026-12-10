@@ -1,0 +1,33 @@
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+// cratestack#1449: an `@@id([...])` state-machine log. Typed builders only;
+// REST/RPC routing and generated clients do not serve composite keys yet.
+model JobTransition {
+  jobId Int
+  seq Int
+  state String
+  note String?
+
+  @@id([jobId, seq])
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+  @@allow("update", auth() != null)
+  @@allow("delete", auth().id == 1)
+}
+
+// An ordinary single-`@id` model beside it: no regression.
+model Plain {
+  id Int @id
+  label String
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+}

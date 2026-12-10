@@ -114,7 +114,7 @@ where
             .map(|(i, v)| format!("{} = ${}", v.column, i + 1))
             .collect();
         let table = self.descriptor.table_name;
-        let pk = self.descriptor.primary_key;
+        let pk = self.descriptor.key_columns().join(", ");
         format!(
             "UPDATE {table} SET {} WHERE {pk} IN (SELECT {pk} FROM {table} WHERE \
              <filters> AND <update_policy> ORDER BY <order_by> LIMIT <limit> \

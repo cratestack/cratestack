@@ -98,8 +98,10 @@ fn conflict_columns<M, PK>(
     values: &[SqlColumnValue],
     conflict_target: ConflictTarget,
 ) -> Result<Vec<(&'static str, SqlValue)>, CratestackError> {
+    let composite = descriptor.composite_key_columns;
     let columns: &[&'static str] = match conflict_target.as_columns() {
-        None => std::slice::from_ref(&descriptor.primary_key),
+        None if composite.is_empty() => std::slice::from_ref(&descriptor.primary_key),
+        None => composite,
         Some(cols) => cols,
     };
     columns

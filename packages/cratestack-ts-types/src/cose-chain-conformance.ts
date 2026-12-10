@@ -4,7 +4,12 @@
 // napi hosts check byte for byte. Called by `defineCoseConformance`. As there,
 // no signing or hashing code is in here: every verdict is the module's (Rust).
 
-import { CoseFailure, type CoseModule, type CoseStreamEvent } from "./cose.js";
+import {
+  CoseFailure,
+  type CoseModule,
+  type CoseResumeCheckpoint,
+  type CoseStreamEvent,
+} from "./cose.js";
 import type { CoseVectors, TestApi } from "./cose-conformance.js";
 import { CoseChunkFeeder } from "./cose-stream.js";
 
@@ -25,11 +30,29 @@ interface ChainStream {
   events: ChainEvent[];
   refused_at?: number | null;
 }
+/** `chain.json`'s `resume` section (cratestack#1019): a dropped stream, the
+ *  checkpoint kept from it, and the continuation sealed for the resumed call. */
+interface ResumeToken {
+  frame: string;
+  seq: number;
+  hash: string;
+}
+export interface ResumeVectors {
+  /** The resumed call's sealed request (the unary request sealed at `request_iat`). */
+  request: string;
+  request_iat: number;
+  first: { frames: string[]; resumable_after: (number | null)[] };
+  kept: ResumeToken;
+  kept_early: ResumeToken;
+  positive: ChainStream;
+  negative: (ChainStream & { seeded: boolean })[];
+}
 export interface ChainVectors {
   key: string;
   request: string;
   positive: ChainStream[];
   negative: ChainStream[];
+  resume: ResumeVectors;
 }
 export interface KeysetVectors {
   keyset: string;
@@ -166,6 +189,110 @@ export function defineCoseChainConformance(
       opener.frame(frames[0] as Uint8Array);
       opener.frame(frames[1] as Uint8Array);
       rejected(() => opener.frame(frames[2] as Uint8Array), "a checkpoint of an untrusted key");
+    });
+  });
+
+  describe("COSE resumable streams", () => {
+    const { resume } = chain;
+    const token = (vector: ResumeToken): CoseResumeCheckpoint => ({
+      frame: hex(vector.frame),
+      seq: vector.seq,
+      hash: hex(vector.hash),
+    });
+    const shape = (kept: CoseResumeCheckpoint | undefined) =>
+      kept === undefined
+        ? undefined
+        : { ...kept, frame: toHex(kept.frame), hash: toHex(kept.hash) };
+    const resumed = async (from: CoseResumeCheckpoint | undefined) =>
+      (await client()).openStream(binding, hex(resume.request), 200, "application/cbor-seq", from);
+
+    it("keeps a checkpoint only once it verified: the opener's, after each frame, is what Rust held", async () => {
+      const opener = await open(200);
+      expect(opener.resumeCheckpoint).toBeUndefined();
+      for (const [index, frame] of resume.first.frames.entries()) {
+        opener.frame(hex(frame));
+        const expected = resume.first.resumable_after[index];
+        expect(opener.resumeCheckpoint?.seq, `after frame ${index}`).toBe(expected ?? undefined);
+      }
+      expect(shape(opener.resumeCheckpoint)).toEqual(resume.kept);
+    });
+
+    it("never keeps a checkpoint that was refused", async () => {
+      const opener = await open(200);
+      const frames = resume.first.frames.map(hex);
+      for (const frame of frames.slice(0, 5)) opener.frame(frame);
+      expect(opener.resumeCheckpoint?.seq).toBe(2);
+      // The checkpoint over 4 items, a byte of its signature flipped.
+      const forged = Uint8Array.from(frames[5] as Uint8Array);
+      forged[forged.length - 1] = (forged[forged.length - 1] ?? 0) ^ 1;
+      rejected(() => opener.frame(forged), "a checkpoint with a forged signature");
+      expect(opener.resumeCheckpoint).toBeUndefined();
+    });
+
+    it("verifies a resumed stream from the kept checkpoint and yields only the later items", async () => {
+      const opener = await resumed(token(resume.kept));
+      expect(opener.items).toBe(resume.kept.seq);
+      const events = resume.positive.frames.map((frame) => shown(opener.frame(hex(frame))));
+      expect(events).toEqual(resume.positive.events);
+      expect(events.filter((event) => event.kind === "item")).toHaveLength(2);
+      expect(opener.items).toBe(6);
+      opener.finish();
+    });
+
+    it("refuses what Rust refused: a continuation that is not the one asked for", async () => {
+      for (const vector of resume.negative) {
+        const opener = await resumed(vector.seeded ? token(resume.kept) : undefined);
+        let refused: number | null = null;
+        for (const [index, frame] of vector.frames.entries()) {
+          try {
+            opener.frame(hex(frame));
+          } catch (error) {
+            expect(error, vector.name).toMatchObject({ code: "rejected", message: "" });
+            refused = index;
+            break;
+          }
+        }
+        if (refused === null) rejected(() => opener.finish(), `${vector.name}, cut short`);
+        expect(refused, vector.name).toBe(vector.refused_at);
+      }
+    });
+
+    it("refuses a continuation of a checkpoint with another hash or count", async () => {
+      const kept = token(resume.kept);
+      const flipped = Uint8Array.from(kept.hash);
+      flipped[0] = (flipped[0] ?? 0) ^ 1;
+      for (const from of [
+        { ...kept, hash: flipped },
+        { ...kept, seq: kept.seq + 1 },
+        token(resume.kept_early),
+      ]) {
+        const opener = await resumed(from);
+        let refused = false;
+        for (const frame of resume.positive.frames) {
+          try {
+            opener.frame(hex(frame));
+          } catch {
+            refused = true;
+            break;
+          }
+        }
+        expect(refused, `seq ${from.seq}`).toBe(true);
+      }
+    });
+
+    it("takes only a checkpoint of the right shape", async () => {
+      const kept = token(resume.kept);
+      for (const bad of [
+        { ...kept, hash: kept.hash.slice(1) },
+        { ...kept, seq: -1 },
+        { ...kept, seq: 1.5 },
+        { ...kept, frame: new Uint8Array() },
+        { frame: kept.frame },
+      ]) {
+        await expect(async () => resumed(bad as CoseResumeCheckpoint)).rejects.toMatchObject({
+          code: "misuse",
+        });
+      }
     });
   });
 

@@ -18,17 +18,11 @@ impl<M: 'static, PK: 'static> FindMany<'_, M, PK> {
             return order_by;
         };
 
-        if order_by
-            .iter()
-            .any(|clause| clause.targets_column(self.descriptor.primary_key()))
-        {
-            return order_by;
+        for key in self.descriptor.key_columns() {
+            if !order_by.iter().any(|clause| clause.targets_column(key)) {
+                order_by.push(OrderClause::column(key, direction));
+            }
         }
-
-        order_by.push(OrderClause::column(
-            self.descriptor.primary_key(),
-            direction,
-        ));
         order_by
     }
 }

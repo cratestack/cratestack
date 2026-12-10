@@ -36,14 +36,27 @@ pub fn find_composite_id_model(schema: &Schema) -> Option<&Model> {
         .find(|model| model.attributes.iter().any(|a| a.raw.starts_with("@@id(")))
 }
 
+/// The key columns' field names of a model declaring `@@id([a, b, ...])`,
+/// in declaration order, or `None` for a single-`@id` model. The parser has
+/// already validated the attribute, so a malformed one reads as `None`.
+pub fn composite_id_field_names(model: &Model) -> Option<Vec<String>> {
+    model
+        .attributes
+        .iter()
+        .filter(|a| a.raw.starts_with("@@id("))
+        .find_map(|a| crate::parse_composite_id_attribute(&a.raw).ok())
+}
+
 /// The rejection message, verbatim, for every entry point that has to
 /// refuse a composite-PK schema. Callers wrap it in whatever their error
 /// type is — `compile_error!` for the macros, a generator error for the
 /// CLI paths — but the text a user reads is the same either way.
 pub fn composite_id_unsupported_message(model_name: &str) -> String {
     format!(
-        "model `{model_name}` declares a composite primary key via `@@id([...])`, which is not \
-         yet supported by codegen (query builders, routing, and generated clients still assume a \
-         single scalar `@id`); see https://github.com/cratestack/cratestack/issues/136 for status"
+        "model `{model_name}` declares a composite primary key via `@@id([...])`, which this \
+         entry point does not support yet (only `include_server_schema!` on Postgres has typed \
+         builders for it; REST/RPC routing, generated clients and the embedded runtime still \
+         assume a single scalar `@id`); see https://github.com/cratestack/cratestack/issues/1449 \
+         for status"
     )
 }

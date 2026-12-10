@@ -56,7 +56,8 @@ where
     }
 
     let table = descriptor.table_name;
-    let pk = descriptor.primary_key;
+    let pk = descriptor.key_tuple_sql();
+    let pk_list = descriptor.key_columns().join(", ");
     let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("UPDATE ");
     query.push(table).push(" SET ");
     for (idx, value) in values.iter().enumerate() {
@@ -75,7 +76,11 @@ where
             .push(" + 1");
     }
 
-    query.push(" WHERE ").push(pk).push(" IN (SELECT ").push(pk);
+    query
+        .push(" WHERE ")
+        .push(&pk)
+        .push(" IN (SELECT ")
+        .push(&pk_list);
     query.push(" FROM ").push(table).push(" WHERE ");
     if let Some(col) = descriptor.soft_delete_column {
         query.push(col).push(" IS NULL AND ");

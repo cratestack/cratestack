@@ -29,6 +29,7 @@ mod filter;
 mod filter_coalesce;
 mod filter_subkinds;
 mod order;
+mod pg_key;
 mod policy;
 mod policy_predicate;
 mod policy_relation;
@@ -54,6 +55,8 @@ pub(crate) use create::{apply_create_defaults, evaluate_create_policies, evaluat
 pub(crate) use db::PolicyDb;
 pub(crate) use filter::{push_filter_expr_query, push_filter_query};
 pub(crate) use order::push_order_and_paging;
+pub use pg_key::PgKey;
+pub(crate) use pg_key::preview_match;
 pub(crate) use policy::{push_action_policy_query, push_policy_expr_query};
 pub(crate) use tuple_keyset::TupleKeyset;
 pub(crate) use unique_violation::classify_unique_violation;

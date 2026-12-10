@@ -232,16 +232,14 @@ async fn restricted_role_with_insert_and_select_only() {
         .run(&ctx)
         .await;
     let error = locked.expect_err("FOR UPDATE is refused without UPDATE privilege");
-    assert!(
-        error
-            .to_string()
-            .to_lowercase()
-            .contains("permission denied")
-            || format!("{error:?}")
-                .to_lowercase()
-                .contains("permission denied"),
-        "{error:?}"
-    );
+    // `insufficient_privilege`. The typed error's Debug redacts the server
+    // text (#1429), so assert on the SQLSTATE, not the message.
+    match &error {
+        cratestack::CratestackError::DatabaseTyped(info) => {
+            assert_eq!(info.sqlstate.as_deref(), Some("42501"), "{error:?}");
+        }
+        other => panic!("expected insufficient_privilege, got {other:?}"),
+    }
 
     query("DROP OWNED BY cs1376_append_only")
         .execute(pool)

@@ -6,8 +6,6 @@
 
 use cratestack_core::{CratestackContext, CratestackError};
 
-use crate::sqlx;
-
 use super::model::ModelDelegate;
 
 impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
@@ -17,7 +15,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
         ctx: &CratestackContext,
     ) -> Result<(), CratestackError>
     where
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         crate::query::authorize_record_action(
             self.runtime,
@@ -37,7 +35,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
         ctx: &CratestackContext,
     ) -> Result<(), CratestackError>
     where
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         crate::query::authorize_record_action(
             self.runtime,
@@ -57,7 +55,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
         ctx: &CratestackContext,
     ) -> Result<(), CratestackError>
     where
-        PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+        PK: Send + crate::PgKey,
     {
         crate::query::authorize_record_action(
             self.runtime,

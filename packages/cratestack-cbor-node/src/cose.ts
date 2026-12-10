@@ -34,6 +34,7 @@ export type {
   CoseExternalSign,
   CoseModule,
   CoseOpened,
+  CoseResumeCheckpoint,
   CoseServerKey,
   CoseSignerOptions,
   CoseStreamEvent,
@@ -136,6 +137,12 @@ function streamOpener(native: NativeStreamOpener): CoseStreamOpener {
     get items() {
       return native.items;
     },
+    get resumeCheckpoint() {
+      const kept = native.resumeCheckpoint;
+      return kept === undefined || kept === null
+        ? undefined
+        : { frame: bytes(kept.frame), seq: kept.seq, hash: bytes(kept.hash) };
+    },
   };
 }
 
@@ -171,10 +178,10 @@ export async function createCoseClient(options: CoseClientOptions): Promise<Cose
         throw failure(error);
       }
     },
-    openStream: (binding, sealedRequest, status, responsePayloadType) =>
+    openStream: (binding, sealedRequest, status, responsePayloadType, resume) =>
       guard(() =>
         streamOpener(
-          envelope.openStream(native(binding), sealedRequest, status, responsePayloadType),
+          envelope.openStream(native(binding), sealedRequest, status, responsePayloadType, resume),
         ),
       ),
     async openResponse(body, binding, sealedRequest, status, responsePayloadType) {

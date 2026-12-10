@@ -31,7 +31,7 @@ where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
     I: UpdateModelInput<M>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-    PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + Clone + crate::PgKey,
 {
     let values = update_values(input)?;
     let probe_id = id.clone();
@@ -54,7 +54,7 @@ pub(crate) async fn update_record_in_conn<M, PK, I>(
 where
     I: UpdateModelInput<M>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-    PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + Clone + crate::PgKey,
 {
     let values = update_values(input)?;
     let probe_id = id.clone();
@@ -88,7 +88,7 @@ async fn update_returning_record<'e, E, M, PK>(
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-    PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + Clone + crate::PgKey,
 {
     let version_column = descriptor.version_column;
     let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("UPDATE ");
@@ -108,11 +108,8 @@ where
             .push(version_col)
             .push(" + 1");
     }
-    query
-        .push(" WHERE ")
-        .push(descriptor.primary_key)
-        .push(" = ");
-    query.push_bind(id);
+    query.push(" WHERE ");
+    id.push_match(&mut query, &descriptor.key_columns());
     if let (Some(version_col), Some(expected)) = (version_column, if_match) {
         query.push(" AND ").push(version_col).push(" = ");
         query.push_bind(expected);

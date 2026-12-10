@@ -28,7 +28,7 @@ pub(super) async fn delete_returning_record<'e, E, M, PK>(
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-    PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + Clone + crate::PgKey,
 {
     let probe_id = id.clone();
     match delete_returning_row(executor, descriptor, id, ctx, if_match).await? {
@@ -49,7 +49,7 @@ pub(super) async fn delete_record_in_conn<M, PK>(
 ) -> Result<M, CratestackError>
 where
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-    PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + Clone + crate::PgKey,
 {
     let probe_id = id.clone();
     match delete_returning_row(&mut *conn, descriptor, id, ctx, if_match).await? {
@@ -68,7 +68,7 @@ async fn delete_returning_row<'e, E, M, PK>(
 where
     E: sqlx::Executor<'e, Database = sqlx::Postgres>,
     for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
-    PK: Send + Clone + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
+    PK: Send + Clone + crate::PgKey,
 {
     let version_column = descriptor.version_column;
     let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("");
@@ -89,15 +89,13 @@ where
             }
             query.push(" WHERE ");
             query.push(col).push(" IS NULL AND ");
-            query.push(descriptor.primary_key).push(" = ");
         }
         None => {
             query.push("DELETE FROM ").push(descriptor.table_name);
             query.push(" WHERE ");
-            query.push(descriptor.primary_key).push(" = ");
         }
     }
-    query.push_bind(id);
+    id.push_match(&mut query, &descriptor.key_columns());
     if let (Some(version_col), Some(expected)) = (version_column, if_match) {
         query.push(" AND ").push(version_col).push(" = ");
         query.push_bind(expected);

@@ -39,6 +39,17 @@ pub(super) fn compile_error(schema_path: &LitStr, message: impl std::fmt::Displa
 }
 
 pub(super) fn parse_schema_literal(schema_path: &LitStr) -> Result<SchemaLiteral, TokenStream> {
+    parse_schema_literal_with(schema_path, false)
+}
+
+/// [`parse_schema_literal`], with `allow_composite_ids` for the one composer
+/// (`include_server_schema!`, Postgres) whose typed builders take `@@id` keys.
+/// REST/RPC routing, the generated clients and the embedded runtime do not
+/// yet, so every other entry point keeps refusing them.
+pub(super) fn parse_schema_literal_with(
+    schema_path: &LitStr,
+    allow_composite_ids: bool,
+) -> Result<SchemaLiteral, TokenStream> {
     let relative = schema_path.value();
     let manifest_dir = std::env::var("CARGO_MANIFEST_DIR").unwrap_or_default();
     let resolved = PathBuf::from(&manifest_dir).join(&relative);
@@ -51,7 +62,9 @@ pub(super) fn parse_schema_literal(schema_path: &LitStr) -> Result<SchemaLiteral
             })?;
     let schema = loaded.schema.clone();
 
-    reject_composite_primary_keys(schema_path, &schema)?;
+    if !allow_composite_ids {
+        reject_composite_primary_keys(schema_path, &schema)?;
+    }
 
     let sha = SchemaShaConsts::from_schema(&schema);
     let files = included_files(&manifest_dir, &loaded);

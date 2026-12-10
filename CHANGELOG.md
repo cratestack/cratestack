@@ -14,6 +14,35 @@
 - **Clients:** the Rust, TypeScript and Dart models and inputs carry the list.
 - **Tests:** `crates/cratestack-pg/tests/array_columns{,_rest,_rpc}.rs`, parser and migrate tests, `postgres_introspect.rs`, TypeScript and Dart `array_columns.rs`.
 
+### Resumable signed streams: the TypeScript client resumes (#1019)
+
+**Additive.** Refs #1019 (ADR 0006 section 6). A dropped signed `@stream(resumable)` can be resumed from `@cratestack/cbor`, as the Rust client does; the Dart client is still open.
+
+- **napi and wasm (`@cratestack/cbor-node`, `@cratestack/cbor-web`):** `StreamOpener.resumeCheckpoint` is the latest checkpoint that verified and carried a resume token, as `{ frame, seq, hash }`, or `undefined`; only a verified checkpoint is ever kept. `ClientEnvelope.openStream` takes that object back as an optional last argument and continues the chain from its count and hash (`CoseEnvelope::resumed_chain_verifier`), so the stream yields only the items after `seq`. A malformed object is `misuse`. No hash logic in TypeScript.
+- **`@cratestack/cbor` (`/cose`):** `ResumeTracker` (`latest()`), `ResumeToken` (`seq`, `headerValue()`, `checkpoint`, `fromCheckpoint(..)`) and a `resume: { tracker?, from? }` option on `createSealedStreamLink`, `createSealedFetch` and `sealedFetch`. The tracker records a checkpoint only after it verified and its items were released; `from` sends `Cratestack-Resume` (base64url, no padding) and seeds the verifier. A continuation that is not the one asked for ends the stream with `CoseFailure` `rejected`; `from` on a call that asks for no signed stream is `misuse`.
+- **`@cratestack/ts-types`:** `CoseResumeCheckpoint`, `CoseStreamOpener.resumeCheckpoint` and the `resume` argument of `CoseClient.openStream`.
+- **Vectors:** `chain.json` gains a `resume` section (a dropped stream, the kept checkpoint, the resumed request and its continuation, and negative continuations), derived and checked by `chain_vectors.rs`, and run by the napi and wasm Rust tests and the shared TypeScript conformance suite.
+
+### TypeScript clients fetch and pin the server's COSE keys at enrolment: `fetchPinnedServerKeys` (#1012)
+
+**Additive.** Refs #1012 (ADR 0006 section 8). The server publishes its keys (#1557, #1559 pinned them from TypeScript given the bytes); this fetches them. `@cratestack/cbor/cose` (Node and browser) exports `fetchPinnedServerKeys(baseUrl, pins, { fetch?, init? })`, the TypeScript twin of the Rust client's `fetch_pinned_server_keys`, and `pinServerKeys(keyset, pins)` for bytes already in hand. `pins` is the enrolment response's `serverKeys`; the result is the `serverKeys` for `createCoseClient`.
+
+- **Same rules as Rust:** a `GET` of `/.well-known/cratestack/cose-keys` under the base URL (any mount prefix kept) asking for `application/cose-key-set`; no redirect is followed; any non-2xx, any other `Content-Type` (parameters ignored) and a body over `MAX_KEY_SET_BYTES` (16 KiB, enforced while reading) are refused as `ServerKeysError` `invalid-response`, with nothing pinned. No pins is `bad-input`, and a malformed pin (not 43 characters of canonical unpadded base64url) is `codec`, both before any request. A tampered or malformed set, and a set with none of the pinned keys, are `codec` (the key set decoder and the thumbprint match are `cratestack-cose`'s, through `pinnedServerKeys`). Only pinned keys come back: a published but unpinned key is not trusted.
+- **Kid-thumbprint vectors:** the TypeScript suites already assert every `keys.json` thumbprint and that the kid is its first 8 bytes (`cose-conformance.ts`, #1557); the new suite reads the same `keyset.json` pins and key set.
+- **Tests:** `packages/cratestack-cbor/tests/server-keys.test.ts` against the native addon: URL building, accept header and no redirect, rotation (both keys pinned), unpinned, tampered, truncated, trailing-byte and garbage sets, no or bad pins before any request, 404, 500, a redirect, wrong or missing content type, an oversized and an endless body.
+- **Not done:** Dart has no fetch-and-pin (it has no COSE key set decoder yet); the Dart vectors already assert the thumbprint rule.
+
+### Composite primary keys: typed Postgres builders for `@@id([a, b])` models (#1449)
+
+**Additive; no breaking change.** Refs #1449 (the deferred half of #136). Only the server-side builders ship here: REST routes, RPC ops, the generated clients, the embedded (SQLite) runtime and composite foreign keys are still pending, and `include_client_schema!`, `include_embedded_schema!` and the CLI generators still refuse `@@id`.
+
+- **Builders:** with `include_server_schema!(.., db = Postgres)`, a model declaring `@@id([jobId, seq])` gets `find_unique`, `create`, `update`, `delete` and `upsert` (pool, `bind(ctx)` and `run_in_tx`), with the policies, `@version` probe and audit before-image keyed on every key column.
+- **Key type (decision, easy to change):** the `PK` type is a generated `<Model>Key` struct with one named field per key column (`JobTransitionKey::new(job, 7)`, or `(job, 7).into()`), not a tuple. A tuple cannot implement the new `PgKey` trait next to its blanket scalar impl, and named fields make a missing key part a compile error.
+- **`PgKey` (`cratestack-sqlx`, re-exported by `cratestack-pg`):** the bound single-row builders now use in place of `Type + Encode`; every scalar key still satisfies it. Batch operations keep the scalar bound, so a composite key is a compile error there.
+- **Descriptor:** `ModelDescriptor::composite_key_columns` / `with_composite_key`, `ReadSource::composite_key_columns` / `key_columns`. `claim`, `update_many`, `delete_many` and `insert_if_absent` use the whole key; `find_many` orders by every key column as the tie-break.
+- **No wire surface:** a composite model is left out of the router, `OPS`, `ROUTE_TRANSPORTS` and the generated client module.
+- **Tests:** `crates/cratestack-pg/tests/composite_key.rs` against real Postgres.
+
 ### Resumable signed streams: generated producers and Rust client resume (#1019)
 
 **Additive; one breaking change for `@stream(resumable)` implementors only.** Refs #1019 (ADR 0006 section 6). The protocol (`Cratestack-Resume`, the `resume` checkpoint token, the layer's checks) landed in #1556; this wires it into generated code and the Rust client. REST and RPC share one generated dispatch, so both are covered. A bare `@stream` procedure is unchanged, and so is every generated client's signature (the attribute adds no wire type); resuming is a property of the runtime client.
@@ -22,7 +51,7 @@
 - **`cratestack-cose`:** `ChainVerifier::resume_checkpoint()` (the latest verified checkpoint a server takes back, `ResumeCheckpoint { frame, seq, hash }`) and `CoseEnvelope::resumed_chain_verifier(bind, &ResumeCheckpoint)`, a verifier whose hash and count continue the dropped stream under the resumed request's binding.
 - **Rust client (feature `cose`):** `ResumeTracker` (`client.with_resume_tracker(&tracker)` records the latest resumable verified checkpoint of every signed stream), `ResumeToken` (`seq()`, `header_value()`, and `checkpoint()` / `from_checkpoint(..)` to keep one across a restart) and `client.resuming(token)`, which sends `Cratestack-Resume` and verifies the continuation from the token's count and hash. Works on the generated REST `*_streamed` methods and the RPC `call_streaming`.
 - **Refusals:** a forged, foreign-operation or other-principal checkpoint, and the header on a procedure that is not `@stream(resumable)`, are refused with a 400 (the layer checks from #1556, now covered end to end through the generated server and client).
-- **Not done:** TypeScript and Dart do not send `Cratestack-Resume` yet. Their chain verification is the shared Rust verifier (TypeScript) or absent (Dart), so a resume bstr in a checkpoint already verifies there.
+- **Not done:** Dart does not send `Cratestack-Resume` yet (TypeScript does, see the entry above). Their chain verification is the shared Rust verifier (TypeScript) or absent (Dart), so a resume bstr in a checkpoint already verifies there.
 - **Tests:** `crates/cratestack-api/tests/cose_client_resume_{rest,rpc}.rs` (a stream dropped at 80% resumes with items 81 to 100 exactly and the chain verifies; a resumed stream is resumable in turn; forged, other-operation and non-resumable refusals), `crates/cratestack-cose/tests/chain_resume_verify.rs`, codegen tests in `cratestack-macros`.
 
 ### TypeScript clients open a signed subscription as a verified chain (#1020)

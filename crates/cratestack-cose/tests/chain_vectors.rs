@@ -8,6 +8,8 @@
 //! expected refusal is Rust's, not the file's say-so.
 
 mod common;
+#[path = "chain_vectors/resume.rs"]
+mod resume;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -18,6 +20,7 @@ use cratestack_core::rpc::RpcErrorBody;
 use cratestack_core::{Binding, StreamCadence, StreamEnd, StreamSealer};
 use cratestack_cose::{
     ChainEnd, ChainError, ChainFrame, Checkpoint, CoseAlg, CoseVerifyKey, Ed25519Signer,
+    ResumeCheckpoint,
     keyset::{encode_cose_keyset, pin_of},
 };
 use serde_json::{Value, json};
@@ -69,12 +72,27 @@ async fn run(
     status: u16,
     frames: &[Vec<u8>],
 ) -> (Vec<Value>, Option<(Option<usize>, String)>) {
+    let (events, refused, _) = run_from(request, status, frames, None).await;
+    (events, refused)
+}
+
+/// [`run`], for the answer to a request that resumed `from` (cratestack#1019),
+/// and the `seq` of the resumable checkpoint the verifier held after each frame.
+async fn run_from(
+    request: &[u8],
+    status: u16,
+    frames: &[Vec<u8>],
+    from: Option<&ResumeCheckpoint>,
+) -> (Vec<Value>, Option<(Option<usize>, String)>, Vec<Value>) {
     let client = common::client(CoseAlg::Ed25519, common::IAT, common::CTI_16);
-    let mut verifier = client
-        .chain_verifier(bind(request, status))
-        .unwrap()
-        .unwrap();
+    let mut verifier = match from {
+        None => client.chain_verifier(bind(request, status)),
+        Some(from) => client.resumed_chain_verifier(bind(request, status), from),
+    }
+    .unwrap()
+    .unwrap();
     let mut events = Vec::new();
+    let mut resumable = Vec::new();
     for (index, frame) in frames.iter().enumerate() {
         match verifier.frame(frame).await {
             Ok(ChainFrame::Item) => events.push(json!({"kind": "item"})),
@@ -89,12 +107,13 @@ async fn run(
                     }
                 });
             }
-            Err(error) => return (events, Some((Some(index), variant(&error)))),
+            Err(error) => return (events, Some((Some(index), variant(&error))), resumable),
         }
+        resumable.push(json!(verifier.resume_checkpoint().map(|kept| kept.seq)));
     }
     match verifier.finish() {
-        Ok(()) => (events, None),
-        Err(error) => (events, Some((None, variant(&error)))),
+        Ok(()) => (events, None, resumable),
+        Err(error) => (events, Some((None, variant(&error))), resumable),
     }
 }
 
@@ -255,6 +274,7 @@ async fn chain_json() -> Value {
             positive("failed", &request, StreamEnd::Failed(failure)).await,
         ],
         "negative": negatives,
+        "resume": resume::vectors().await,
     })
 }
 
