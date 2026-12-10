@@ -27,6 +27,7 @@ mod foreign_keys;
 mod generation;
 mod idents;
 mod indexes;
+mod not_valid;
 mod tables;
 mod up_pre;
 mod views;
@@ -37,9 +38,7 @@ mod tests;
 use std::fmt::Write as _;
 
 use crate::emit::EmittedMigration;
-use crate::ir::{
-    BlockingReason, Destructiveness, Op, blocking_reasons, unverified_dbgenerated_columns,
-};
+use crate::ir::{BlockingReason, Destructiveness, Op, unverified_dbgenerated_columns};
 
 use checks::{emit_add_check, emit_drop_check};
 use columns::{
@@ -51,13 +50,25 @@ use extensions::emit_ensure_extension;
 use foreign_keys::{emit_add_foreign_key, emit_drop_foreign_key};
 use idents::quote_ident;
 use indexes::{emit_add_index, emit_drop_index};
+use not_valid::{Split, emit_not_valid, split_blocking, validate_migration};
 use tables::{emit_create_table, emit_rename_table};
 use views::{
     emit_create_materialized_view, emit_create_view, emit_drop_materialized_view, emit_drop_view,
     emit_replace_view,
 };
 
+/// [`emit_for`] with no `postgres_min_version`: SQL every supported server runs.
 pub fn emit(ops: &[Op]) -> EmittedMigration {
+    emit_for(ops, None)
+}
+
+/// Emit `ops` for a server of at least `postgres_min_version` (the datasource
+/// setting, `None` when unset). From
+/// [`NOT_VALID_CONSTRAINTS`](cratestack_core::schema::postgres_version::NOT_VALID_CONSTRAINTS)
+/// a `NOT NULL` or `CHECK` added to an existing table is written `NOT VALID`
+/// and validated by [`EmittedMigration::validate`], not scaffolded as
+/// `up.pre.sql`. Below that, or unset, the output is what `emit` always gave.
+pub fn emit_for(ops: &[Op], postgres_min_version: Option<u32>) -> EmittedMigration {
     let mut has_lossy = false;
     for op in ops {
         match op.destructiveness() {
@@ -69,26 +80,35 @@ pub fn emit(ops: &[Op]) -> EmittedMigration {
     // The reason list *is* the blocking bit — deriving `has_blocking`
     // from it rather than from a second pass means the warning text and
     // the flag the CLI prints can never disagree about whether this
-    // migration blocks.
-    let blocking = blocking_reasons(ops);
+    // migration blocks. A reason whose op has a `NOT VALID` form moves to
+    // the validate migration instead.
+    let Split {
+        blocking,
+        deferred,
+        deferred_ops,
+    } = split_blocking(ops, postgres_min_version);
     let unverified_dbgenerated = unverified_dbgenerated_columns(ops);
+    let (up, validate_up) = emit_up(ops, &deferred_ops, &blocking, &unverified_dbgenerated);
 
     EmittedMigration {
         up_pre: (!blocking.is_empty()).then(|| up_pre::scaffold(&blocking)),
-        up: emit_up(ops, &blocking, &unverified_dbgenerated),
+        up,
         down: emit_down(ops, has_lossy),
         has_lossy,
         has_blocking: !blocking.is_empty(),
         unverified_dbgenerated,
+        validate: (!deferred.is_empty()).then(|| validate_migration(&deferred, validate_up)),
     }
 }
 
 fn emit_up(
     ops: &[Op],
+    deferred_ops: &[bool],
     blocking: &[BlockingReason],
     unverified_dbgenerated: &[(String, String)],
-) -> String {
+) -> (String, String) {
     let mut sql = String::new();
+    let mut validate = String::new();
     if !blocking.is_empty() {
         sql.push_str(&up_pre::up_warning(blocking));
     }
@@ -104,11 +124,15 @@ fn emit_up(
         }
         sql.push('\n');
     }
-    for op in ops {
-        emit_up_op(&mut sql, op);
+    for (op, deferred) in ops.iter().zip(deferred_ops) {
+        if *deferred {
+            emit_not_valid(&mut sql, &mut validate, op);
+        } else {
+            emit_up_op(&mut sql, op);
+        }
         sql.push('\n');
     }
-    sql
+    (sql, validate)
 }
 
 fn emit_down(ops: &[Op], has_lossy: bool) -> String {

@@ -17,6 +17,17 @@
 - **Not done (step 2, still open):** unescaping literals the way `@regex` does and sharing the reader with `@regex`/`@default`. Legalising the refused spellings changes what they mean, so it stays a separate breaking release. Docs and skills companions follow after merge.
 - **Tests:** `cratestack-macros` `tests_literal_readings` (one test per defect), `cratestack-policy` literal, ast, in-list and analysis tests, and `crates/cratestack-pg/tests/contract_ops_agreement.rs` against real Postgres (the refused fixture models are gone).
 
+### `NOT VALID` then `VALIDATE CONSTRAINT` instead of `up.pre.sql` (#1452, item 2)
+
+**Additive; needs `postgres_min_version = 18`.** Refs #1452. Unset, or below 18, `cratestack migrate diff` writes exactly what it wrote before, `up.pre.sql` scaffold included.
+
+- **What changes at 18:** a `NOT NULL` added to an existing column (`Optional -> Required`) and a `CHECK` added to an existing table (`@db_enforce`, or an enum that lost a value) go into `up.sql` as `ALTER TABLE t ADD CONSTRAINT t_col_not_null NOT NULL col NOT VALID;` and `ALTER TABLE t ADD CONSTRAINT n CHECK (...) NOT VALID;`. New and updated rows obey them at once; the table is not scanned. No `up.pre.sql` is scaffolded for them and the migration is no longer labelled blocking.
+- **The validate step is a second migration,** written next to the first as `<timestamp>_<slug>_validate` (it sorts right after it). The runner gives every migration its own transaction, and one transaction would hold the `ACCESS EXCLUSIVE` lock of the `ADD CONSTRAINT` across the scan, which is what `NOT VALID` exists to avoid. The second migration's `up.sql` is the `VALIDATE CONSTRAINT` statements; its `up.pre.sql` is the backfill scaffold (comment-only, so absent until you fill it in) that used to sit in the first. Its `down.sql` is a comment; the first migration's `down.sql` drops the constraints.
+- **Still `up.pre.sql`:** a new required column with no default has no `NOT VALID` form (the column does not exist yet), so it keeps the scaffold. A `CHECK` on a table the same migration creates is added valid, as before.
+- **Introspection:** a constraint still `NOT VALID` reads as its predicate, so `migrate baseline` and drift reports see no difference between the two migrations.
+- **API:** `cratestack_migrate::emit::postgres::emit_for(ops, postgres_min_version)`, `EmittedMigration::validate` (`ValidateMigration`), `naming::not_null_name`; `emit(ops)` is `emit_for(ops, None)`.
+- **Tests:** emit unit tests for both modes, CLI `migrate diff` tests, and `crates/cratestack-migrate/tests/postgres_not_valid.rs` against PostgreSQL 18 (populated table, constraints end valid, no drift before or after; skips unless `CRATESTACK_TEST_DATABASE_URL_PG18` is set).
+
 ### `postgres_min_version` datasource setting and `@default(uuidv7())` (#1452, item 1)
 
 **Additive.** Refs #1452. First slice of the PostgreSQL 18/19 proposal: the setting that gates version-specific SQL, and its first user.
