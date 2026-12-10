@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fix: `cratestack check` refuses the policy string literals the macros refuse (#1392)
+
+**Fix; no behaviour change for a schema that compiles.** Refs #1392. Since #1572 a policy literal holding `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash or a quote of the other kind, or never closed, is a compile error in the macros, but `cratestack check` still printed `schema OK` for it. `check` now reads every model and view `@@allow`/`@@deny` and every procedure, subscription and query `@allow`/`@deny` with the macros' own reader (`cratestack_policy::parse_policy_ast`) and fails with the same message, in human and `--format json` output (exit 1), at the attribute's file and line. It lives in the CLI, not the parser, because `cratestack-parser` is L0 and `cratestack-policy` is L1 (`docs/adr/layers.toml`). `cratestack-parser` gains `LoadedSchema::error_at` so a check outside the parser reports through the same renderer. `cratestack contract ops` is unchanged: it still lists such a rule under `unanalysed`.
+
+- **Tests:** `crates/cratestack-cli/tests/check_policy_literals.rs` (refused and accepted, human and JSON, model and procedure rules), `crates/cratestack-parser/tests/loaded_error_at.rs`.
+
 ### Breaking: a policy string literal is read as one literal, and the ambiguous spellings no longer compile (#1392)
 
 **Breaking for a schema whose `@allow`/`@deny` literal holds `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash or a quote of the other kind; fail-closed, so no policy changes meaning on upgrade.** Refs #1392 (step 1, plus the shared scanner of step 2). The expression splitter, the comparison split, the `in [...]` bracket and element splits all read a `"..."`/`'...'` literal through one reader in `cratestack-policy` (`syntax/literal.rs`), and `cratestack contract ops` shares it, so it reads what the macros read. The old scanners disagreed: a parenthesis inside a literal held a term together (`label == "(x" || published || label == ")"` was one comparison, not the OR it looks like), a backslash was never unescaped (`@regex` unescapes), `["q\", "z"]` closed at the quote after the backslash, and an operator inside a literal divided the term and blamed a fragment. Re-reading those would silently widen or narrow access, so they are compile errors that name the term and the character.
