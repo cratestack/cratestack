@@ -89,7 +89,20 @@ pub fn literal_default(
     let unquoted = unquote(inner);
     match ty.name.as_str() {
         "Boolean" => bool_literal(inner),
-        "Int" | "BigInt" => integer_literal(inner, &ty.name),
+        "Int" | "BigInt" => {
+            let literal = integer_literal(inner, &ty.name)?;
+            match (ty.int_width(), &literal.value) {
+                (Some(width), LiteralValue::Int(v)) if !(width.min()..=width.max()).contains(v) => {
+                    Err(format!(
+                        "a default for a {} column is an integer inside {}..={}",
+                        width.sql_type(),
+                        width.min(),
+                        width.max()
+                    ))
+                }
+                _ => Ok(literal),
+            }
+        }
         "Float" => float_literal(inner),
         "Decimal" => decimal_literal(inner, unquoted.as_deref()),
         "String" | "Cuid" | "Uuid" | "DateTime" => match unquoted {

@@ -153,7 +153,8 @@ fn column_alter_ops(table: &str, prev: &Column, next: &Column) -> Vec<Op> {
         // Only emit AlterColumnType when the *type itself* or the
         // list-vs-scalar shape changes. A pure Required ↔ Optional
         // flip is handled by AlterColumnNullability below.
-        let type_changed = prev.ty != next.ty;
+        let type_changed =
+            prev.ty != next.ty && !super::column_storage::same_storage(&prev.ty, &next.ty);
         let shape_changed =
             matches!(prev.arity, ColumnArity::List) != matches!(next.arity, ColumnArity::List);
         if type_changed || shape_changed {

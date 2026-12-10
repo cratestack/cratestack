@@ -18,6 +18,22 @@ impl IntoSqlValue for i64 {
     }
 }
 
+/// A 16- or 32-bit `Int` (`Int @db.SmallInt`, `Int @db.Integer`,
+/// cratestack#1448) travels as the one `Int` variant. Postgres compares it
+/// with the narrower column and narrows it back on assignment; the Rust field
+/// type already keeps it in range.
+impl IntoSqlValue for i16 {
+    fn into_sql_value(self) -> SqlValue {
+        SqlValue::Int(i64::from(self))
+    }
+}
+
+impl IntoSqlValue for i32 {
+    fn into_sql_value(self) -> SqlValue {
+        SqlValue::Int(i64::from(self))
+    }
+}
+
 /// The `BigInt` scalar (ADR 0019). Also what lets a `BigInt @id` or a
 /// `BigInt` foreign key satisfy the rusqlite delegates' `IntoSqlValue`
 /// primary-key bound.

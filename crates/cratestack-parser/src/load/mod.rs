@@ -81,6 +81,21 @@ impl LoadedSchema {
     pub fn is_single_file(&self) -> bool {
         self.files.len() == 1
     }
+
+    /// An error at `span`, a span of this schema's one address space (such as
+    /// an `Attribute::span`), attributed to the file that holds it. For a
+    /// check that runs on the loaded schema, outside the parser, and still
+    /// reports through the same renderer and JSON shape.
+    pub fn error_at(
+        &self,
+        message: impl Into<String>,
+        span: &cratestack_core::SourceSpan,
+    ) -> SchemaError {
+        attribute::attribute(
+            crate::diagnostics::span_error(message, *span),
+            self.files.iter(),
+        )
+    }
 }
 
 /// Everything a load found. `files` lists every file a read was tried for,

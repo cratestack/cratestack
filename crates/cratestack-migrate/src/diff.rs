@@ -21,6 +21,7 @@
 //! columns and tables they depend on exist).
 
 mod checks;
+mod column_storage;
 mod columns;
 mod enum_ordinals;
 mod extensions;

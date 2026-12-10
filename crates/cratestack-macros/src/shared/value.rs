@@ -41,13 +41,19 @@ pub(crate) fn value_tokens(
                 None => ::cratestack::Value::Null,
             }
         },
-        ("Int", TypeArity::Required) => quote! { ::cratestack::Value::Int(#value) },
-        ("Int", TypeArity::Optional) => quote! {
-            match #value {
-                Some(value) => ::cratestack::Value::Int(value),
-                None => ::cratestack::Value::Null,
+        ("Int", TypeArity::Required) => {
+            let widened = super::types::widen_int(ty, quote! { #value });
+            quote! { ::cratestack::Value::Int(#widened) }
+        }
+        ("Int", TypeArity::Optional) => {
+            let widened = super::types::widen_int(ty, quote! { value });
+            quote! {
+                match #value {
+                    Some(value) => ::cratestack::Value::Int(#widened),
+                    None => ::cratestack::Value::Null,
+                }
             }
-        },
+        }
         // The in-process value a procedure policy compares (`args.owner != 7`);
         // it is never serialized to a client. `Value` has no 64-bit-string
         // form and `Value::Int` is `i64`, so a `BigInt` is its `i64`: the same

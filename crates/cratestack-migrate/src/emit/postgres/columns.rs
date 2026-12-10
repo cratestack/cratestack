@@ -277,6 +277,11 @@ fn scalar_to_postgres(name: &str) -> &'static str {
     match name {
         "String" | "Cuid" => "TEXT",
         "Int" => "BIGINT",
+        // `Int @db.SmallInt` and `Int @db.Integer` (cratestack#1448): the
+        // column an existing table already has. The names are the ones
+        // `convert::fields` and the introspector write into the IR.
+        "SmallInt" => "SMALLINT",
+        "Integer" => "INTEGER",
         // `BigInt` is the permanent 64-bit scalar (ADR 0019). Its arm is
         // explicit rather than left to the `_ => "TEXT"` fallback below,
         // which would create a TEXT column that every i64 bind and read
