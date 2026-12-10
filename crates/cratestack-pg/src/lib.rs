@@ -227,15 +227,16 @@ pub use cratestack_sqlx::{
 };
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
-    Aggregate, AggregateColumn, AggregateCount, CreateRecord, DeleteMany, DeleteRecord, FindMany,
-    FindManyWith, FindUnique, FromPartialPgRow, InsertIfAbsent, ModelDelegate, ProjectedFindMany,
-    ProjectedFindUnique, RunInTxOutcome, ScopedAggregate, ScopedAggregateColumn,
-    ScopedAggregateCount, ScopedCreateRecord, ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany,
-    ScopedFindManyWith, ScopedFindUnique, ScopedInsertIfAbsent, ScopedModelDelegate,
-    ScopedProjectedFindMany, ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet,
-    ScopedUpdateRecord, ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing,
-    SqlxIdempotencyStore, UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome,
-    UpsertRecord, UpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique,
+    Aggregate, AggregateColumn, AggregateCount, AggregateExpr, CreateRecord, DeleteMany,
+    DeleteRecord, FindMany, FindManyWith, FindUnique, FromPartialPgRow, GroupedAggregate,
+    InsertIfAbsent, ModelDelegate, ProjectedFindMany, ProjectedFindUnique, RunInTxOutcome,
+    ScopedAggregate, ScopedAggregateColumn, ScopedAggregateCount, ScopedCreateRecord,
+    ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany, ScopedFindManyWith, ScopedFindUnique,
+    ScopedGroupedAggregate, ScopedInsertIfAbsent, ScopedModelDelegate, ScopedProjectedFindMany,
+    ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet, ScopedUpdateRecord,
+    ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing, SqlxIdempotencyStore,
+    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
+    UpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique, WideInt, agg,
     create_record_with_executor, update_record_with_executor,
 };
 #[cfg(feature = "postgres")]
