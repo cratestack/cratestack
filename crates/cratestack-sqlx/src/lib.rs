@@ -2,6 +2,7 @@ pub mod sqlx;
 
 mod tls_backend;
 
+mod advisory;
 mod audit;
 pub mod backplane;
 mod bound;
@@ -91,6 +92,7 @@ pub use pgvector;
 #[cfg(feature = "postgis")]
 pub use spatial::Ewkb;
 
+pub use advisory::AdvisoryKey;
 pub use audit::{
     AUDIT_TABLE_DDL, RunInTxOutcome, dispatch_audit_sink, primary_key_from_snapshot, snapshot_model,
 };

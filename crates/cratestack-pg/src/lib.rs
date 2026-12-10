@@ -222,6 +222,11 @@ pub use cratestack_sqlx::sqlx;
 pub use cratestack_sqlx::topic::Topic;
 #[cfg(feature = "postgres")]
 pub use cratestack_sqlx::{
+    AdvisoryKey, PgPoolConfig, Tx, cratestack_error_from_sqlx, run_in_isolated_tx,
+    run_in_isolated_tx_with_retries,
+};
+#[cfg(feature = "postgres")]
+pub use cratestack_sqlx::{
     Aggregate, AggregateColumn, AggregateCount, CreateRecord, DeleteMany, DeleteRecord, FindMany,
     FindManyWith, FindUnique, FromPartialPgRow, InsertIfAbsent, ModelDelegate, ProjectedFindMany,
     ProjectedFindUnique, RunInTxOutcome, ScopedAggregate, ScopedAggregateColumn,
@@ -237,11 +242,6 @@ pub use cratestack_sqlx::{
 pub use cratestack_sqlx::{
     MIGRATIONS_TABLE_DDL, Migration, MigrationState, MigrationStatus, apply_pending,
     ensure_migrations_table, status,
-};
-#[cfg(feature = "postgres")]
-pub use cratestack_sqlx::{
-    PgPoolConfig, Tx, cratestack_error_from_sqlx, run_in_isolated_tx,
-    run_in_isolated_tx_with_retries,
 };
 
 /// Crypto provider selection for FIPS-validated deployments.

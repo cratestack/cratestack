@@ -70,6 +70,15 @@
 
 **Behaviour change (log text only).** `CratestackError::DatabaseTyped` and `DbErrorInfo` no longer print the driver's message in `Display` or `Debug`: it can quote row values, or carry a URL and password. `Display` is now `database: sqlstate 23505, constraint k, table t` (the parts the server named); `Debug` shows `detail` as `<redacted>`. The message is reachable only through `CratestackError::db_message()`, `detail()` or the `DbErrorInfo::detail` field. `db_table()`, `db_column()` and `db_schema()` were already exposed; SQLite reports no table, so `db_table()` is `None` there. `ConflictTyped` is unchanged: its message is the public 409 message.
 
+### Transaction-scoped advisory locks on `db.transaction` (cratestack#1442)
+
+**Additive; no breaking change. Postgres only.** The `Tx` that `db.transaction(async |tx| ..)` hands the body can now take Postgres advisory locks on the transaction's own connection, released at commit or rollback and never at session end.
+
+- **New API:** `tx.advisory_xact_lock(key).await?` (waits; `pg_advisory_xact_lock`), `tx.try_advisory_xact_lock(key).await? -> bool` (never waits; `pg_try_advisory_xact_lock`) and `tx.advisory_key(text, seed).await? -> AdvisoryKey` (the value of `hashtextextended(text, seed)`, computed by the database so it always equals the in-SQL or in-trigger call). `key` is anything `Into<AdvisoryKey>`: an `i64` or an `(i32, i32)`. `AdvisoryKey` is exported from `cratestack` and `cratestack_sqlx`.
+- **Lock order is yours:** take locks before the first write and in one global order; advisory locks are not ordered against row locks. See the module docs of `cratestack_sqlx::advisory` (on `Tx`).
+- **Not on SQLite:** SQLite has no `Tx` handle and no advisory locks; its write transactions are already serialised, so there is nothing to add.
+- **REST/RPC/clients:** none. This is an in-process transaction API, with no schema or wire surface.
+
 ## 0.23.1 (2026-12-05)
 
 ### Structured details on every error, on every transport (ADR 0025)
