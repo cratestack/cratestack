@@ -20,6 +20,10 @@
 //! 5. requests: `iat` within the skew;
 //! 6. requests: record `(kid, cti)` in the nonce store.
 //!
+//! With a replay window store (`window` mode, §5) steps 5 and 6 become one:
+//! the `cti` is a counter, accepted if it is above the window floor and not
+//! yet seen; there is no clock check.
+//!
 //! The nonce is recorded last, only for a message that passed everything
 //! else. Recording earlier would let anyone burn a legitimate client's
 //! `cti` with a forged message that fails verification.
@@ -31,8 +35,8 @@ use crate::aad;
 use crate::envelope::Inner;
 use crate::error::{Reject, backend, misuse};
 use crate::keys::CoseVerifyKey;
+use crate::open_replay;
 use crate::opened::Opened;
-use crate::replay;
 use crate::tbs::Tbs;
 use crate::thumbprint::KID_LEN;
 use crate::{header, wire};
@@ -81,11 +85,11 @@ pub(crate) async fn open_any(
             }));
         }
     }
-    let nonce_store = match (&inner.nonce_store, request) {
-        (Some(store), true) => Some(store),
-        (None, true) => return Err(misuse("opening a request needs a nonce store")),
-        (_, false) => None,
-    };
+    if request && inner.nonce_store.is_none() && inner.window_store.is_none() {
+        return Err(misuse(
+            "opening a request needs a nonce store or a replay window store",
+        ));
+    }
     let external_aads = binds
         .iter()
         .map(aad::external_aad)
@@ -129,24 +133,13 @@ pub(crate) async fn open_any(
         })
         .ok_or_else(|| Reject.into_error())?;
 
-    let (iat, cti) = match (protected.claims, nonce_store) {
-        (Some((iat, cti)), Some(store)) => {
-            if !replay::is_fresh((inner.clock)(), iat, inner.skew_secs) {
-                return Err(Reject.into_error());
-            }
+    let (iat, cti) = match protected.claims.filter(|_| request) {
+        Some((iat, cti)) => {
             let cti = body.slice(base + cti.start..base + cti.end);
-            let expires_at =
-                replay::nonce_expiry(iat, inner.skew_secs).ok_or_else(|| Reject.into_error())?;
-            let first = store
-                .record_if_unseen(&replay::nonce_key(&kid, &cti), expires_at)
-                .await
-                .map_err(|error| backend("nonce store", error))?;
-            if !first {
-                return Err(Reject.into_error());
-            }
+            open_replay::check_replay(inner, &kid, iat, &cti).await?;
             (Some(iat), Some(cti))
         }
-        _ => (None, None),
+        None => (None, None),
     };
 
     let opened = Opened {
