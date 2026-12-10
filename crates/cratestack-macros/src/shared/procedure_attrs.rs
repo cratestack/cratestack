@@ -19,6 +19,13 @@ pub(crate) fn is_stream_procedure(procedure: &Procedure) -> bool {
     procedure.is_stream()
 }
 
+/// Procedure is `@stream(resumable)` (cratestack#1019): its generated
+/// `ProcedureRegistry` method also takes the resume cursor and has a
+/// `<name>_cursor` companion. Implies [`is_stream_procedure`].
+pub(crate) fn is_resumable_stream_procedure(procedure: &Procedure) -> bool {
+    procedure.is_resumable_stream()
+}
+
 /// The level a procedure's `@isolation("...")` attribute declares, if any.
 /// `cratestack-parser` has already validated the attribute (at most one, a
 /// quoted level [`TransactionIsolation::parse`] accepts, not on `@stream`),

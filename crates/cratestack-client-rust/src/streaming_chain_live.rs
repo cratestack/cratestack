@@ -19,6 +19,7 @@ async fn verified_releases_an_item_only_after_its_checkpoint() {
     let chain = ChainStream {
         verifier,
         consumption: StreamConsumption::Verified,
+        tracker: None,
     };
     let pump = tokio::spawn(chain.pump(tokio_stream_of(body), tx, std::convert::identity));
     for frame in &frames[..2] {
@@ -59,6 +60,7 @@ async fn optimistic_releases_an_item_at_once() {
     let chain = ChainStream {
         verifier,
         consumption: OTHER,
+        tracker: None,
     };
     let pump = tokio::spawn(chain.pump(tokio_stream_of(body), tx, std::convert::identity));
     feed.send(Ok(Bytes::from(frames[0].clone()))).await.unwrap();

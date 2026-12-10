@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Resumable signed streams: generated producers and Rust client resume (#1019)
+
+**Additive; one breaking change for `@stream(resumable)` implementors only.** Refs #1019 (ADR 0006 section 6). The protocol (`Cratestack-Resume`, the `resume` checkpoint token, the layer's checks) landed in #1556; this wires it into generated code and the Rust client. REST and RPC share one generated dispatch, so both are covered. A bare `@stream` procedure is unchanged, and so is every generated client's signature (the attribute adds no wire type); resuming is a property of the runtime client.
+
+- **Server (generated `ProcedureRegistry`):** a `@stream(resumable)` procedure's method gains `resume: Option<ResumeFrom>` after `args` (the cursor the verified checkpoint carried; yield only the items after it), and the trait gains a required `<name>_cursor(item: &Item) -> Option<Vec<u8>>` that reads the cursor off an item. The generated dispatch passes the layer's `ResumeFrom` in and hands the layer a `ResumeCursors` built with the new `cratestack_axum::resume_cursors_for::<T>(..)`, so checkpoints carry a cursor. A `@stream(resumable)` procedure that already compiled must add the parameter and the cursor method (a procedure marked before this release could not resume anyway). An item the cursor reader cannot decode (a compact wire rewrite) yields no cursor, so such a checkpoint is not resumable.
+- **`cratestack-cose`:** `ChainVerifier::resume_checkpoint()` (the latest verified checkpoint a server takes back, `ResumeCheckpoint { frame, seq, hash }`) and `CoseEnvelope::resumed_chain_verifier(bind, &ResumeCheckpoint)`, a verifier whose hash and count continue the dropped stream under the resumed request's binding.
+- **Rust client (feature `cose`):** `ResumeTracker` (`client.with_resume_tracker(&tracker)` records the latest resumable verified checkpoint of every signed stream), `ResumeToken` (`seq()`, `header_value()`, and `checkpoint()` / `from_checkpoint(..)` to keep one across a restart) and `client.resuming(token)`, which sends `Cratestack-Resume` and verifies the continuation from the token's count and hash. Works on the generated REST `*_streamed` methods and the RPC `call_streaming`.
+- **Refusals:** a forged, foreign-operation or other-principal checkpoint, and the header on a procedure that is not `@stream(resumable)`, are refused with a 400 (the layer checks from #1556, now covered end to end through the generated server and client).
+- **Not done:** TypeScript and Dart do not send `Cratestack-Resume` yet. Their chain verification is the shared Rust verifier (TypeScript) or absent (Dart), so a resume bstr in a checkpoint already verifies there.
+- **Tests:** `crates/cratestack-api/tests/cose_client_resume_{rest,rpc}.rs` (a stream dropped at 80% resumes with items 81 to 100 exactly and the chain verifies; a resumed stream is resumable in turn; forged, other-operation and non-resumable refusals), `crates/cratestack-cose/tests/chain_resume_verify.rs`, codegen tests in `cratestack-macros`.
+
 ### TypeScript clients open a signed subscription as a verified chain (#1020)
 
 **Additive.** Refs #1020 (ADR 0006 section 6). A generated TypeScript RPC client whose runtime has `subscriptions.seal` used to refuse any subscription the schema does not mark `@frames(unsigned)` (`streams_unsupported`). It now opens it in chain mode, as the Rust client does since #1561: the open is sealed and asks for `application/vnd.cratestack.cose-seq+cbor-seq`, and the frames reach the reader only after a checkpoint that covers them verified.

@@ -51,7 +51,7 @@ use cratestack_core::Procedure;
 use quote::quote;
 
 use crate::computed::procedure_output_composition;
-use crate::shared::{is_stream_procedure, procedure_isolation};
+use crate::shared::{is_resumable_stream_procedure, is_stream_procedure, procedure_isolation};
 
 use super::dispatch_tail::isolated_compose_tokens;
 
@@ -119,7 +119,15 @@ pub(super) fn procedure_invoke_block_tokens(
         };
     }
     let invoke_call = procedure_invoke_call_tokens(procedure, method_ident);
+    // cratestack#1019: the resume point the envelope layer verified, if
+    // this request continues a signed stream (REST and RPC both land here).
+    let resume = if is_resumable_stream_procedure(procedure) {
+        quote! { let resume = client_ip_ctx.extensions.get::<::cratestack::ResumeFrom>().cloned(); }
+    } else {
+        quote! {}
+    };
     quote! {
+        #resume
         let registry = state.registry.clone();
         let db = state.db.clone();
         let auth_db = db.clone();
@@ -152,10 +160,16 @@ fn procedure_invoke_call_tokens(
     method_ident: &syn::Ident,
 ) -> proc_macro2::TokenStream {
     if is_stream_procedure(procedure) {
+        // A resumable stream's method also takes where to restart.
+        let resume = if is_resumable_stream_procedure(procedure) {
+            quote! { resume, }
+        } else {
+            quote! {}
+        };
         quote! {
             Ok(::cratestack::async_stream::stream! {
                 let mut __cratestack_stream_source =
-                    ::std::boxed::Box::pin(registry.#method_ident(&db, &call_ctx, call_args, authorized));
+                    ::std::boxed::Box::pin(registry.#method_ident(&db, &call_ctx, call_args, #resume authorized));
                 while let Some(__cratestack_stream_item) =
                     ::cratestack::futures::StreamExt::next(&mut __cratestack_stream_source).await
                 {

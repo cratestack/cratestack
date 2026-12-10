@@ -13,6 +13,7 @@
 //! [`EnvelopeError::Unsigned`], never read as items.
 
 use cratestack_core::COSE_SEQ_MEDIA_TYPE;
+use cratestack_core::schema::RESUME_HEADER;
 use reqwest::Method;
 use reqwest::header::HeaderMap;
 
@@ -72,6 +73,14 @@ where
         })?;
         let (contract_sha, _) = self.contract_for(method.as_str(), &route.template)?;
         refuse_duplicates(headers)?;
+        let resume = self.sealing.resume.from.as_ref();
+        // The header is not part of the binding, so it travels as any other.
+        let resume_header = resume.map(|token| token.header_value());
+        let mut sent_headers = headers.to_vec();
+        if let Some(value) = resume_header.as_deref() {
+            sent_headers.push((RESUME_HEADER, value));
+        }
+        let headers = sent_headers.as_slice();
         let url = build_url(&self.config.base_url, path, None)?;
         let header_map = self
             .build_header_map(
@@ -106,10 +115,15 @@ where
         self.record_request(method.as_str(), path, status, &headers)?;
 
         if status.is_success() && names_chain(&headers) {
-            let verifier = pending.chain_verifier(status.as_u16(), &headers)?;
+            let verifier = pending.chain_verifier(
+                status.as_u16(),
+                &headers,
+                resume.map(|token| token.checkpoint()),
+            )?;
             let chain = ChainStream {
                 verifier,
                 consumption: self.sealing.consumption,
+                tracker: self.sealing.resume.tracker.clone(),
             };
             return Ok((response, None, Some(chain)));
         }
