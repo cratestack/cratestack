@@ -229,7 +229,7 @@ pub use cratestack_sqlx::{
 pub use cratestack_sqlx::{
     Aggregate, AggregateColumn, AggregateCount, AggregateExpr, Claim, ClaimSet, CreateRecord,
     CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
-    FromPartialPgRow, GroupedAggregate, InsertIfAbsent, Lock, ModelDelegate, NoValues,
+    FromPartialPgRow, GroupedAggregate, HavingExpr, InsertIfAbsent, Lock, ModelDelegate, NoValues,
     ProjectedFindMany, ProjectedFindUnique, RunInTxOutcome, ScopedAggregate, ScopedAggregateColumn,
     ScopedAggregateCount, ScopedClaim, ScopedClaimSet, ScopedCreateRecord,
     ScopedCreateWithoutReturning, ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany,
