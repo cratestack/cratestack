@@ -7,8 +7,8 @@
 use cratestack_core::CratestackContext;
 
 use crate::{
-    Aggregate, CreateRecord, DeleteMany, DeleteRecord, FindMany, FindUnique, ModelDescriptor,
-    SqlxRuntime, UpdateMany, UpdateRecord, UpsertRecord,
+    Aggregate, CreateRecord, DeleteMany, DeleteRecord, FindMany, FindUnique, InsertIfAbsent,
+    ModelDescriptor, SqlxRuntime, UpdateMany, UpdateRecord, UpsertRecord,
 };
 
 use super::scoped::ScopedModelDelegate;
@@ -62,6 +62,20 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             input,
+        }
+    }
+
+    /// Lock-free `INSERT ... ON CONFLICT DO NOTHING RETURNING`
+    /// (cratestack#1376): needs only INSERT and SELECT privileges, and
+    /// works on models with a server-generated id (name a unique
+    /// column with `.on_conflict(..)`). See [`InsertIfAbsent`].
+    pub fn insert_if_absent<I>(&self, input: I) -> InsertIfAbsent<'a, M, PK, I> {
+        InsertIfAbsent {
+            runtime: self.runtime,
+            descriptor: self.descriptor,
+            input,
+            conflict_target: cratestack_sql::ConflictTarget::PrimaryKey,
+            read_back: true,
         }
     }
 

@@ -343,3 +343,18 @@ describe("decode nesting depth limit (cratestack#1315)", () => {
     await expect(createCborCodec({ maxDepth: 1.5 })).rejects.toThrow(RangeError);
   });
 });
+
+describe("createCborCodec without WebAssembly", () => {
+  it("rejects with a clear message, and the failure is not cached", async () => {
+    const saved = globalThis.WebAssembly;
+    delete (globalThis as { WebAssembly?: unknown }).WebAssembly;
+    try {
+      await expect(createCborCodec()).rejects.toThrow(/needs WebAssembly/);
+      await expect(createCompactKeys(new Uint8Array())).rejects.toThrow(/needs WebAssembly/);
+    } finally {
+      globalThis.WebAssembly = saved;
+    }
+    const codec = await createCborCodec();
+    expect(codec.decode(codec.encode({ ok: true }) as Uint8Array)).toEqual({ ok: true });
+  });
+});

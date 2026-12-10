@@ -1,5 +1,7 @@
 //! [`DbErrorInfo`] — the structured part of a driver-level database error.
 
+use std::fmt;
+
 use serde::{Deserialize, Serialize};
 
 /// Structured information extracted from a driver-level database error.
@@ -13,11 +15,16 @@ use serde::{Deserialize, Serialize};
 /// `with_*` setters, and read it through the
 /// [`CratestackError`](crate::CratestackError) accessors (`db_sqlstate`,
 /// `db_constraint`, `db_table`, `db_column`, `db_schema`, `db_message`).
-/// Those accessors are the stable, log-safe path: log them rather than
-/// `Display` when logs must not carry row values.
+/// Those accessors are the stable, log-safe path.
+///
+/// `Display` and `Debug` are redacted: they print the SQLSTATE, constraint
+/// and table, never [`Self::detail`] (the driver's message, which can quote
+/// row values or, for a connection error, a URL). The message is reachable
+/// only by naming it: `info.detail` or
+/// [`CratestackError::db_message`](crate::CratestackError::db_message).
 ///
 /// [`cratestack_error_from_sqlx`]: cratestack_sqlx::cratestack_error_from_sqlx
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
+#[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize, Default)]
 #[non_exhaustive]
 pub struct DbErrorInfo {
     /// The operator-visible detail string: the server's message text.
@@ -105,5 +112,41 @@ impl DbErrorInfo {
 
     fn location_mut(&mut self) -> &mut DbErrorLocation {
         self.location.get_or_insert_with(Default::default)
+    }
+}
+
+/// Redacted: SQLSTATE, constraint and table only, never the driver message.
+impl fmt::Display for DbErrorInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let parts = [
+            ("sqlstate", self.sqlstate.as_deref()),
+            ("constraint", self.constraint.as_deref()),
+            ("table", self.table()),
+        ];
+        let mut first = true;
+        for (name, value) in parts {
+            if let Some(value) = value {
+                write!(f, "{}{name} {value}", if first { "" } else { ", " })?;
+                first = false;
+            }
+        }
+        if first {
+            f.write_str("error")?;
+        }
+        Ok(())
+    }
+}
+
+/// Redacted like [`fmt::Display`]: `detail` prints as a placeholder.
+impl fmt::Debug for DbErrorInfo {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DbErrorInfo")
+            .field("detail", &"<redacted>")
+            .field("sqlstate", &self.sqlstate)
+            .field("constraint", &self.constraint)
+            .field("table", &self.table())
+            .field("column", &self.column())
+            .field("schema", &self.schema())
+            .finish()
     }
 }

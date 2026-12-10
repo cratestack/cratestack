@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Lock-free `insert_if_absent`: `INSERT ... ON CONFLICT DO NOTHING RETURNING` with no UPDATE privilege (#1376)
+
+**Additive; no breaking change.** `.upsert(..).do_nothing()` resolves the conflict under a `SELECT ... FOR UPDATE` row lock, which Postgres only grants to a role with UPDATE privilege, and it needs a client-supplied id. The new variant fits append-only stores (nonce stores, idempotency ledgers, evidence logs) whose role may only INSERT and SELECT.
+
+- **New API:** `db.<model>().insert_if_absent(input)` and `.bind(ctx).insert_if_absent(input)` on the Postgres delegates, and `insert_if_absent(input)` on the SQLite (`cratestack-rusqlite`) delegate. Builder methods: `.on_conflict(ConflictTarget)` (the primary key by default; `ConflictTarget::columns(&["token"])` for another unique index, so a model with a server-generated id works), `.without_read_back()`, `.preview_sql()`, `.run(&ctx)` and `.run_in_tx(&mut tx, &ctx)` (`.run()` / `.run_in_tx(&conn)` on SQLite). It takes the same input as `.create(..)`.
+- **Outcome:** `InsertIfAbsentOutcome::{Inserted(M), Existing(Option<M>)}`. The statement is one `INSERT ... ON CONFLICT (<target>) DO NOTHING RETURNING *`; only on a conflict does a plain `SELECT` read the row back. `Existing(None)` means no read-back was asked for, the read policy hides the row, it is soft-deleted, or it vanished in between.
+- **Races:** two concurrent calls give one `Inserted` and one `Existing`, and neither errors. The read-back is a snapshot, not a lock: it can see a row committed after the insert attempt, and the row may change right after. Use `.upsert(..).do_nothing()` when the answer must hold until commit.
+- **Same as `do_nothing()`:** create policy applies; `Created` event and audit entry are written on `Inserted` only. An existing row is read back under the detail read policy instead of the update policy, because nothing is updated.
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes (AGENTS.md rule 4 concerns generated surfaces; there is none here).
+- **Unchanged:** `.upsert(..).do_nothing()` keeps its locked semantics.
+
 ### Domain errors: an application's own status and body, on every transport
 
 **Additive; no breaking change.** A host could not answer with an error CrateStack does not own: a status no variant names (410, 413, 502, 504), with a body its clients already parse. A gateway that proxies an upstream API lost the upstream's error body inside the envelope. See [docs/domain-errors.md](docs/domain-errors.md).
@@ -36,6 +47,28 @@
 ### rustls 0.23.48's deprecation of `ring`'s provider no longer fails the build
 
 **No behaviour change.** rustls 0.23.48 marks `rustls::crypto::ring::default_provider` deprecated (ring has no post-quantum key exchange), and `-D warnings` turned each of its 23 calls into a clippy error, `main`'s included. Each call keeps `ring`, chosen on purpose (cratestack#440: no C toolchain for musl builds), under a local `#[allow(deprecated)]` that says so. Moving the clients to `aws-lc-rs` is cratestack#334's work, not this fix.
+
+### Fixed
+
+- **TypeScript: `sealedFetch` / `createSealedFetch` refuse a sealed `GET` or `HEAD` locally (#1407).** The sealed COSE body would ride a `GET`, which `fetch` refuses with a `TypeError` in browsers and Node, so a sealed REST read could never be sent. It now rejects with a `CoseFailure("misuse", ..)` before sealing or any `fetch`, naming the route and pointing at the RPC transport. The wire format is unchanged (the server still expects the body), so a body-less sealed REST read form remains open work. The unit tests now include a `fetch` stub that rejects a body on `GET`.
+
+### `@cratestack/cbor`, `@cratestack/cbor-web`: clear failure without WebAssembly (#902, #994)
+
+`@cratestack/cbor-web`'s `createCborCodec()` and `createCompactKeys()` now reject with "needs WebAssembly" naming the package, instead of a bare `ReferenceError`, when the runtime has no `WebAssembly`. The failure is not cached. `@cratestack/cbor` gains a `react-native` export condition (ahead of `node`/`browser`) pointing at a stub entry, also importable as `@cratestack/cbor/react-native`, whose `createCborCodec()` rejects with a clear message until a React Native backend exists (#899, #900). Node and browser resolution are unchanged.
+
+- `generate-wiremock`: a procedure returning a model (directly, as a list or `Page` item, or nested in a `type`) no longer writes the model's `@server_only` fields into the stub body, matching the real response and the model's own stubs (#1454).
+
+### Rust client: a bare `Bytes` procedure return reads a byte string or an integer array (#1427, reader stage)
+
+**Additive; no breaking change, and no wire change yet.** A procedure that returns a bare `Bytes`, `Bytes?`, `Bytes[]` or a `@stream` of `Bytes` still goes out as an integer array. This release only teaches the generated Rust client to read either form, so a later server release can switch the writer to a CBOR byte string without breaking clients on this version. Upgrade clients before that server release.
+
+- **REST and RPC, unary, list, stream and batch:** the generated client decodes the return through `LenientBytes` (new `LenientOptionalBytes` for `Bytes?`) and converts to `Vec<u8>` / `Option<Vec<u8>>`. Method signatures and return types are unchanged.
+- **New API (additive):** `BatchableCall<C, O, W = O>` and `BatchHandle<O, W = O>` (`W` is the decode type, `W: DeserializeOwned + Into<O>`), `BatchableCall::new_wire`, `RpcClient::call_streaming_as`. `BatchableCall::new` still infers `O` as before; `BatchResults::take` takes the handle's `W`.
+- **Not changed:** the server writer (`axum/procedure.rs`, the RPC procedure and batch arms) still emits an integer array; JSON stays an integer array. TypeScript and Dart already read both forms. The writer follows in a later release (#1427 stays open for it).
+
+### Database errors: the driver message is out of `Display` and `Debug` (#1445)
+
+**Behaviour change (log text only).** `CratestackError::DatabaseTyped` and `DbErrorInfo` no longer print the driver's message in `Display` or `Debug`: it can quote row values, or carry a URL and password. `Display` is now `database: sqlstate 23505, constraint k, table t` (the parts the server named); `Debug` shows `detail` as `<redacted>`. The message is reachable only through `CratestackError::db_message()`, `detail()` or the `DbErrorInfo::detail` field. `db_table()`, `db_column()` and `db_schema()` were already exposed; SQLite reports no table, so `db_table()` is `None` there. `ConflictTyped` is unchanged: its message is the public 409 message.
 
 ### Transaction-scoped advisory locks on `db.transaction` (cratestack#1442)
 
