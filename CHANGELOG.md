@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Breaking: a policy string literal is read as one literal, and the ambiguous spellings no longer compile (#1392)
+
+**Breaking for a schema whose `@allow`/`@deny` literal holds `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash or a quote of the other kind; fail-closed, so no policy changes meaning on upgrade.** Refs #1392 (step 1, plus the shared scanner of step 2). The expression splitter, the comparison split, the `in [...]` bracket and element splits all read a `"..."`/`'...'` literal through one reader in `cratestack-policy` (`syntax/literal.rs`), and `cratestack contract ops` shares it, so it reads what the macros read. The old scanners disagreed: a parenthesis inside a literal held a term together (`label == "(x" || published || label == ")"` was one comparison, not the OR it looks like), a backslash was never unescaped (`@regex` unescapes), `["q\", "z"]` closed at the quote after the backslash, and an operator inside a literal divided the term and blamed a fragment. Re-reading those would silently widen or narrow access, so they are compile errors that name the term and the character.
+
+- **Refused (compile error naming the term):** a policy literal containing `&&`, `||`, `==`, `!=`, `(`, `)`, `\`, or the other kind of quote (`"it's"`, `'say "hi"'`), and a literal that is never closed. Reword the literal, or compare against an enum value or a field.
+- **Unchanged:** every other schema lowers to the same tokens (no `.cstack` in the repository other than the `contract ops` agreement fixture used a refused spelling). Commas, brackets, a lone `=`, `&` or `|` inside a literal are values, and a bracket inside a literal no longer makes a comparison read as a membership test.
+- **Not done (step 2, still open):** unescaping literals the way `@regex` does and sharing the reader with `@regex`/`@default`. Legalising the refused spellings changes what they mean, so it stays a separate breaking release. Docs and skills companions follow after merge.
+- **Tests:** `cratestack-macros` `tests_literal_readings` (one test per defect), `cratestack-policy` literal, ast, in-list and analysis tests, and `crates/cratestack-pg/tests/contract_ops_agreement.rs` against real Postgres (the refused fixture models are gone).
+
 ### Composite primary keys: typed Postgres builders for `@@id([a, b])` models (#1449)
 
 **Additive; no breaking change.** Refs #1449 (the deferred half of #136). Only the server-side builders ship here: REST routes, RPC ops, the generated clients, the embedded (SQLite) runtime and composite foreign keys are still pending, and `include_client_schema!`, `include_embedded_schema!` and the CLI generators still refuse `@@id`.
@@ -13386,76 +13395,4 @@ than per-process memory. Atomicity comes from three Lua scripts
 `NOSCRIPT` fallback; reservation lifetimes are driven by `PEXPIREAT`,
 and token rotation on reclaim plus token/status guards inside
 `complete`/`release` stop a stale handler from poisoning a newer
-reservation. State lives in one Redis hash per `(principal, key)` at
-`<prefix>:idem:<sha256(principal || 0x00 || key)>` (#5).
-
-## 0.2.0 (2026-05-12)
-
-The first version actually published to crates.io. (`v0.1.0` was never
-published under that number — see the note at the bottom of this file.)
-
-### Banking-readiness: a three-phase hardening pass
-
-The framework's first push from e-commerce-production-grade toward
-banking-grade, landed as one large merge (#2, #3):
-
-- **Phase 1 — correctness & money.** `Decimal` scalar
-  (feature-flagged `decimal-rust-decimal` / `decimal-bigdecimal`, the
-  latter still a `compile_error!` stub), error redaction (4xx messages
-  public, 5xx detail-only), optimistic locking (`@version` +
-  If-Match/ETag), schema validation attributes (`@length` / `@range` /
-  `@regex` / `@email` / `@uri` / `@iso4217`), idempotency
-  (`IdempotencyLayer` + `SqlxIdempotencyStore`, opt-in via
-  `Router::layer(...)`, not auto-wired into macro-generated routers).
-- **Phase 2 — compliance & integrity.** Audit log (`@@audit`,
-  before/after snapshots), field-level policy (`@readonly` /
-  `@server_only`), transaction isolation (`@isolation("...")`),
-  PII/data classification (`@pii` / `@sensitive`), correlation IDs
-  (traceparent propagation).
-- **Phase 3 — hardening & ecosystem.** HMAC signed envelope
-  (`COSE_Sign1`/ES256 trait-ready, not yet implemented), rate limiting
-  (`RateLimitLayer`), anti-replay nonce store, API versioning
-  (`@api_version`), soft-delete (`@@soft_delete`, GC left as a
-  follow-up), FIPS crypto feature flag (a real FIPS certification
-  still needs a vendor-validated libcrypto), and a migration engine
-  (`cratestack_migrations` table + `apply_pending` — schema-diff-driven
-  generation was explicitly out of scope at this point; that landed
-  later as `cratestack-migrate`, see `v0.3.1`).
-
-**Known-outstanding at this point:** `IdempotencyLayer` still isn't
-auto-wired into macro-generated routers by default; `RedisNonceStore`
-doesn't exist yet (`RedisIdempotencyStore` and `RedisRateLimitStore`
-land in `v0.2.1`/`v0.2.3`, right after this); `COSE_Sign1` has no real
-ES256/EdDSA signing behind it yet, trait surface only.
-
-### CLI, mixins, and the TypeScript client
-
-- **`cratestack` CLI** for schema tooling, the framework's first
-  command-line surface.
-- **Mixin support** — `@use` composes shared field groups into
-  `.cstack` models.
-- **Generated TypeScript client** gains TanStack Query hooks, and a
-  Rust **client-only macro** (the predecessor to what later became
-  `include_client_schema!` in the `v0.3.0` three-macro split) for
-  generated Rust clients, plus request-authorization support.
-- **`cratestack-client-store-redis`** — a Redis-backed client-side
-  state store.
-- Backend-to-backend client guidance defaults to the CBOR codec and
-  clarifies OAuth2 endpoint handling.
-
-### Public release housekeeping
-
-The repo's public GitHub Pages docs deployment (custom domain +
-rustdoc root redirect) is fixed, and the codebase is scrubbed of
-internal-only references from before the project's public rename —
-this is the release the rest of this changelog's history starts
-counting from.
-
----
-
-`v0.1.0` doesn't have a section above because it was never published —
-no crates.io release, no tag. It was the version number in `Cargo.toml`
-during the project's pre-public "extraction" work (renaming from an
-internal codename, stripping internal-only references, standing up the
-CLI/docs/public-release plumbing) before the very first real release,
-which shipped as `v0.2.0` above instead.
+reservation. State lives in one Redis hash per `(principal, key)
