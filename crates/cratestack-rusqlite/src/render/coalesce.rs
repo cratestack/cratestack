@@ -38,7 +38,9 @@ pub(super) fn render_coalesce(
         | FilterOp::Contains
         | FilterOp::StartsWith
         | FilterOp::EqOrNull
-        | FilterOp::IsNotDistinctFrom => {
+        | FilterOp::IsNotDistinctFrom
+        | FilterOp::ArrayHas
+        | FilterOp::AnyOf => {
             unreachable!("CoalesceFilter built with unsupported op {:?}", filter.op,);
         }
     }

@@ -111,6 +111,19 @@ pub(crate) fn render_filter_expr(
                 *bind_index += 1;
                 binds.push(value.clone());
             }
+            // Postgres arrays only: the parser refuses list columns on
+            // SQLite, but `FieldRef::any_of` is reachable through `where_`.
+            // Bind the array so the call fails with the binder's
+            // `ToSqlConversionFailure`, an error instead of a panic.
+            FilterOp::ArrayHas | FilterOp::AnyOf => {
+                let FilterValue::Single(value) = &filter.value else {
+                    unreachable!("array filters require FilterValue::Single");
+                };
+                let _ = write!(sql, "{} = ", filter.column);
+                dialect.write_placeholder(sql, *bind_index);
+                *bind_index += 1;
+                binds.push(value.clone());
+            }
             FilterOp::EqOrNull => {
                 let FilterValue::Single(value) = &filter.value else {
                     unreachable!("FilterOp::EqOrNull requires FilterValue::Single");

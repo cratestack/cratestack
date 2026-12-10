@@ -3,6 +3,7 @@ pub mod eval;
 mod expr;
 mod expr_relations;
 mod field_ref;
+mod field_ref_array;
 mod field_ref_ext;
 #[allow(clippy::module_inception)]
 mod filter;

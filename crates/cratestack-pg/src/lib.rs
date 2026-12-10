@@ -96,10 +96,10 @@ pub use cratestack_sql::{
     KeysetLeaf, ModelColumn, ModelDescriptor, ModelPrimaryKey, NullOrder, OrderCatalog,
     OrderClause, OrderRelationEdge, OrderTarget, Orderable, Projection, ReadSource,
     RelatedReadScope, RelationFilter, RelationHop, RelationInclude, ResolvedOrderTarget, SetExpr,
-    SortDirection, SqlColumnValue, SqlValue, Unorderable, UpdateModelInput, UpsertModelInput,
-    ValueExpr, VectorDistanceExpr, VectorDistanceFilter, VectorMetric, ViewDescriptor, WriteSource,
-    coalesce, is_orderable, keyset_after, keyset_order_spec, order_value_sql, parse_keyset_sort,
-    resolve_order_target, wrap_filter,
+    SortDirection, SqlArray, SqlArrayElement, SqlColumnValue, SqlValue, Unorderable,
+    UpdateModelInput, UpsertModelInput, ValueExpr, VectorDistanceExpr, VectorDistanceFilter,
+    VectorMetric, ViewDescriptor, WriteSource, coalesce, is_orderable, keyset_after,
+    keyset_order_spec, order_value_sql, parse_keyset_sort, resolve_order_target, wrap_filter,
 };
 /// PostGIS query surface (cratestack#842) — gated in
 /// `cratestack-sql` and forwarded through this crate's own

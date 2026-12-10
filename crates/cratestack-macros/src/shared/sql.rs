@@ -68,6 +68,13 @@ pub(crate) fn sql_value_tokens(
         };
     }
 
+    // A list-valued field is an array column; the element type is the
+    // `Vec<T>`'s own (`SqlArrayElement`), so one arm covers every element
+    // the parser lets through (`validate/list_columns.rs`).
+    if ty.arity == TypeArity::List {
+        return quote! { ::cratestack::IntoSqlValue::into_sql_value(#value) };
+    }
+
     match (ty.name.as_str(), ty.arity) {
         ("String", TypeArity::Required) | ("Cuid", TypeArity::Required) => {
             quote! { ::cratestack::SqlValue::String(#value) }

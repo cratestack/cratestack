@@ -1,125 +1,82 @@
 #![cfg(test)]
-//! Regression coverage for #229: list-arity scalar/enum model fields
-//! (`String[]`, `MyEnum[]`, …) used to pass `check`, get valid Postgres DDL
-//! from `cratestack-migrate`, and only then panic `include_server_schema!` /
-//! `include_embedded_schema!` at macro expansion — three layers away from
-//! the field that actually causes the problem, with a message naming
-//! neither the model, the field, nor the type.
-//!
-//! These tests exercise `parse_schema`, which runs the exact
-//! `validate::validate_schema` path `cratestack-cli check` calls into
-//! (`parse_schema_file` -> `parse_schema_named` -> `validate_schema`), so a
-//! green run here is a faithful proxy for `cratestack-cli check` itself.
+//! List-valued model fields (#229 refused them, #1448 stores the scalar
+//! ones as Postgres array columns). `parse_schema` runs the exact
+//! `validate::validate_schema` path `cratestack-cli check` calls into.
 
 use super::parse_schema;
 
-/// The issue's own repro fixture, `tags String[]` on a `datasource`-bearing
-/// model: this used to print "schema OK" and only fail three layers later,
-/// at `include_server_schema!` expansion, with an unspanned
-/// `panic!("unsupported SQLx value type for this slice")` that names
-/// neither the model, the field, nor the type. It must now fail at `check`
-/// time instead, with a spanned diagnostic that names all three.
-#[test]
-fn rejects_list_arity_scalar_field_on_datasource_backed_model() {
-    let error = parse_schema(
+fn schema(provider: &str, field_ty: &str) -> String {
+    format!(
         r#"
-datasource db {
-  provider = "postgresql"
+datasource db {{
+  provider = "{provider}"
   url = env("DATABASE_URL")
-}
+}}
 
-auth Operator {
-  id Int
-}
-
-model Tagged {
-  id Int @id
-  tags String[]
-
-  @@allow("read", auth() != null)
-  @@allow("create", auth() != null)
-}
-"#,
-    )
-    .expect_err("list-arity scalar field on a database-backed model should be rejected by check");
-
-    let message = error.to_string();
-    assert!(
-        message.contains("Tagged"),
-        "error should name the model: {message}"
-    );
-    assert!(
-        message.contains("tags"),
-        "error should name the field: {message}"
-    );
-    assert!(
-        message.contains("String[]"),
-        "error should name the offending type: {message}",
-    );
-}
-
-/// Sibling of the scalar case: an enum-typed list field hits a dedicated
-/// panic (`"unsupported SQLx enum list type for this slice"`) further down
-/// the same catch-all-shaped code, but must be rejected at the same point
-/// for the same reason.
-#[test]
-fn rejects_list_arity_enum_field_on_datasource_backed_model() {
-    let error = parse_schema(
-        r#"
-datasource db {
-  provider = "postgresql"
-  url = env("DATABASE_URL")
-}
-
-enum MyEnum {
+enum MyEnum {{
   first
   second
-}
+}}
 
-model Tagged {
+model Tagged {{
   id Int @id
-  moods MyEnum[]
-}
-"#,
+  tags {field_ty}
+}}
+"#
     )
-    .expect_err("list-arity enum field on a database-backed model should be rejected by check");
-
-    let message = error.to_string();
-    assert!(
-        message.contains("Tagged"),
-        "error should name the model: {message}"
-    );
-    assert!(
-        message.contains("moods"),
-        "error should name the field: {message}"
-    );
-    assert!(
-        message.contains("MyEnum[]"),
-        "error should name the offending type: {message}",
-    );
 }
 
-/// Same as above but on the `sqlite` provider — `include_embedded_schema!`
-/// has exactly the same gap (`cratestack-rusqlite`'s `ToSql` has no array
-/// case either), so the rejection must not be Postgres-specific.
+fn refusal(provider: &str, field_ty: &str) -> String {
+    parse_schema(&schema(provider, field_ty))
+        .expect_err("should be refused")
+        .to_string()
+}
+
 #[test]
-fn rejects_list_arity_scalar_field_on_sqlite_datasource_backed_model() {
-    let error = parse_schema(
-        r#"
-datasource db {
-  provider = "sqlite"
-  url = env("DATABASE_URL")
+fn accepts_every_array_element_scalar_on_postgres() {
+    for ty in [
+        "String[]",
+        "Cuid[]",
+        "Int[]",
+        "BigInt[]",
+        "Float[]",
+        "Boolean[]",
+        "Uuid[]",
+        "DateTime[]",
+    ] {
+        parse_schema(&schema("postgresql", ty))
+            .unwrap_or_else(|error| panic!("`{ty}` should be accepted: {error}"));
+    }
 }
 
-model Tagged {
-  id Int @id
-  tags String[]
+#[test]
+fn refuses_enum_arrays_naming_model_field_and_type() {
+    let message = refusal("postgresql", "MyEnum[]");
+    for needle in ["Tagged", "tags", "MyEnum[]", "enum arrays"] {
+        assert!(message.contains(needle), "missing `{needle}`: {message}");
+    }
 }
-"#,
-    )
-    .expect_err("list-arity scalar field on a sqlite-backed model should be rejected by check");
 
-    assert!(error.to_string().contains("Tagged"), "error: {error}",);
+#[test]
+fn refuses_array_of_types_without_an_array_bind() {
+    for ty in ["Decimal[]", "Bytes[]", "Json[]"] {
+        let message = refusal("postgresql", ty);
+        assert!(message.contains(ty), "{message}");
+        assert!(
+            message.contains("Tagged") && message.contains("tags"),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn refuses_arrays_on_a_sqlite_datasource() {
+    let message = refusal("sqlite", "String[]");
+    assert!(
+        message.contains("sqlite") && message.contains("Tagged"),
+        "{message}"
+    );
+    assert!(message.contains("no array type"), "{message}");
 }
 
 /// Negative control, proving the fix is scoped correctly rather than a
