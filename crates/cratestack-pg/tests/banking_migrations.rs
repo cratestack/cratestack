@@ -484,10 +484,12 @@ async fn up_pre_sql_runs_before_up_sql_in_the_same_transaction() {
     let error = cratestack::apply_pending(pool, &[without_pre])
         .await
         .expect_err("NOT NULL promotion must fail while a NULL row exists");
-    assert!(
-        error.to_string().contains("contains null values"),
+    assert_eq!(
+        error.db_sqlstate(),
+        Some("23502"),
         "expected a NOT NULL violation, got: {error}"
     );
+    assert_eq!(error.db_table(), Some("migration_up_pre"), "{error}");
 
     // With the pre-script, the same migration succeeds — which is only
     // possible if `up_pre` ran, and ran first.
