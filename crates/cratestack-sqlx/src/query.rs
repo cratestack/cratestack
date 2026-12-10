@@ -5,8 +5,8 @@ mod write;
 
 pub use batch::{BatchCreate, BatchDelete, BatchGet, BatchUpdate, BatchUpdateItem, BatchUpsert};
 pub use read::{
-    Aggregate, AggregateColumn, AggregateCount, FindMany, FindManyWith, FindUnique, Lock,
-    ProjectedFindMany, ProjectedFindUnique,
+    Aggregate, AggregateColumn, AggregateCount, AggregateExpr, FindMany, FindManyWith, FindUnique,
+    GroupedAggregate, Lock, ProjectedFindMany, ProjectedFindUnique, WideInt, agg,
 };
 #[cfg(test)]
 pub(crate) use support::evaluate_input_predicate_for_tests;
