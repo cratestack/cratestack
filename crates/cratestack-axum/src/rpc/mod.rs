@@ -10,7 +10,8 @@
 //!   [`CratestackError::status_code`].
 //! - `POST /rpc/batch` — sequence of `RpcRequest` frames in, sequence of
 //!   `RpcResponseFrame` frames out in the same order. Per-frame errors
-//!   don't poison the batch.
+//!   don't poison the batch. The body may also be a `application/cbor-seq`
+//!   stream of frames, dispatched as they arrive (see [`batch_seq`]).
 //! - `GET /rpc/subscribe/{op_id}` — SSE subscription dispatch for
 //!   `@@subscribe`d models (design doc §3.4a, cratestack#390). One
 //!   `event: message` per `ModelEvent<T>`, terminated by one
@@ -26,6 +27,7 @@
 //! `RPC_*_PATH` constants both sides agree on.
 
 mod batch;
+mod batch_seq;
 mod cbor_seq_subscription;
 mod codec_helpers;
 mod credential_expiry;
@@ -76,6 +78,7 @@ pub use cratestack_core::rpc::{
 };
 
 pub use batch::response_to_frame;
+pub use batch_seq::{cbor_frame_headers, is_cbor_seq_batch, serve_cbor_seq_batch};
 pub use cbor_seq_subscription::encode_subscription_cbor_seq_response;
 pub use codec_helpers::{decode_rpc_body, encode_rpc_value};
 pub use credential_expiry::until_credential_expires;

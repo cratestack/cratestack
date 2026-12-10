@@ -5,6 +5,8 @@
 //! the returned TokenStream is empty.
 
 mod batch;
+mod batch_frame;
+mod batch_seq;
 mod subscribe;
 
 use quote::quote;

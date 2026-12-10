@@ -304,6 +304,7 @@ pub mod __private {
     #[cfg(feature = "postgres")]
     pub use cratestack_sqlx::dispatch_audit_sink;
 
+    pub use cratestack_axum::rpc::{cbor_frame_headers, is_cbor_seq_batch, serve_cbor_seq_batch};
     /// Re-exports for the macro-emitted RPC dispatcher. Not part of the
     /// public API surface — schema authors should never reference these
     /// directly. Public helpers live at `cratestack::rpc::*`.
