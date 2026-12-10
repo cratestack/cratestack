@@ -182,6 +182,9 @@ void defineVectorTests(Future<(Json, Json)> Function() load) {
       expect(result.payload, unhex(c['payload'] as String), reason: name);
       expect(result.kid, unhex(key['kid'] as String), reason: name);
       expect(result.thumbprint, unhex(key['thumbprint'] as String));
+      // The kid is the first 8 bytes of the RFC 9679 thumbprint.
+      expect(result.thumbprint.sublist(0, 8), unhex(key['kid'] as String),
+          reason: name);
       expect(result.alg, algOf(c['alg_id'] as int), reason: name);
       opened++;
     }

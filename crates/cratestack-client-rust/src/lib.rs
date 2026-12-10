@@ -16,6 +16,8 @@ mod offline;
 mod remote_refusal;
 mod rpc;
 mod runtime;
+#[cfg(feature = "cose")]
+mod server_keys;
 mod state;
 mod step_up;
 mod streaming;
@@ -89,6 +91,8 @@ pub use runtime::wire::{
     RuntimeErrorWire, RuntimeHeader, RuntimeRequestWire, RuntimeResponseWire,
     RuntimeStateStoreConfig, RuntimeTransportConfig,
 };
+#[cfg(feature = "cose")]
+pub use server_keys::{MAX_KEY_SET_BYTES, fetch_pinned_server_keys, pin_server_keys};
 pub use state::{
     ClientStateStore, InMemoryStateStore, JsonFileStateStore, PersistedClientState,
     RequestJournalEntry,
