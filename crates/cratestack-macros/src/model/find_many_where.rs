@@ -31,7 +31,15 @@ use super::find_many_where_push::build_field_push;
 /// `pub(super)` — `find_many_where_push.rs`'s `supports_ordering_ops`
 /// gates on this too, since an enum field must stay filterable-but-not-
 /// orderable rather than falling out of the filter set entirely.
+///
+/// A list-valued field (an array column, cratestack#1448) is not: `eq`/`in`/
+/// `lt` compare the whole array, which a `FieldFilterInput<element>` cannot
+/// carry. It filters through the untyped route's `<field>__has=` instead.
 pub(super) fn is_filterable_scalar(field: &Field, enum_names: &BTreeSet<&str>) -> bool {
+    field.ty.arity != TypeArity::List && is_filterable_scalar_type(field, enum_names)
+}
+
+fn is_filterable_scalar_type(field: &Field, enum_names: &BTreeSet<&str>) -> bool {
     matches!(
         field.ty.name.as_str(),
         "String"

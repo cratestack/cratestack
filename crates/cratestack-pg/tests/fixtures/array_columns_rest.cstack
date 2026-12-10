@@ -1,0 +1,24 @@
+// cratestack#1448: list-valued fields on the REST transport. Driven by
+// `array_columns_rest.rs`; `array_columns_rpc.cstack` is this schema over
+// `transport rpc` (keep the two in step). `ArRest` prefix: the table
+// (`ar_rest_rows`) must not collide with another fixture's.
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth ArRestOperator {
+  id Int
+}
+
+model ArRestRow {
+  id Int @id
+  tags String[]
+  refs Uuid[]
+  bigs BigInt[]
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+  @@allow("update", auth() != null)
+}

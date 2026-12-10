@@ -241,6 +241,78 @@ model IntrospectionProbeCustomer {
     assert!(ops.is_empty(), "expected no drift, got: {ops:?}");
 }
 
+/// cratestack#1448: a `NOT NULL` array column introspects to the list the
+/// schema declares (zero drift against the hand-authored model), while a
+/// nullable array has no `.cstack` spelling and stays unmapped.
+#[tokio::test]
+async fn not_null_array_columns_round_trip_and_nullable_ones_stay_unmapped() {
+    let Some(test_pg) = connect_or_skip().await else {
+        return;
+    };
+    let pool = test_pg.pool;
+    let table = "introspection_probe_bags";
+
+    exec(&pool, &format!("DROP TABLE IF EXISTS {table}")).await;
+    exec(
+        &pool,
+        &format!(
+            "CREATE TABLE {table} (
+                id UUID NOT NULL PRIMARY KEY,
+                tags TEXT[] NOT NULL,
+                refs UUID[] NOT NULL,
+                counts BIGINT[] NOT NULL,
+                flags BOOLEAN[] NOT NULL,
+                ratios DOUBLE PRECISION[] NOT NULL,
+                stamps TIMESTAMPTZ[] NOT NULL,
+                loose TEXT[],
+                narrow INTEGER[] NOT NULL
+            )"
+        ),
+    )
+    .await;
+
+    let schema = cratestack_parser::parse_schema(
+        r#"
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+model IntrospectionProbeBag {
+  id Uuid @id
+  tags String[]
+  refs Uuid[]
+  counts Int[]
+  flags Boolean[]
+  ratios Float[]
+  stamps DateTime[]
+}
+"#,
+    )
+    .expect("hand-authored schema should parse");
+    let expected = project(&schema);
+
+    let report = introspect(&pool)
+        .await
+        .expect("introspection should succeed");
+    let mut unmapped: Vec<(&str, &str)> = report
+        .unmapped_columns
+        .iter()
+        .filter(|u| u.table == table)
+        .map(|u| (u.column.as_str(), u.postgres_type.as_str()))
+        .collect();
+    unmapped.sort();
+    assert_eq!(
+        unmapped,
+        vec![("loose", "_text"), ("narrow", "_int4")],
+        "a nullable array and an int4[] are not guessed"
+    );
+
+    let ops = diff_projections(&only_table(&report.projections, table), &expected)
+        .expect("diff should succeed");
+    assert!(ops.is_empty(), "expected no drift, got: {ops:?}");
+}
+
 /// A column type outside the common mapped set (`numeric`, `jsonb`,
 /// arrays, …) is reported as unmapped, never guessed at — the design
 /// doc's central safety rule.

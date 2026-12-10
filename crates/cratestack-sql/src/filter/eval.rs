@@ -10,6 +10,7 @@
 //! relation, JSON-path, coalesce, vector or spatial filter is reported by
 //! [`in_memory_columns`] so the caller can refuse it up front.
 
+mod array;
 mod like;
 
 use std::cmp::Ordering;
@@ -106,6 +107,8 @@ fn compare_filter(op: FilterOp, left: &SqlValue, right: &FilterValue) -> Option<
                 _ => Some(false),
             }
         }
+        FilterOp::ArrayHas => array::has(left, single(right)),
+        FilterOp::AnyOf => array::any_of(left, single(right)),
         FilterOp::EqOrNull => {
             if is_null(left) {
                 return Some(true);

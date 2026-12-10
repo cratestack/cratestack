@@ -21,6 +21,9 @@ pub enum ValueExpr {
     Coalesce(Vec<ValueExpr>),
     /// `array_append(array, element)`. Postgres only.
     ArrayAppend(Box<ValueExpr>, Box<ValueExpr>),
+    /// `array_cat(array, other)`: `other` is an array too (a bound `Vec`),
+    /// appended in one step. Postgres only.
+    ArrayCat(Box<ValueExpr>, Box<ValueExpr>),
 }
 
 /// One `column = expression` entry of a `set_expr` update.
@@ -53,6 +56,12 @@ impl ValueExpr {
 
     pub fn array_append(array: impl Into<ValueExpr>, element: impl Into<ValueExpr>) -> Self {
         Self::ArrayAppend(Box::new(array.into()), Box::new(element.into()))
+    }
+
+    /// `array_cat(array, other)`; bind `other` with a `Vec`, for example
+    /// `ValueExpr::bind(vec!["a".to_owned()])`.
+    pub fn array_cat(array: impl Into<ValueExpr>, other: impl Into<ValueExpr>) -> Self {
+        Self::ArrayCat(Box::new(array.into()), Box::new(other.into()))
     }
 }
 

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Array columns: `String[]`, `Int[]`, `BigInt[]`, `Float[]`, `Boolean[]`, `Uuid[]`, `DateTime[]` on a Postgres model, `any_of`, `has` (#1448, #1450)
+
+**Additive; one behaviour change.** Refs #1448, Refs #1450. A list-valued scalar model field used to be refused at schema validation (#229). It is now a `NOT NULL` Postgres array column (`text[]`, `bigint[]`, `uuid[]`, ...). An empty list is `'{}'`, never `NULL`.
+
+- **Slice shipped:** Postgres, scalar elements only (`String`, `Cuid`, `Int`, `BigInt`, `Float`, `Boolean`, `Uuid`, `DateTime`). Still refused, with a message naming the model, field and type: enum arrays, `Decimal[]`, `Bytes[]`, `Json[]`. On a `sqlite` datasource every list field is refused (SQLite has no array type); no JSON-text fallback.
+- **Binds and builders:** new `SqlValue::Array(SqlArray)`; `Vec<T>` is `IntoSqlValue` for each element type. Create and update inputs carry the list (a given list replaces the column).
+- **Filters:** `FieldRef::any_of(values)` renders `col = ANY($1)` with one array bind (the `uuid[]` / `bigint[]` bind #1450 asked for); `FieldRef<M, Vec<T>>::has(element)` renders `$1 = ANY(col)`. REST and RPC: `?tags__has=x`. A list field is left out of the typed `FindMany` `where` (Rust, TypeScript, Dart) because `eq`/`in`/`lt` there would compare whole arrays.
+- **Set expressions:** `ValueExpr::array_cat(array, other)` (`array_cat(col, $1)`) next to `array_append`.
+- **Migrations:** DDL was already `{base}[] NOT NULL`; Postgres introspection now reads a `NOT NULL` array back as the list (a nullable array, and `int4[]`, stay unmapped).
+- **Clients:** the Rust, TypeScript and Dart models and inputs carry the list.
+- **Tests:** `crates/cratestack-pg/tests/array_columns{,_rest,_rpc}.rs`, parser and migrate tests, `postgres_introspect.rs`, TypeScript and Dart `array_columns.rs`.
+
 ### Composite primary keys: embedded (SQLite) `@@id([a, b])` models (#1449)
 
 **Additive; no breaking change.** Refs #1449. `include_embedded_schema!` now accepts `@@id([a, b])`. A composite model gets `find_unique`, `update`, `delete` and `upsert` keyed on every key column, plus the table-level `PRIMARY KEY (a, b)` in the generated DDL. The key types implement the new `SqliteKey` trait (a blanket impl covers every single-column key, so single `@id` models are unchanged). REST routes, RPC ops, the generated clients and composite foreign keys are still pending, and the client and CLI generators still refuse `@@id`.

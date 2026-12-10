@@ -32,7 +32,7 @@ fn transition(job_id: i64, seq: i64, state: &str) -> CreateJobTransitionInput {
 }
 
 async fn reset(pool: &PgPool) {
-    query("DROP TABLE IF EXISTS job_transitions, plains")
+    query("DROP TABLE IF EXISTS job_transitions, ck_plains")
         .execute(pool)
         .await
         .expect("drop");
@@ -43,10 +43,10 @@ async fn reset(pool: &PgPool) {
     .execute(pool)
     .await
     .expect("create job_transitions");
-    query("CREATE TABLE plains (id BIGINT PRIMARY KEY, label TEXT NOT NULL)")
+    query("CREATE TABLE ck_plains (id BIGINT PRIMARY KEY, label TEXT NOT NULL)")
         .execute(pool)
         .await
-        .expect("create plains");
+        .expect("create ck_plains");
 }
 
 #[tokio::test]
