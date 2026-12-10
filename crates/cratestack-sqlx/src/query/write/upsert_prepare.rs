@@ -31,7 +31,7 @@ where
     // index. Both upsert flavors (`run_upsert_in_tx` and
     // `run_upsert_do_nothing_in_tx`) call this function first, so this
     // one check covers both.
-    conflict_target.validate()?;
+    conflict_target.validate_for_upsert()?;
 
     // Mirrors `create_record_with_executor` so insert-branch semantics
     // stay identical to `.create()`.

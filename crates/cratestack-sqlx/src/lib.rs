@@ -2,9 +2,11 @@ pub mod sqlx;
 
 mod tls_backend;
 
+mod advisory;
 mod audit;
 pub mod backplane;
 mod bound;
+mod clock;
 mod delegate;
 mod descriptor;
 mod error;
@@ -19,6 +21,7 @@ mod query;
 mod record_policy;
 mod render;
 mod retriable;
+mod set_local;
 #[cfg(feature = "postgis")]
 mod spatial;
 #[cfg(test)]
@@ -73,6 +76,9 @@ mod tests_update_many;
 mod tests_upsert_conflict_predicate;
 pub mod topic;
 mod transaction;
+mod tx_options;
+mod tx_retry;
+mod tx_savepoint;
 
 pub use partial_row::FromPartialPgRow;
 pub use pool_config::PgPoolConfig;
@@ -91,30 +97,36 @@ pub use pgvector;
 #[cfg(feature = "postgis")]
 pub use spatial::Ewkb;
 
+pub use advisory::AdvisoryKey;
 pub use audit::{
     AUDIT_TABLE_DDL, RunInTxOutcome, dispatch_audit_sink, primary_key_from_snapshot, snapshot_model,
 };
+pub use cratestack_core::TransactionIsolation as Isolation;
 pub use error::cratestack_error_from_sqlx;
 pub use idempotency::{SqlxIdempotencyStore, expiry_from};
 pub use isolation::{run_in_isolated_tx, run_in_isolated_tx_with_retries};
 pub use migrations::{
+    BASELINE_DESCRIPTION_PREFIX, BASELINE_ID_SUFFIX, DATABASE_AHEAD_CODE, MIGRATION_LOCK_KEY,
     MIGRATIONS_TABLE_DDL, Migration, MigrationState, MigrationStatus, apply_pending,
-    ensure_migrations_table, status,
+    baseline_migration_id, ensure_migrations_table, is_baseline_row, status,
 };
 pub use record_policy::{
     may_read_some_row, missing_policy_columns, record_readable, refuse_unreadable_subscription,
 };
 pub use transaction::Tx;
+pub use tx_options::TxOptions;
+pub use tx_retry::{MAX_ATTEMPTS_CEILING, RetryPolicy};
 
 pub use cratestack_policy::{PolicyExpr, PolicyLiteral, ReadPolicy, ReadPredicate};
 pub use cratestack_sql::{
     CoalesceExpr, CoalesceFilter, ConflictTarget, CreateDefault, CreateDefaultType,
     CreateModelInput, FieldRef, Filter, FilterExpr, FilterOp, GeneratedDefault, GeneratedValue,
-    IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, ModelColumn, ModelDescriptor,
-    ModelPrimaryKey, NullOrder, OrderClause, Orderable, Projection, RelatedReadScope,
-    RelationFilter, RelationHop, RelationInclude, RelationQuantifier, SortDirection,
-    SqlColumnValue, SqlValue, Unorderable, UpdateModelInput, UpsertModelInput, VectorDistanceExpr,
-    VectorDistanceFilter, VectorMetric, coalesce, is_orderable, order_value_sql, wrap_filter,
+    InsertIfAbsentOutcome, IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, ModelColumn,
+    ModelDescriptor, ModelPrimaryKey, NullOrder, OrderClause, Orderable, Projection,
+    RelatedReadScope, RelationFilter, RelationHop, RelationInclude, RelationQuantifier, SetExpr,
+    SortDirection, SqlColumnValue, SqlValue, Unorderable, UpdateModelInput, UpsertModelInput,
+    ValueExpr, VectorDistanceExpr, VectorDistanceFilter, VectorMetric, coalesce, is_orderable,
+    order_value_sql, wrap_filter,
 };
 /// PostGIS query surface (cratestack#842), gated in `cratestack-sql`
 /// and forwarded through this crate's own `postgis` feature.
@@ -122,17 +134,20 @@ pub use cratestack_sql::{
 pub use cratestack_sql::{SpatialDistanceExpr, SpatialFilter, SpatialPoint, point};
 pub use delegate::{
     ModelDelegate, ScopedAggregate, ScopedAggregateColumn, ScopedAggregateCount, ScopedBatchCreate,
-    ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert, ScopedCreateRecord,
-    ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany, ScopedFindManyWith, ScopedFindUnique,
-    ScopedModelDelegate, ScopedProjectedFindMany, ScopedProjectedFindUnique, ScopedUpdateMany,
-    ScopedUpdateManySet, ScopedUpdateRecord, ScopedUpdateRecordSet, ScopedUpsertRecord,
-    ScopedUpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique,
+    ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert, ScopedClaim,
+    ScopedClaimSet, ScopedCreateRecord, ScopedCreateWithoutReturning, ScopedDeleteMany,
+    ScopedDeleteRecord, ScopedFindMany, ScopedFindManyWith, ScopedFindUnique,
+    ScopedGroupedAggregate, ScopedInsertIfAbsent, ScopedModelDelegate, ScopedProjectedFindMany,
+    ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet, ScopedUpdateRecord,
+    ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing, ViewDelegate,
+    ViewDelegateNoUnique,
 };
 pub use descriptor::{SqlxRuntime, enqueue_event_outbox, ensure_event_outbox_table};
 pub use query::{
-    Aggregate, AggregateColumn, AggregateCount, BatchCreate, BatchDelete, BatchGet, BatchUpdate,
-    BatchUpdateItem, BatchUpsert, CreateRecord, DeleteMany, DeleteRecord, FindMany, FindManyWith,
-    FindUnique, ProjectedFindMany, ProjectedFindUnique, UpdateMany, UpdateManySet, UpdateRecord,
-    UpdateRecordSet, UpsertOutcome, UpsertRecord, UpsertRecordDoNothing,
-    create_record_with_executor, update_record_with_executor,
+    Aggregate, AggregateColumn, AggregateCount, AggregateExpr, BatchCreate, BatchDelete, BatchGet,
+    BatchUpdate, BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord,
+    CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany, FindManyWith, FindUnique,
+    GroupedAggregate, InsertIfAbsent, Lock, NoValues, ProjectedFindMany, ProjectedFindUnique,
+    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
+    UpsertRecordDoNothing, WideInt, agg, create_record_with_executor, update_record_with_executor,
 };

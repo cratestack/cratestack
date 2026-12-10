@@ -1,0 +1,14 @@
+{
+  "name": "definite-array-and-map",
+  "description": "Definite-length array then map.",
+  "input": "820102a1616101",
+  "items": [
+    "820102",
+    "a1616101"
+  ],
+  "kinds": [
+    "output",
+    "output"
+  ],
+  "pending": ""
+}

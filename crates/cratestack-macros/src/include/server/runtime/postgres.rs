@@ -18,6 +18,7 @@ pub(super) fn build_runtime_block(
     let views_module = sub_accessors::views_module(view_accessors);
     let queries_accessor = sub_accessors::queries_accessor(query_accessors);
     let revocations = sub_accessors::postgres_stream_revocations();
+    let tx_options = sub_accessors::transaction_option_methods(quote::format_ident!("runtime"));
 
     quote! {
         #[derive(Clone)]
@@ -77,6 +78,16 @@ pub(super) fn build_runtime_block(
                 F: AsyncFnOnce(&mut ::cratestack::Tx) -> Result<T, ::cratestack::CratestackError>,
             {
                 self.runtime.transaction(body).await
+            }
+
+            #tx_options
+
+            /// The database's `clock_timestamp()` (cratestack#1418), one
+            /// clock shared by every replica, unlike `@default(now())`,
+            /// which is this process's clock. Inside `db.transaction(..)`
+            /// call `tx.now()` (or `tx.transaction_now()`) instead.
+            pub async fn now(&self) -> Result<::cratestack::DateTime, ::cratestack::CratestackError> {
+                self.runtime.now().await
             }
 
             /// Fan out `AuditEvent`s a caller-managed `run_in_tx`

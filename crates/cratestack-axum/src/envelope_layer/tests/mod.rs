@@ -11,6 +11,8 @@ mod fixtures_routes;
 mod hostile;
 mod support;
 mod toy;
+#[cfg(feature = "cose")]
+mod zero_copy;
 
 #[cfg(feature = "cose")]
 mod adversarial;

@@ -59,7 +59,26 @@ impl<'a, M: 'static, PK: 'static, Rel: 'static, RelPK: 'static>
         self
     }
 
-    /// See [`crate::FindManyWith::for_update`].
+    /// A row lock (see `FindUnique::lock`) held until the transaction ends;
+    /// `run_in_tx` only).
+    pub fn lock(mut self, mode: crate::Lock) -> Self {
+        self.request = self.request.lock(mode);
+        self
+    }
+
+    /// See `.lock(..)`: fail at once instead of waiting for a locked row.
+    pub fn nowait(mut self) -> Self {
+        self.request = self.request.nowait();
+        self
+    }
+
+    /// See `.lock(..)`: leave out rows another transaction has locked.
+    pub fn skip_locked(mut self) -> Self {
+        self.request = self.request.skip_locked();
+        self
+    }
+
+    /// Shorthand for `.lock(Lock::Update)`.
     pub fn for_update(mut self) -> Self {
         self.request = self.request.for_update();
         self

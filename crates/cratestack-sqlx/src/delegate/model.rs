@@ -7,8 +7,9 @@
 use cratestack_core::CratestackContext;
 
 use crate::{
-    Aggregate, CreateRecord, DeleteMany, DeleteRecord, FindMany, FindUnique, ModelDescriptor,
-    SqlxRuntime, UpdateMany, UpdateRecord, UpsertRecord,
+    Aggregate, Claim, CreateRecord, CreateWithoutReturning, DeleteMany, DeleteRecord, FindMany,
+    FindUnique, InsertIfAbsent, ModelDescriptor, SqlxRuntime, UpdateMany, UpdateRecord,
+    UpsertRecord,
 };
 
 use super::scoped::ScopedModelDelegate;
@@ -43,7 +44,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             order_by: Vec::new(),
             limit: None,
             offset: None,
-            for_update: false,
+            lock: Default::default(),
         }
     }
 
@@ -52,7 +53,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             id,
-            for_update: false,
+            lock: Default::default(),
             policy_kind: crate::query::ReadPolicyKind::Detail,
         }
     }
@@ -62,6 +63,30 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             input,
+        }
+    }
+
+    /// Plain `INSERT` with no `RETURNING` (cratestack#1443), for a role
+    /// granted INSERT only. See [`CreateWithoutReturning`].
+    pub fn create_without_returning<I>(&self, input: I) -> CreateWithoutReturning<'a, M, PK, I> {
+        CreateWithoutReturning {
+            runtime: self.runtime,
+            descriptor: self.descriptor,
+            input,
+        }
+    }
+
+    /// Lock-free `INSERT ... ON CONFLICT DO NOTHING RETURNING`
+    /// (cratestack#1376): needs only INSERT and SELECT privileges, and
+    /// works on models with a server-generated id (name a unique
+    /// column with `.on_conflict(..)`). See [`InsertIfAbsent`].
+    pub fn insert_if_absent<I>(&self, input: I) -> InsertIfAbsent<'a, M, PK, I> {
+        InsertIfAbsent {
+            runtime: self.runtime,
+            descriptor: self.descriptor,
+            input,
+            conflict_target: cratestack_sql::ConflictTarget::PrimaryKey,
+            read_back: true,
         }
     }
 
@@ -86,6 +111,20 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
         }
     }
 
+    /// Claim a bounded batch in ONE statement: `UPDATE .. WHERE pk IN
+    /// (SELECT .. ORDER BY .. LIMIT .. FOR UPDATE SKIP LOCKED) RETURNING`
+    /// (cratestack#1441). Concurrent claimers get disjoint rows and never
+    /// wait on each other. See [`Claim`].
+    pub fn claim(&self) -> Claim<'a, M, PK> {
+        Claim {
+            runtime: self.runtime,
+            descriptor: self.descriptor,
+            filters: Vec::new(),
+            order_by: Vec::new(),
+            limit: None,
+        }
+    }
+
     /// Bulk UPDATE by predicate. Refuses to run without at least one
     /// filter — table-wide bulk updates are a footgun that should be
     /// written in raw SQL.
@@ -94,6 +133,8 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             filters: Vec::new(),
+            bound: Default::default(),
+            set_exprs: Vec::new(),
         }
     }
 
@@ -127,6 +168,7 @@ impl<'a, M: 'static, PK: 'static> ModelDelegate<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             filters: Vec::new(),
+            bound: Default::default(),
         }
     }
 }

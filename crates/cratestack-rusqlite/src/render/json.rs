@@ -48,7 +48,11 @@ pub(super) fn render_json(
                 }
                 FilterOp::IsNull => sql.push_str(" IS NULL"),
                 FilterOp::IsNotNull => sql.push_str(" IS NOT NULL"),
-                FilterOp::In | FilterOp::Contains | FilterOp::StartsWith | FilterOp::EqOrNull => {
+                FilterOp::In
+                | FilterOp::Contains
+                | FilterOp::StartsWith
+                | FilterOp::EqOrNull
+                | FilterOp::IsNotDistinctFrom => {
                     unreachable!("JsonFilter::GetText built with unsupported op {:?}", op,);
                 }
             }

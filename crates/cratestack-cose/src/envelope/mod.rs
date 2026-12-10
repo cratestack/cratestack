@@ -14,6 +14,7 @@ use serde::Serialize;
 use crate::alg::CoseMode;
 use crate::keys::{CoseSigner, CoseVerifierResolver};
 use crate::seal::PAYLOAD_CAPACITY_HINT;
+use crate::seal_parts::SealedParts;
 use cratestack_core::RequestNonce;
 
 pub use builder::CoseEnvelopeBuilder;
@@ -132,6 +133,21 @@ impl CoseEnvelope {
             Ok(())
         })
         .await
+    }
+
+    /// [`seal_response`](Self::seal_response) without copying the payload:
+    /// the COSE message is `head ‖ payload ‖ tail`, and only `head` and
+    /// `tail` are built here. The caller sends the three as they are (a
+    /// vectored or chunked body) or joins them with
+    /// [`SealedParts::to_bytes`]; the bytes are identical to
+    /// `seal_response`'s. The payload is read for the signature and not
+    /// retained.
+    pub async fn seal_response_parts(
+        &self,
+        payload: &Bytes,
+        bind: &Binding<'_>,
+    ) -> Result<SealedParts, CratestackError> {
+        crate::seal_parts::seal_parts(&self.inner, bind, false, payload).await
     }
 
     /// [`seal_request`](Self::seal_request) for a value `codec` has not

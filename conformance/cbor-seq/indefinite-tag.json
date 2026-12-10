@@ -1,0 +1,6 @@
+{
+  "name": "indefinite-tag",
+  "description": "0xdf is not a valid head for major type 6.",
+  "input": "df00",
+  "error": "malformed"
+}

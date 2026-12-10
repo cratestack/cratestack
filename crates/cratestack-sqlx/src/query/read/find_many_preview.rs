@@ -50,9 +50,7 @@ pub(super) fn preview_sql<M, PK>(find: &FindMany<'_, M, PK>) -> String {
         (None, None) => {}
     }
 
-    if find.for_update {
-        sql.push_str(" FOR UPDATE");
-    }
+    sql.push_str(&find.lock.sql());
 
     sql
 }
@@ -62,12 +60,14 @@ pub(super) fn preview_scoped_sql<M, PK>(
     ctx: &CratestackContext,
 ) -> String {
     let order_by = find.effective_order_by();
-    render_scoped_select_sql(
+    let mut sql = render_scoped_select_sql(
         find.descriptor,
         &find.filters,
         &order_by,
         find.limit,
         find.offset,
         ctx,
-    )
+    );
+    sql.push_str(&find.lock.sql());
+    sql
 }

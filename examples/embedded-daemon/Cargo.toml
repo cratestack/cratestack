@@ -25,7 +25,7 @@ clap = { workspace = true }
 cratestack = { package = "cratestack-sqlite", path = "../../crates/cratestack-sqlite" }
 cratestack-macros = { path = "../../crates/cratestack-macros" }
 cratestack-rusqlite = { path = "../../crates/cratestack-rusqlite" }
-notify = "8"
+notify = "9"
 serde = { workspace = true }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time", "signal"] }
 tracing = { workspace = true }

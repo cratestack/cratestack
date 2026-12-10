@@ -11,9 +11,12 @@ use super::scoped_aggregate::ScopedAggregate;
 use super::scoped_batch::{
     ScopedBatchCreate, ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert,
 };
+use super::scoped_claim::ScopedClaim;
+use super::scoped_create_without_returning::ScopedCreateWithoutReturning;
 use super::scoped_delete::{ScopedDeleteMany, ScopedDeleteRecord};
 use super::scoped_find_many::ScopedFindMany;
 use super::scoped_find_unique::ScopedFindUnique;
+use super::scoped_insert_if_absent::ScopedInsertIfAbsent;
 use super::scoped_update_many::ScopedUpdateMany;
 use super::scoped_upsert::ScopedUpsertRecord;
 use super::scoped_writes::{ScopedCreateRecord, ScopedUpdateRecord};
@@ -49,12 +52,33 @@ impl<'a, M: 'static, PK: 'static> ScopedModelDelegate<'a, M, PK> {
         ScopedCreateRecord::new(self.delegate.create(input), self.ctx.clone())
     }
 
+    /// Plain `INSERT` with no `RETURNING`; see [`crate::CreateWithoutReturning`].
+    pub fn create_without_returning<I>(
+        &self,
+        input: I,
+    ) -> ScopedCreateWithoutReturning<'a, M, PK, I> {
+        ScopedCreateWithoutReturning::new(
+            self.delegate.create_without_returning(input),
+            self.ctx.clone(),
+        )
+    }
+
+    /// Lock-free insert-if-absent; see [`crate::InsertIfAbsent`].
+    pub fn insert_if_absent<I>(&self, input: I) -> ScopedInsertIfAbsent<'a, M, PK, I> {
+        ScopedInsertIfAbsent::new(self.delegate.insert_if_absent(input), self.ctx.clone())
+    }
+
     pub fn upsert<I>(&self, input: I) -> ScopedUpsertRecord<'a, M, PK, I> {
         ScopedUpsertRecord::new(self.delegate.upsert(input), self.ctx.clone())
     }
 
     pub fn update(&self, id: PK) -> ScopedUpdateRecord<'a, M, PK> {
         ScopedUpdateRecord::new(self.delegate.update(id), self.ctx.clone())
+    }
+
+    /// Bounded one-statement `SKIP LOCKED` claim; see [`crate::Claim`].
+    pub fn claim(&self) -> ScopedClaim<'a, M, PK> {
+        ScopedClaim::new(self.delegate.claim(), self.ctx.clone())
     }
 
     pub fn update_many(&self) -> ScopedUpdateMany<'a, M, PK> {

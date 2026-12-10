@@ -1,0 +1,26 @@
+// `include_embedded_schema!`'s generated `store` module (cratestack#1382).
+// Driven by `store_bootstrap.rs`.
+
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+model Notebook {
+  id Int @id
+  slug String @unique @map("notebook_slug")
+  title String
+
+  @@map("notebooks")
+}
+
+model Entry {
+  id Int @id
+  notebookId Int
+  topic String
+  body String
+  notebook Notebook @relation(fields:[notebookId],references:[id])
+
+  @@unique([notebookId, topic])
+  @@index([topic])
+}

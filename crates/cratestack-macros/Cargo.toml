@@ -122,6 +122,9 @@ mcp = []
 
 [dependencies]
 cratestack-core.workspace = true
+# Projects a schema's `@unique`/`@@unique`/`@@index` into the index DDL the
+# embedded `store` module creates, so the naming matches `cratestack migrate`.
+cratestack-migrate.workspace = true
 cratestack-parser.workspace = true
 cratestack-policy.workspace = true
 proc-macro2.workspace = true

@@ -3,6 +3,7 @@
 
 use cratestack_core::{CratestackContext, CratestackError};
 
+use super::scoped_grouped_aggregate::ScopedGroupedAggregate;
 use crate::{Aggregate, AggregateColumn, AggregateCount, Filter, FilterExpr, sqlx};
 
 #[derive(Clone)]
@@ -14,6 +15,17 @@ pub struct ScopedAggregate<'a, M: 'static, PK: 'static> {
 impl<'a, M: 'static, PK: 'static> ScopedAggregate<'a, M, PK> {
     pub(super) fn new(request: Aggregate<'a, M, PK>, ctx: CratestackContext) -> Self {
         Self { request, ctx }
+    }
+
+    /// `GROUP BY <cols>` returning typed rows; follow with `.select([..])`.
+    pub fn group_by<C: cratestack_sql::IntoColumnName>(
+        self,
+        columns: impl IntoIterator<Item = C>,
+    ) -> ScopedGroupedAggregate<'a, M, PK> {
+        ScopedGroupedAggregate {
+            request: self.request.group_by(columns),
+            ctx: self.ctx,
+        }
     }
 
     pub fn count(self) -> ScopedAggregateCount<'a, M, PK> {

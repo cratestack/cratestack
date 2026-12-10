@@ -13,16 +13,38 @@ pub struct FindUnique<'a, M: 'static, PK: 'static> {
     pub(crate) runtime: &'a SqlxRuntime,
     pub(crate) descriptor: &'static dyn ReadSource<M, PK>,
     pub(crate) id: PK,
-    pub(crate) for_update: bool,
+    pub(crate) lock: super::RowLock,
     pub(crate) policy_kind: ReadPolicyKind,
 }
 
 impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
-    /// Emit `SELECT ... FOR UPDATE`. See `FindMany::for_update` for
-    /// the tx-pairing caveat.
-    pub fn for_update(mut self) -> Self {
-        self.for_update = true;
+    /// Take a row lock on every matched row, held until the surrounding
+    /// transaction commits or rolls back. Needs `run_in_tx` (or an
+    /// `@isolation` procedure): `.run()` on the bare pool returns an error,
+    /// because the lock would end with the statement. The read policy is
+    /// applied as usual, so only the rows it returns are locked.
+    pub fn lock(mut self, mode: crate::Lock) -> Self {
+        self.lock.set(mode);
         self
+    }
+
+    /// With [`Self::lock`]: fail at once (SQLSTATE `55P03`) instead of
+    /// waiting when a row is locked by another transaction.
+    pub fn nowait(mut self) -> Self {
+        self.lock.nowait();
+        self
+    }
+
+    /// With [`Self::lock`]: leave out the rows another transaction has
+    /// locked instead of waiting for them.
+    pub fn skip_locked(mut self) -> Self {
+        self.lock.skip_locked();
+        self
+    }
+
+    /// Shorthand for `.lock(Lock::Update)`.
+    pub fn for_update(self) -> Self {
+        self.lock(crate::Lock::Update)
     }
 
     /// Evaluate against the schema's `detail` policy slice (the
@@ -48,9 +70,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
             self.descriptor.table_name(),
             self.descriptor.primary_key(),
         );
-        if self.for_update {
-            sql.push_str(" FOR UPDATE");
-        }
+        sql.push_str(&self.lock.sql());
         sql
     }
 
@@ -82,9 +102,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
                 self.descriptor.primary_key()
             ));
         }
-        if self.for_update {
-            sql.push_str(" FOR UPDATE");
-        }
+        sql.push_str(&self.lock.sql());
         sql
     }
 
@@ -98,6 +116,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
         if let Some(bound) = self.runtime.bound() {
             return crate::bound::in_bound_savepoint!(bound, |sp| self.run_in_tx(sp, ctx));
         }
+        self.lock.refuse_on_pool()?;
         let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT ");
         query
             .push(self.descriptor.select_projection())
@@ -112,9 +131,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
             self.policy_kind,
         );
         query.push(" LIMIT 1");
-        if self.for_update {
-            query.push(" FOR UPDATE");
-        }
+        query.push(self.lock.sql());
 
         query
             .build_query_as::<M>()
@@ -132,6 +149,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
         for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow>,
         PK: Send + sqlx::Type<sqlx::Postgres> + for<'q> sqlx::Encode<'q, sqlx::Postgres>,
     {
+        self.lock.validate()?;
         let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("SELECT ");
         query
             .push(self.descriptor.select_projection())
@@ -146,9 +164,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
             self.policy_kind,
         );
         query.push(" LIMIT 1");
-        if self.for_update {
-            query.push(" FOR UPDATE");
-        }
+        query.push(self.lock.sql());
 
         query
             .build_query_as::<M>()

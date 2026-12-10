@@ -58,7 +58,7 @@ impl<'a, V: 'static, PK: 'static> ViewDelegate<'a, V, PK> {
             order_by: Vec::new(),
             limit: None,
             offset: None,
-            for_update: false,
+            lock: Default::default(),
         }
     }
 
@@ -70,7 +70,7 @@ impl<'a, V: 'static, PK: 'static> ViewDelegate<'a, V, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             id,
-            for_update: false,
+            lock: Default::default(),
             policy_kind: crate::query::ReadPolicyKind::Detail,
         }
     }
@@ -148,7 +148,7 @@ impl<'a, V: 'static> ViewDelegateNoUnique<'a, V> {
             order_by: Vec::new(),
             limit: None,
             offset: None,
-            for_update: false,
+            lock: Default::default(),
         }
     }
 }

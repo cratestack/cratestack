@@ -1,0 +1,14 @@
+{
+  "name": "cose-sign1-item",
+  "description": "An item that is itself a tagged COSE_Sign1 (tag 18): one output item, not misclassified as the 48900 error.",
+  "input": "01d28443a10126a041704100",
+  "items": [
+    "01",
+    "d28443a10126a041704100"
+  ],
+  "kinds": [
+    "output",
+    "output"
+  ],
+  "pending": ""
+}

@@ -12,9 +12,10 @@ pub use cratestack_axum::__envelope_layer_fn_body as envelope_layer_fn_body;
 /// `subscription procedure` is served through (slice S4), the only
 /// subscriptions a `db = None` schema has.
 pub use cratestack_axum::rpc::{
-    SseCodec, StreamBounds, SubscribeBinding, decode_subscribe_open_body, encode_subscribe_error,
-    negotiate_subscribe_binding, procedure_feed, procedure_input_query, procedure_query_args,
-    serve_subscription_with, subscribe_input_query, until_credential_expires, until_principal_ends,
+    SseCodec, StreamBounds, SubscribeBinding, admit_subscribe_stream, decode_subscribe_open_body,
+    encode_subscribe_error, negotiate_subscribe_binding, procedure_feed, procedure_input_query,
+    procedure_query_args, serve_subscription_admitted, serve_subscription_with,
+    subscribe_input_query, until_credential_expires, until_principal_ends,
 };
 /// Re-exports for the macro-emitted RPC batch dispatcher
 /// (`crates/cratestack-macros/src/include/server/rpc_module/batch.rs`).

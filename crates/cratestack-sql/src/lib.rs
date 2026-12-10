@@ -52,7 +52,7 @@ pub use relation_path::{
 };
 pub use relation_scope::RelatedReadScope;
 pub use values::{
-    ConflictTarget, CreateModelInput, DecimalLike, FilterValue, IntoSqlValue, ModelPrimaryKey,
-    Projection, RelationInclude, SqlColumnValue, SqlValue, UpdateModelInput, UpsertModelInput,
-    find_duplicate_sql_value,
+    ConflictTarget, CreateModelInput, DecimalLike, FilterValue, InsertIfAbsentOutcome,
+    IntoSqlValue, ModelPrimaryKey, Projection, RelationInclude, SetExpr, SqlColumnValue, SqlValue,
+    UpdateModelInput, UpsertModelInput, ValueExpr, find_duplicate_sql_value,
 };

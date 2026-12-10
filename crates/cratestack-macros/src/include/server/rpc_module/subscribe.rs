@@ -58,9 +58,10 @@ pub(super) fn build_subscribe_block(
             let body: &[u8] = &[];
             let method = "GET";
             #authenticate
-            ::cratestack::__private::serve_subscription_with(
+            ::cratestack::__private::serve_subscription_admitted(
                 binding,
                 &client_ip_ctx.extensions,
+                slot,
                 #dispatcher.open_query(&op_id, raw_query, ctx, binding.codec()),
             ).await
         }
@@ -94,9 +95,10 @@ pub(super) fn build_subscribe_block(
             let method = "POST";
             #authenticate
             let open = ::cratestack::SubscriptionOpen { op_id, input, ctx };
-            ::cratestack::__private::serve_subscription_with(
+            ::cratestack::__private::serve_subscription_admitted(
                 binding,
                 &client_ip_ctx.extensions,
+                slot,
                 ::cratestack::SubscriptionDispatcher::open(
                     &#dispatcher, open, binding.codec(),
                 ),
@@ -129,7 +131,8 @@ fn no_subscriptions_block() -> proc_macro2::TokenStream {
 }
 
 /// Negotiates the binding from `Accept`, then authenticates the canonical
-/// request into `ctx`.
+/// request into `ctx`, then admits the stream under the optional
+/// per-principal cap (cratestack#1424): a refusal is 429 before any frame.
 fn authenticate_tokens() -> proc_macro2::TokenStream {
     quote! {
         let binding = match ::cratestack::__private::negotiate_subscribe_binding(&headers) {
@@ -144,6 +147,14 @@ fn authenticate_tokens() -> proc_macro2::TokenStream {
                 let error: ::cratestack::CratestackError = error.into();
                 return ::cratestack::__private::encode_subscribe_error(&error);
             }
+        };
+        let slot = match ::cratestack::__private::admit_subscribe_stream(
+            &client_ip_ctx.extensions,
+            &ctx,
+            client_ip_ctx.peer.map(|peer| peer.ip()),
+        ) {
+            Ok(slot) => slot,
+            Err(error) => return ::cratestack::__private::encode_subscribe_error(&error),
         };
     }
 }

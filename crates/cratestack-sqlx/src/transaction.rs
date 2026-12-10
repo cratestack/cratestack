@@ -89,7 +89,7 @@ use crate::sqlx;
 /// the module doc comment) — this is an implementation detail, not an
 /// invitation to import `sqlx` yourself. Nothing about the public
 /// `db.transaction(...)` call site requires it.
-pub struct Tx(sqlx::Transaction<'static, sqlx::Postgres>);
+pub struct Tx(pub(crate) sqlx::Transaction<'static, sqlx::Postgres>);
 
 impl Tx {
     pub(crate) fn new(inner: sqlx::Transaction<'static, sqlx::Postgres>) -> Self {
@@ -147,8 +147,29 @@ impl SqlxRuntime {
     where
         F: AsyncFnOnce(&mut Tx) -> Result<T, CratestackError>,
     {
+        self.transaction_with(crate::TxOptions::new(), body).await
+    }
+
+    /// [`Self::transaction`] with per-transaction options: isolation level,
+    /// read-only, `lock_timeout`, `statement_timeout` and an expected-level
+    /// assertion (cratestack#1444). See [`crate::TxOptions`]. Does not
+    /// retry; [`Self::transaction_with_retry`] does.
+    pub async fn transaction_with<F, T>(
+        &self,
+        options: crate::TxOptions,
+        body: F,
+    ) -> Result<T, CratestackError>
+    where
+        F: AsyncFnOnce(&mut Tx) -> Result<T, CratestackError>,
+    {
+        options.validate()?;
         if let Some(bound) = self.bound() {
-            return crate::bound::nested_in_bound(bound, body).await;
+            options.require_inherit_only()?;
+            return crate::bound::nested_in_bound(bound, async |tx: &mut Tx| {
+                options.check_expected(tx).await?;
+                body(tx).await
+            })
+            .await;
         }
         let inner = self
             .pool()
@@ -157,7 +178,11 @@ impl SqlxRuntime {
             .map_err(cratestack_error_from_sqlx)?;
         let mut tx = Tx(inner);
 
-        match body(&mut tx).await {
+        let result = match options.apply(&mut tx).await {
+            Ok(()) => body(&mut tx).await,
+            Err(error) => Err(error),
+        };
+        match result {
             Ok(value) => {
                 tx.0.commit().await.map_err(cratestack_error_from_sqlx)?;
                 Ok(value)
