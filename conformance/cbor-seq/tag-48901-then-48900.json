@@ -1,0 +1,14 @@
+{
+  "name": "tag-48901-then-48900",
+  "description": "A checkpoint and the unsigned error sentinel are different kinds, even back to back.",
+  "input": "d9bf05d2844101a04040d9bf04a164636f64656178",
+  "items": [
+    "d9bf05d2844101a04040",
+    "d9bf04a164636f64656178"
+  ],
+  "kinds": [
+    "checkpoint",
+    "error"
+  ],
+  "pending": ""
+}

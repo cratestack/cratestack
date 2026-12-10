@@ -217,6 +217,12 @@ class CratestackRpcHttpAdapter implements CratestackRpcAdapter {
         CborSeqStreamTransformer(decoder),
       )) {
         final tag = _cratestackReadLeadingTag(item);
+        if (tag != null && tag.$1 == cratestackRpcStreamCheckpointTag) {
+          throw const FormatException(
+            'a signed chain-mode cbor-seq stream (Tag 48901 checkpoint) '
+            'cannot be read as plain items; verify it in Rust',
+          );
+        }
         if (tag != null && tag.$1 == cratestackRpcStreamErrorTag) {
           // The stream-error sentinel is always the last item.
           final error = await _decodeBody(

@@ -77,9 +77,19 @@ pub(super) fn build_batch_block() -> proc_macro2::TokenStream {
             if headers.get(::cratestack::axum::http::header::CONTENT_TYPE).is_some()
                 && headers.get("idempotency-key").is_some()
             {
+                // A cbor-seq batch's refusal is an ordinary body (`batch_seq`).
+                let mut error_headers = headers.clone();
+                if ::cratestack::__private::is_cbor_seq_batch(&headers) {
+                    error_headers.insert(
+                        ::cratestack::axum::http::header::ACCEPT,
+                        ::cratestack::axum::http::HeaderValue::from_static(
+                            "application/cbor, application/json;q=0.5",
+                        ),
+                    );
+                }
                 return rpc_dispatch_error(
                     &state,
-                    &headers,
+                    &error_headers,
                     ::cratestack::CratestackError::BadRequest(
                         "Idempotency-Key header is not supported on /rpc/batch; \
                          use the per-frame `idem` field instead".to_owned(),

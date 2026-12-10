@@ -5,9 +5,10 @@
 //! The upload is built from the whole `requests` slice and sent as one body;
 //! what is incremental is the server's reading and the answers read here.
 //! An application that produces frames over time can keep calling this with
-//! smaller slices or drive the endpoint itself. The request is signed
-//! against an empty body (the server authenticates before the body has
-//! arrived), so a body-hash-bound authorizer does not fit a streamed batch.
+//! smaller slices or drive the endpoint itself. The request is signed over
+//! the body it carries; the server authenticates before the body has
+//! arrived, against an empty one, so a body-hash-bound authorizer refuses a
+//! streamed batch rather than accept a signature that covers no frame.
 
 use cratestack_codec_cbor::{CborCodec, CborSeqChunkDecoder};
 use cratestack_core::CratestackCodec;

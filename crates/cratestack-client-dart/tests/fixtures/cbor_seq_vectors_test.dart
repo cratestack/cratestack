@@ -19,6 +19,10 @@ const required = <String>[
   'truncated-final-item',
   'cose-sign1-item',
   'cose-sign1-wrapping-48900',
+  'tag-48901-checkpoint',
+  'cose-sign1-wrapping-48901',
+  'tag-48901-nested-in-array',
+  'tag-48901-then-48900',
 ];
 
 Uint8List fromHex(String text) => Uint8List.fromList(<int>[
@@ -27,18 +31,20 @@ Uint8List fromHex(String text) => Uint8List.fromList(<int>[
 
 String toHex(Uint8List bytes) => bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 
-/// `error` when [item] leads with Tag(48900), else `output` (a COSE_Sign1,
-/// tag 18, is an ordinary item).
+/// `error` when [item] leads with Tag(48900), `checkpoint` for Tag(48901)
+/// (ADR 0006 chain mode), else `output` (a COSE_Sign1, tag 18, is an
+/// ordinary item).
 String kindOf(Uint8List item) {
   if (item.isEmpty || item[0] >> 5 != 6) return 'output';
   final info = item[0] & 0x1f;
-  if (info <= 23) return info == cratestackRpcStreamErrorTag ? 'error' : 'output';
+  if (info <= 23) return 'output';
   final width = const <int, int>{24: 1, 25: 2, 26: 4, 27: 8}[info]!;
   var tag = 0;
   for (var i = 0; i < width; i++) {
     tag = tag * 256 + item[1 + i];
   }
-  return tag == cratestackRpcStreamErrorTag ? 'error' : 'output';
+  if (tag == cratestackRpcStreamErrorTag) return 'error';
+  return tag == cratestackRpcStreamCheckpointTag ? 'checkpoint' : 'output';
 }
 
 /// The items and pending length, or `null` when the scanner rejects the stream.

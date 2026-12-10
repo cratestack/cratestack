@@ -371,6 +371,16 @@ path = "tests/cose_client_failures.rs"
 required-features = ["cose"]
 
 [[test]]
+name = "cose_client_chain_rpc"
+path = "tests/cose_client_chain_rpc.rs"
+required-features = ["cose"]
+
+[[test]]
+name = "cose_client_chain_rest"
+path = "tests/cose_client_chain_rest.rs"
+required-features = ["cose"]
+
+[[test]]
 name = "cose_client_mount"
 path = "tests/cose_client_mount.rs"
 required-features = ["cose"]

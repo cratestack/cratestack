@@ -10,6 +10,8 @@ use cratestack_core::{
 use reqwest::header::{CONTENT_TYPE, HeaderMap};
 
 use super::ClientEnvelope;
+
+const CBOR_SEQ: &str = "application/cbor-seq";
 use crate::envelope_error::EnvelopeError;
 use crate::error::ClientError;
 
@@ -89,6 +91,38 @@ impl PendingResponse {
             payload_type,
             body: opened.payload,
         })
+    }
+
+    /// The verifier of the signed stream (status and request as for
+    /// [`open`](Self::open); `Cratestack-Payload-Type` must be
+    /// `application/cbor-seq`) that answers this call: the
+    /// answer's `Content-Type` is the caller's to have checked. A Mac0
+    /// envelope cannot verify a chain: [`EnvelopeError::StreamsUnsupported`].
+    pub(crate) fn chain_verifier(
+        self,
+        status: u16,
+        headers: &HeaderMap,
+    ) -> Result<cratestack_cose::ChainVerifier, ClientError> {
+        // The chain covers cbor-seq items, a type no call can advertise (a
+        // stream is not a sealable payload type), so the answer must name it
+        // exactly: the binding is rebuilt with it, and a wrong one fails.
+        let mut values = headers.get_all(PAYLOAD_TYPE_HEADER).iter();
+        match (values.next(), values.next()) {
+            (Some(value), None) if value.as_bytes() == CBOR_SEQ.as_bytes() => {}
+            (Some(value), _) => return Err(unexpected(&String::from_utf8_lossy(value.as_bytes()))),
+            (None, _) => return Err(unexpected(DEFAULT_PAYLOAD_MEDIA_TYPE)),
+        }
+        let mut answer = self.binding;
+        answer.payload_media_type = Cow::Borrowed(CBOR_SEQ);
+        answer.response = Some(ResponseBinding {
+            request: self.request,
+            status,
+        });
+        self.envelope
+            .cose()
+            .chain_verifier(answer)
+            .map_err(open_error)?
+            .ok_or_else(|| EnvelopeError::StreamsUnsupported.into())
     }
 
     /// The type the response says it is sealed under, if the call asked for

@@ -5,6 +5,7 @@
 //! client or server crate.
 
 use cratestack_core::CratestackError;
+use cratestack_core::rpc::StreamFrameKind;
 
 use crate::depth::check_depth;
 
@@ -95,6 +96,22 @@ impl CborSeqChunkDecoder {
             self.buffer.drain(..consumed);
         }
         (items, failure)
+    }
+
+    /// [`feed_chunk`](Self::feed_chunk), each item classified: a data item,
+    /// the unsigned `Tag(48900)` error sentinel, or a `Tag(48901)` chain
+    /// checkpoint (ADR 0006 §6). A checkpoint is never a data item. This
+    /// only frames and classifies; verifying a chain is
+    /// `cratestack_cose::ChainVerifier`'s.
+    pub fn feed_frames(
+        &mut self,
+        chunk: &[u8],
+    ) -> Result<Vec<(StreamFrameKind, Vec<u8>)>, CratestackError> {
+        Ok(self
+            .feed_chunk(chunk)?
+            .into_iter()
+            .map(|frame| (StreamFrameKind::of(&frame), frame))
+            .collect())
     }
 
     /// Bytes currently buffered (waiting for frame completion). After

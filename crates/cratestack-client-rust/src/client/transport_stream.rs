@@ -67,8 +67,10 @@ where
 
     /// [`Self::request_streamed_compact`] for a body that is not the
     /// codec's own: `upload` names its `Content-Type` (a cbor-seq batch,
-    /// cratestack#1000). The server authenticates such an upload before the
-    /// body arrives, so the request is signed against an empty body.
+    /// cratestack#1000). The request is signed over the body it carries, as
+    /// any other: the server authenticates such an upload against an empty
+    /// body, so a provider that binds the body hash refuses it instead of
+    /// accepting a signature that covers none of the frames.
     pub(crate) async fn request_streamed_as(
         &self,
         method: Method,
@@ -101,10 +103,7 @@ where
             }
             None => (body, upload.unwrap_or(C::CONTENT_TYPE), accept.to_owned()),
         };
-        let signed: Option<&[u8]> = match upload {
-            Some(_) => body.is_some().then_some(&[]),
-            None => body.as_deref(),
-        };
+        let signed: Option<&[u8]> = body.as_deref();
         let mut header_map = self
             .build_header_map_as(
                 &method,

@@ -19,6 +19,16 @@ pub(super) fn build_seq_fn() -> proc_macro2::TokenStream {
             C: HttpTransport,
             Auth: ::cratestack::AuthProvider,
         {
+            // A refusal of the batch itself is an ordinary error body: an
+            // `Accept: application/cbor-seq` names no codec one could be
+            // written in, so `rpc_dispatch_error` would answer 406.
+            let mut error_headers = headers.clone();
+            error_headers.insert(
+                ::cratestack::axum::http::header::ACCEPT,
+                ::cratestack::axum::http::HeaderValue::from_static(
+                    "application/cbor, application/json;q=0.5",
+                ),
+            );
             // The body has not arrived, so the envelope is authenticated
             // against an empty one (as a subscription's `GET` is): a
             // provider whose verdict binds the body hash cannot verify a
@@ -35,7 +45,7 @@ pub(super) fn build_seq_fn() -> proc_macro2::TokenStream {
                 Ok(ctx) => ::cratestack::enrich_context_from_envelope(ctx, &client_ip_ctx.extensions),
                 Err(error) => {
                     let error: ::cratestack::CratestackError = error.into();
-                    return rpc_dispatch_error(&state, &headers, error);
+                    return rpc_dispatch_error(&state, &error_headers, error);
                 }
             };
             let cached_auth = ::cratestack::CachedAuthProvider::new(batch_ctx);
@@ -61,7 +71,7 @@ pub(super) fn build_seq_fn() -> proc_macro2::TokenStream {
             };
             match ::cratestack::__private::serve_cbor_seq_batch(&state.codec, body, dispatch) {
                 Ok(response) => response,
-                Err(error) => rpc_dispatch_error(&state, &headers, error),
+                Err(error) => rpc_dispatch_error(&state, &error_headers, error),
             }
         }
     }
