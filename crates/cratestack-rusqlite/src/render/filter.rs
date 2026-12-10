@@ -4,6 +4,7 @@ use std::fmt::Write;
 
 use cratestack_sql::{Dialect, FilterExpr, FilterOp, FilterValue, SqlValue};
 
+use super::filter_group::render_group;
 use super::{coalesce::render_coalesce, json::render_json, relation::render_relation};
 
 pub(crate) fn render_filter_expr(
@@ -182,22 +183,4 @@ pub(super) fn render_binary(
     dialect.write_placeholder(sql, *bind_index);
     *bind_index += 1;
     binds.push(value.clone());
-}
-
-fn render_group(
-    dialect: &dyn Dialect,
-    filters: &[FilterExpr],
-    joiner: &str,
-    sql: &mut String,
-    binds: &mut Vec<SqlValue>,
-    bind_index: &mut usize,
-) {
-    sql.push('(');
-    for (idx, filter) in filters.iter().enumerate() {
-        if idx > 0 {
-            sql.push_str(joiner);
-        }
-        render_filter_expr(dialect, filter, sql, binds, bind_index);
-    }
-    sql.push(')');
 }

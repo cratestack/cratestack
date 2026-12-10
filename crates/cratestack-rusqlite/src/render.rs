@@ -13,6 +13,7 @@ mod coalesce;
 mod delete;
 mod delete_many;
 mod filter;
+mod filter_group;
 mod insert;
 mod insert_if_absent;
 mod json;

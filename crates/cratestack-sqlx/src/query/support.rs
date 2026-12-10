@@ -3,7 +3,7 @@
 //!
 //! - [`conditions`]: `WHERE` assembly + per-action authorization
 //!   probe.
-//! - [`filter`] / [`filter_subkinds`]: filter-expression pushers.
+//! - [`filter`] / [`filter_subkinds`] / [`filter_coalesce`]: filter-expression pushers.
 //! - [`policy`] / [`policy_predicate`] / [`policy_relation`]:
 //!   allow/deny dispatch + per-predicate emission + relation EXISTS.
 //! - [`order`]: ORDER BY / LIMIT / OFFSET helpers.
@@ -26,6 +26,7 @@ mod create_eval;
 mod db;
 mod decimal_bind;
 mod filter;
+mod filter_coalesce;
 mod filter_subkinds;
 mod order;
 mod policy;
