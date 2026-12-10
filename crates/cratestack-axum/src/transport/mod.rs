@@ -34,6 +34,16 @@ pub const CBOR_SEQUENCE_CONTENT_TYPE: &str = "application/cbor-seq";
 #[derive(Clone, Copy)]
 pub(crate) struct StreamedResponseMarker;
 
+/// Marker inserted into `Response::extensions()` by the `application/cbor-seq`
+/// subscription binding (`rpc::cbor_seq_subscription`), so the envelope layer
+/// can tell a subscription's frames from a `@stream`'s items when it
+/// chain-signs them (cratestack#1020): a subscription's `ready` frame is
+/// checkpointed at once, because a client waits for it to resolve its open.
+/// An extension for the same reason as [`StreamedResponseMarker`]: it has no
+/// wire form.
+#[derive(Clone, Copy)]
+pub(crate) struct SubscriptionStreamMarker;
+
 pub use encode_sequence::{
     encode_transport_sequence_result, encode_transport_sequence_result_with_status,
     encode_transport_sequence_result_with_status_for,

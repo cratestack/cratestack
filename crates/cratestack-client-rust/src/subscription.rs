@@ -10,6 +10,8 @@
 //! is never a reason to fall back. `CborSeq` is chosen, never fallen back to.
 
 mod cbor_seq;
+#[cfg(feature = "cose")]
+mod chain;
 mod failure;
 mod frames;
 mod open;
@@ -68,11 +70,12 @@ pub struct SubscriptionTarget {
     pub sse_query: Option<String>,
     /// The socket path: `/rpc/ws`, or `/$ws` on REST.
     pub socket_path: &'static str,
-    /// The `@frames` mode the schema declares, which is what makes a signed
-    /// open possible: a client with an envelope opens only a subscription
-    /// marked `Some(FramesMode::Unsigned)` and refuses any other with
-    /// [`EnvelopeError::StreamsUnsupported`](crate::EnvelopeError), sending
-    /// nothing (cratestack#1378). Ignored by a client with no envelope.
+    /// The `@frames` mode the schema declares. A client with an envelope
+    /// reads a subscription marked `Some(FramesMode::Unsigned)` as unsigned
+    /// frames (cratestack#1378), and any other as a signed chain
+    /// (cratestack#1020) when its envelope can sign one, refusing it with
+    /// [`EnvelopeError::StreamsUnsupported`](crate::EnvelopeError) otherwise,
+    /// sending nothing. Ignored by a client with no envelope.
     pub frames: Option<FramesMode>,
     /// The route a signed open binds: `subscribe/<op_id>` on RPC, the route
     /// template (`/$procs/<name>`) on REST. Unused without an envelope.

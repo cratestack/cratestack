@@ -83,8 +83,9 @@ pub(super) async fn handle<S: Inner>(
     let accept = signed_subscription::single_accept(&parts.headers);
     // Chain mode is the client's opt-in (ADR 0006 §6): the handler is then
     // offered `application/cbor-seq` first, and a route that does not stream
-    // still answers one sealed message.
-    let chain = media::accept_names_chain(&parts.headers) && !inputs.route.is_subscription();
+    // still answers one sealed message. A subscription is a stream too: its
+    // cbor-seq frames are chain-signed (cratestack#1020).
+    let chain = media::accept_names_chain(&parts.headers);
     let negotiated = inputs.payload.accept();
     let handler_accept = match chain {
         true => format!(
@@ -122,10 +123,13 @@ pub(super) async fn handle<S: Inner>(
             .seal_error(StatusCode::UNSUPPORTED_MEDIA_TYPE, error)
             .await;
     }
-    // A signed subscription open streams plain frames, and only a marked one
-    // (`@frames(unsigned)`) may; any other is refused before its handler runs
-    // (API-review decision), not after.
+    // A signed subscription open that did not ask for a chain streams plain
+    // frames, and only a marked one (`@frames(unsigned)`) may; any other is
+    // refused before its handler runs (API-review decision), not after. One
+    // that asked for a chain is served below like a `@stream`, marked or not:
+    // a signature over every frame is stronger than the opt-out.
     match signed_subscription::lookup(&config, &sealer.inputs.method, &sealer.inputs.route) {
+        _ if sealer.chain => signed_subscription::set_deadline(&config, &mut parts.extensions),
         Frames::Marked => {
             return signed_subscription::handle(
                 &config, inner, parts, payload, signer, sealer, accept,

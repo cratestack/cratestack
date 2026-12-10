@@ -188,8 +188,8 @@ impl Sealer {
 
 pub(super) fn stream_refused() -> CratestackError {
     CratestackError::NotAcceptable(
-        "a streamed response is signed only in chain mode: ask a `@stream` operation for \
-         application/vnd.cratestack.cose-seq+cbor-seq (ADR 0006 §6)"
+        "a streamed response is signed only in chain mode: ask a `@stream` operation or a \
+         subscription for application/vnd.cratestack.cose-seq+cbor-seq (ADR 0006 §6)"
             .to_owned(),
     )
 }

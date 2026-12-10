@@ -15,7 +15,7 @@ use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use cratestack::{CratestackContext, CratestackError, SubscriptionStream};
-use cratestack_client_rust::{CborCodec, SubscriptionTransport};
+use cratestack_client_rust::{CborCodec, StreamConsumption, SubscriptionTransport};
 use server::cratestack_schema as srv;
 use srv::procedures::{hinted, ping, plain};
 
@@ -97,11 +97,29 @@ pub type Client = client::cratestack_schema::client::Client<CborCodec>;
 
 /// A signing client of `addr` opening subscriptions over `transport`.
 pub fn client(addr: SocketAddr, transport: SubscriptionTransport) -> Client {
-    Client::new(runtime_subscribing(
-        addr,
-        client_envelope(KIND, AUDIENCE),
-        transport,
-    ))
+    client_consuming(addr, transport, StreamConsumption::Verified)
+}
+
+/// As [`client`], releasing a signed stream's frames per `consumption`.
+pub fn client_consuming(
+    addr: SocketAddr,
+    transport: SubscriptionTransport,
+    consumption: StreamConsumption,
+) -> Client {
+    client_of(addr, KIND, transport, consumption)
+}
+
+/// As [`client_consuming`], signing as `kind`.
+pub fn client_of(
+    addr: SocketAddr,
+    kind: Kind,
+    transport: SubscriptionTransport,
+    consumption: StreamConsumption,
+) -> Client {
+    Client::new(
+        runtime_subscribing(addr, client_envelope(kind, AUDIENCE), transport)
+            .with_stream_consumption(consumption),
+    )
 }
 
 /// Opens the marked subscription `hinted` and reads it to its end.
@@ -120,4 +138,23 @@ pub async fn plain_ticks(client: &Client, to: i64) -> Result<Drained, Fail> {
     };
     let subscription = client.procedures().plain(&args).await?;
     Ok(drain(subscription, |tick| tick.n).await)
+}
+
+/// Opens the unmarked `plain` and waits for its first tick: the tick, and how
+/// long after the open resolved it was released. `to < 0` is a source that
+/// ticks every 100 ms for ever, so no item-count cadence is near.
+pub async fn plain_first_tick(
+    client: &Client,
+    to: i64,
+) -> Result<(i64, std::time::Duration), Fail> {
+    let args = client::cratestack_schema::procedures::plain::Args {
+        args: client::cratestack_schema::CountArgs { to },
+    };
+    let mut subscription = client.procedures().plain(&args).await?;
+    let opened = std::time::Instant::now();
+    match subscription.recv().await {
+        Some(Ok(tick)) => Ok((tick.n, opened.elapsed())),
+        Some(Err(error)) => Err(Fail::from(error)),
+        None => Err(Fail::Other("no tick".to_owned())),
+    }
 }

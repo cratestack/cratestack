@@ -10,7 +10,7 @@ use axum::response::Response;
 use axum::routing::{get, post};
 use bytes::Bytes;
 use cratestack_core::{CratestackError, FramesMode, SubscriptionStream};
-use futures_util::stream;
+use futures_util::stream::{self, StreamExt};
 use http::{HeaderValue, Method, header};
 use tokio::time::Instant;
 
@@ -42,6 +42,10 @@ pub fn builder() -> EnvelopeLayerBuilder {
 pub enum Serve {
     /// One item, then the stream ends.
     Items,
+    /// Three items, then the stream ends.
+    Many,
+    /// One item, then nothing, forever (until a deadline ends it).
+    ThenQuiet,
     /// Nothing, forever (until a deadline ends it).
     Quiet,
     /// A `403`, as `encode_subscribe_error` writes it.
@@ -68,6 +72,12 @@ async fn subscribe(hits: Hits, serve: Serve, req: Request) -> Response {
     let items: SubscriptionStream<serde_json::Value> = match serve {
         Serve::Items | Serve::PayloadTyped => {
             Box::pin(stream::iter([Ok(serde_json::json!({"n": 1}))]))
+        }
+        Serve::Many => Box::pin(stream::iter(
+            (1..=3).map(|n| Ok(serde_json::json!({ "n": n }))),
+        )),
+        Serve::ThenQuiet => {
+            Box::pin(stream::iter([Ok(serde_json::json!({"n": 1}))]).chain(stream::pending()))
         }
         Serve::Quiet => Box::pin(stream::pending()),
         Serve::Forbidden => {

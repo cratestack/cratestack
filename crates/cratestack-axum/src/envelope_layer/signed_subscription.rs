@@ -119,18 +119,7 @@ pub(super) async fn handle<S: Inner>(
     if let Some(response) = admit(config, &sealer, signer, &mut parts.extensions).await {
         return response;
     }
-    // `build` caps the lifetime at `MAX_SIGNED_STREAM_LIFE`, so this cannot
-    // overflow through configuration; the fallback is defensive only.
-    match Instant::now().checked_add(config.max_signed_stream_life) {
-        Some(at) => {
-            parts.extensions.insert(SignedStreamDeadline(at));
-        }
-        None => tracing::warn!(
-            target: "cratestack",
-            cratestack_operation = "envelope",
-            "max_signed_stream_life overflows the clock: no stream deadline applied",
-        ),
-    }
+    set_deadline(config, &mut parts.extensions);
     parts
         .headers
         .insert(ACCEPT, HeaderValue::from_static(stream_type));
@@ -151,6 +140,23 @@ pub(super) async fn handle<S: Inner>(
     headers.insert(FRAMES_HEADER, HeaderValue::from_static("unsigned"));
     headers.insert(CACHE_CONTROL, HeaderValue::from_static("no-store"));
     response
+}
+
+/// Put the signed-stream deadline in `extensions`: a signed open streams for
+/// at most `max_signed_stream_life`, whatever its frames are. `build` caps
+/// the lifetime at `MAX_SIGNED_STREAM_LIFE`, so this cannot overflow through
+/// configuration; the fallback is defensive only.
+pub(super) fn set_deadline(config: &Config, extensions: &mut http::Extensions) {
+    match Instant::now().checked_add(config.max_signed_stream_life) {
+        Some(at) => {
+            extensions.insert(SignedStreamDeadline(at));
+        }
+        None => tracing::warn!(
+            target: "cratestack",
+            cratestack_operation = "envelope",
+            "max_signed_stream_life overflows the clock: no stream deadline applied",
+        ),
+    }
 }
 
 async fn refuse(sealer: &Sealer, message: &str) -> Response {

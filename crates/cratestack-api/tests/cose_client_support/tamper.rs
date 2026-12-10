@@ -21,6 +21,10 @@ pub enum Tamper {
     /// status (`303`, `307`) and `Location: /redirected`, without asking the
     /// server: a hop that would move a sealed request somewhere else.
     Redirect(u16),
+    /// Forward faithfully, the answer's cbor-seq body rewritten frame by
+    /// frame: a hop that cuts, shuffles or forges a signed stream
+    /// (cratestack#1020).
+    Frames(fn(Vec<Vec<u8>>) -> Vec<Vec<u8>>),
     /// Forward faithfully but drop the `Cratestack-Frames` marker an
     /// unsigned subscription stream carries (cratestack#1378).
     StripFrames,

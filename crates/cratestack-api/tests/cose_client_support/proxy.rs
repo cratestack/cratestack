@@ -19,6 +19,9 @@ struct Recorded {
     /// The `Cratestack-Frames` value of the answer, which the proxy passes
     /// on (it forwards no other header but `Content-Type`).
     frames: Option<String>,
+    /// The `Cratestack-Payload-Type` of the answer, which a chain's verifier
+    /// reads (cratestack#1020).
+    payload_type: Option<String>,
     body: Bytes,
 }
 
@@ -146,6 +149,11 @@ async fn forward(State(state): State<Arc<State_>>, request: Request<Body>) -> Re
             .get("cratestack-frames")
             .and_then(|value| value.to_str().ok())
             .map(str::to_owned),
+        payload_type: answer
+            .headers()
+            .get("cratestack-payload-type")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned),
         body: answer.bytes().await.expect("upstream body"),
     };
     let previous = state.previous.lock().unwrap().replace(current.clone());
@@ -156,13 +164,19 @@ async fn forward(State(state): State<Arc<State_>>, request: Request<Body>) -> Re
             status,
             content_type: Some("application/cbor".to_owned()),
             frames: None,
+            payload_type: None,
             body: Bytes::from(body),
         },
         Tamper::Plain(body) => Recorded {
             status: StatusCode::OK,
             content_type: Some("application/cbor".to_owned()),
             frames: None,
+            payload_type: None,
             body: Bytes::from(body),
+        },
+        Tamper::Frames(rewrite) => Recorded {
+            body: Bytes::from(rewrite(split(&current.body)).concat()),
+            ..current
         },
         Tamper::StripFrames => Recorded {
             frames: None,
@@ -181,5 +195,15 @@ async fn forward(State(state): State<Arc<State_>>, request: Request<Body>) -> Re
     if let Some(frames) = sent.frames {
         response = response.header("cratestack-frames", frames);
     }
+    if let Some(payload_type) = sent.payload_type {
+        response = response.header("cratestack-payload-type", payload_type);
+    }
     response.body(Body::from(sent.body)).expect("response")
+}
+
+/// A cbor-seq body as its items, each exactly as written.
+fn split(body: &[u8]) -> Vec<Vec<u8>> {
+    cratestack_client_rust::CborSeqChunkDecoder::new()
+        .feed_chunk(body)
+        .expect("a CBOR sequence")
 }

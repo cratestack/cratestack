@@ -32,12 +32,15 @@ use tokio::time::{Instant, timeout_at};
 use super::frames::{Frame, Kind, MAX_ITEM_BYTES, classify, next_item};
 use super::resume::Feed;
 
+mod ending;
+
 /// The body of a chain-mode response over the handler's `inner` body.
 pub(super) fn chain_body(
     inner: Body,
     sealer: Box<dyn StreamSealer>,
     interval: Duration,
     feed: Option<Feed>,
+    eager: bool,
 ) -> Body {
     let state = Chain {
         source: Box::pin(inner.into_data_stream()),
@@ -47,6 +50,7 @@ pub(super) fn chain_body(
         due: None,
         interval,
         feed,
+        eager,
         done: false,
     };
     Body::from_stream(frames(state))
@@ -70,6 +74,8 @@ struct Chain {
     interval: Duration,
     /// Cursors for a resumable stream's checkpoints.
     feed: Option<Feed>,
+    /// Checkpoint the first item at once (a subscription's `ready` frame).
+    eager: bool,
     done: bool,
 }
 
@@ -136,7 +142,14 @@ impl Chain {
                 match sealer.seal_item(item).await {
                     Ok(sealed) => {
                         self.out.push_back(sealed.item);
-                        match sealed.checkpoint {
+                        let mut checkpoint = sealed.checkpoint;
+                        if std::mem::take(&mut self.eager) && checkpoint.is_none() {
+                            match sealer.checkpoint_now().await {
+                                Ok(now) => checkpoint = now,
+                                Err(error) => return self.abandon(&error),
+                            }
+                        }
+                        match checkpoint {
                             Some(checkpoint) => {
                                 self.out.push_back(checkpoint);
                                 self.due = None;
@@ -151,50 +164,5 @@ impl Chain {
                 }
             }
         }
-    }
-
-    /// `interval` passed with items uncovered.
-    async fn tick(&mut self) {
-        self.due = None;
-        let Some(sealer) = self.sealer.as_mut() else {
-            return;
-        };
-        match sealer.checkpoint_now().await {
-            Ok(checkpoint) => self.out.extend(checkpoint),
-            Err(error) => self.abandon(&error),
-        }
-    }
-
-    async fn end_failed(&mut self, message: &str) {
-        let error = CratestackError::Internal(message.to_owned());
-        self.end(StreamEnd::Failed(RpcErrorBody::from_cratestack(&error)))
-            .await;
-    }
-
-    /// The mandatory terminal checkpoint. Whatever the inner body would
-    /// still produce is dropped: nothing follows the end.
-    async fn end(&mut self, end: StreamEnd) {
-        self.done = true;
-        self.buffer.clear();
-        if let Some(sealer) = self.sealer.take() {
-            match sealer.finish(end).await {
-                Ok(terminal) => self.out.push_back(terminal),
-                Err(error) => self.abandon(&error),
-            }
-        }
-    }
-
-    /// Signing failed: no frame is better than an unsigned one, and no
-    /// terminal checkpoint can be made.
-    fn abandon(&mut self, error: &CratestackError) {
-        tracing::error!(
-            target: "cratestack",
-            cratestack_operation = "envelope",
-            cratestack_error = error.code(),
-            cratestack_detail = error.detail().unwrap_or(""),
-            "a signed stream could not be sealed; it ends without a terminal checkpoint",
-        );
-        self.done = true;
-        self.sealer = None;
     }
 }
