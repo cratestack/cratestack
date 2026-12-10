@@ -14,6 +14,14 @@
 - **`cratestack-cose`:** `CallBinding::chain_response` (the binding a chain verifies under, shared by both bindings) and `PinnedVerifierResolver::keys`; new shared vectors `tests/vectors/chain.json` (two signed streams and fourteen refusals, each with the frame Rust refused it at) and `keyset.json`, checked by `tests/chain_vectors.rs` and by the napi (`cargo test -p cratestack-cbor-napi`), wasm (`wasm-bindgen-test`) and both TypeScript conformance suites.
 - **Size:** the `cose` WASM artifact of `@cratestack/cbor-web` (not the codec artifact, which is unchanged) grows by about 64 KB raw and 13.5 KB gzipped before `wasm-opt`; the napi prebuilt targets are unchanged.
 
+### Flutter `FlutterCborSeqDecoder` classifies frames and runs the shared cbor-seq vectors (#1009, #1024)
+
+**Additive; one behaviour change for signed streams.** Refs #1009 (the Flutter slice of frame classification; chain verification is still not in the Flutter runtime) and #1024 (the Flutter runner over `conformance/cbor-seq/`).
+
+- **`FlutterCborSeqDecoder::feed_frames`** returns `Vec<FlutterStreamFrame { kind, bytes }>` with `FlutterStreamFrameKind::{Item, Error, Checkpoint}`, the classification `StreamFrameKind` gives in Rust and `classifyCborSeqFrame` in TypeScript (a leading `Tag(48900)` is an error, a leading `Tag(48901)` a checkpoint, a COSE_Sign1 item stays an item). It frames and classifies; it never verifies.
+- **Behaviour change in `feed`:** a `Tag(48901)` checkpoint used to come back as one more item. `feed` is the unsigned consumer, so it now fails with a codec error naming the checkpoint, as the Dart HTTP adapter does (#1553), until the Flutter runtime verifies chains.
+- **Tests:** `crates/cratestack-client-flutter/tests/cbor_seq_vectors.rs` feeds every vector through `feed_frames` whole, byte by byte and split at every offset, and checks items, kinds, pending bytes and framing errors; it also checks that `feed` refuses exactly the vectors with a checkpoint. No `flutter_rust_bridge` surface changed (`FlutterCborSeqDecoder` is outside `rust_input`), so no glue regeneration.
+
 ### Resumable signed streams: `@stream(resumable)` and the `Cratestack-Resume` header, server half (#1019)
 
 **Additive; no breaking change.** Refs #1019 (ADR 0006 §6; story #1028). This is the server and schema half. The generated `ProcedureRegistry` for a `@stream(resumable)` procedure does not hand a producer its cursor yet, the Rust client does not send the header yet (it waits on the chain verifier, #1009), and the TypeScript and Dart clients follow. Generated clients are unchanged: the attribute adds nothing to a wire type, and only moves the op's contract digest.
