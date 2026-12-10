@@ -1,0 +1,24 @@
+// `@stream(resumable)` end to end over rpc (`tests/cose_client_resume_rpc.rs`): two resumable
+// streams (so a checkpoint of one can be sent to the other), a plain `@stream`.
+
+transport rpc
+
+datasource db {
+  provider = "none"
+}
+
+type Item {
+  id Int
+}
+
+procedure feed(count: Int): Item[]
+  @allow(true)
+  @stream(resumable)
+
+procedure other(count: Int): Item[]
+  @allow(true)
+  @stream(resumable)
+
+procedure plain(count: Int): Item[]
+  @allow(true)
+  @stream

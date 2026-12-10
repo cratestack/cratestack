@@ -15,6 +15,12 @@
 // a body that stops inside a frame, or without `end` or `err`, throws instead
 // of ending quietly. Decoding needs `@cratestack/cbor` (a dependency of an RPC
 // package, an optional peer of a REST one), loaded on first use.
+//
+// A chain (`via.chain`, cratestack#1020) is the same frames, each covered by a checkpoint the sealer
+// verified before it released the frame. The `end` frame is then not the end: the subscription ends
+// when the body does, which is when the terminal checkpoint verified, and a body cut off first
+// (even right after `end`) fails the read instead. A producer that failed arrives as a `Tag(48900)`
+// item holding its (signed) error, which is thrown as that error.
 
 import { NeedMoreBytesError, skipItem } from "./cbor-item.js";
 import { loadCodec, openStream } from "./subscription-open.js";
@@ -61,10 +67,12 @@ export async function* openCborSeq(
   const reader = response.body.getReader();
   let buffer: Uint8Array = new Uint8Array(0);
   let ready = false;
+  let ended = false;
   try {
     for (;;) {
       const { value, done } = await reader.read();
       if (done) {
+        if (ended) return;
         throw new CratestackSubscriptionError(
           "invalid_response",
           buffer.length > 0
@@ -87,17 +95,31 @@ export async function* openCborSeq(
         start = end;
         // A bare `null` is the keep-alive, not a frame.
         if (item.length === 1 && item[0] === 0xf6) continue;
+        if (via.chain && isFailedProducer(item)) {
+          const failure = decoder.decode(item.slice(3)) as { code?: unknown; message?: unknown; details?: unknown } | null;
+          throw frameError({
+            code: typeof failure?.code === "string" ? failure.code : "internal",
+            message: typeof failure?.message === "string" ? failure.message : "the subscription failed",
+            details: failure?.details,
+          });
+        }
         const frame = decoder.decode(item);
         if (!isFrame(frame)) {
           throw new CratestackSubscriptionError("invalid_response", "a subscription frame must be a CBOR map");
         }
+        // Past `end` only the terminal checkpoint is left to verify (a chain): nothing else counts.
+        if (ended) continue;
         if (frame.err) {
           throw frameError(frame.err);
         }
         if (!ready && !frame.ready) {
           throw new CratestackSubscriptionError("invalid_response", "a subscription must start with a `ready` frame");
         }
-        if (frame.end) return;
+        if (frame.end) {
+          if (!via.chain) return;
+          ended = true;
+          continue;
+        }
         if (frame.ready) {
           if (!ready) yield { kind: "ready" };
           ready = true;
@@ -110,6 +132,11 @@ export async function* openCborSeq(
   } finally {
     await reader.cancel().catch(() => undefined);
   }
+}
+
+/** `Tag(48900)`, the head of the item a failed producer's signed error body arrives in. */
+function isFailedProducer(item: Uint8Array): boolean {
+  return item.length > 3 && item[0] === 0xd9 && item[1] === 0xbf && item[2] === 0x04;
 }
 
 /** `application/cbor-seq`, parameters stripped, case-insensitive. */

@@ -58,7 +58,7 @@ webtransport = ["dep:cratestack-webtransport"]
 # without the feature resolves exactly what it did before. It never pulls
 # `axum`: `cratestack-cose` depends on `cratestack-core` only, so the
 # `facade-disjointness` proof for `cratestack-client` still holds.
-cose = ["dep:cratestack-cose"]
+cose = ["dep:cratestack-cose", "dep:base64"]
 # `cratestack-core`'s dependency edge has `default-features = false` at the
 # workspace root (cratestack#495), so this crate — a real, non-macro
 # consumer of `cratestack_core::Decimal` in its own generated-code support
@@ -108,6 +108,8 @@ cratestack-codec-cbor = { workspace = true, default-features = false }
 cratestack-codec-json = { workspace = true, optional = true, default-features = false }
 cratestack-core.workspace = true
 cratestack-cose = { workspace = true, optional = true }
+# `Cratestack-Resume` is the base64url of a checkpoint (cratestack#1019).
+base64 = { workspace = true, optional = true }
 futures-util.workspace = true
 # The `HttpTransport` seam's request and response types (ADR 0025). Already
 # in every build's graph through `reqwest`, which re-exports the same types.
