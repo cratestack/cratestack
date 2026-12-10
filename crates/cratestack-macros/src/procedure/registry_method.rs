@@ -3,7 +3,9 @@
 use cratestack_core::Procedure;
 use quote::quote;
 
-use crate::shared::{ident, is_stream_procedure, procedure_isolation, to_snake_case};
+use crate::shared::{
+    ident, is_resumable_stream_procedure, is_stream_procedure, procedure_isolation, to_snake_case,
+};
 
 /// Emits the `ProcedureRegistry` trait method for one procedure. Every
 /// `T[]`-returning procedure gets `OpKind::Sequence` at the wire-descriptor
@@ -45,6 +47,9 @@ pub(crate) fn generate_procedure_registry_method(
     let method_ident = ident(&to_snake_case(&procedure.name));
     let module_ident = ident(&to_snake_case(&procedure.name));
 
+    if is_resumable_stream_procedure(procedure) {
+        return Ok(resumable_stream_method(&method_ident, &module_ident));
+    }
     if is_stream_procedure(procedure) {
         return Ok(quote! {
             fn #method_ident(
@@ -121,5 +126,39 @@ pub(crate) fn generate_subscription_registry_method(
                 ::cratestack::CratestackError,
             >,
         > + Send;
+    }
+}
+
+/// The two trait methods of a `@stream(resumable)` procedure
+/// (cratestack#1019, ADR 0006 §6): the stream, which is told where to
+/// restart, and the cursor of one of its items.
+fn resumable_stream_method(
+    method_ident: &syn::Ident,
+    module_ident: &syn::Ident,
+) -> proc_macro2::TokenStream {
+    let cursor_ident = ident(&format!("{method_ident}_cursor"));
+    quote! {
+        /// A `@stream(resumable)` procedure. `resume` is `Some` when the
+        /// request continues a signed stream the client verified up to a
+        /// checkpoint: yield only the items after the one whose
+        /// `<name>_cursor` gives `resume.cursor` (a keyset read, not an
+        /// offset). The cursor is trusted: the server signed it into a
+        /// checkpoint of this principal, operation and parameters; policies
+        /// run again for the resumed request. Ignoring `resume` restarts the
+        /// stream from the top: the chain still verifies, the client sees
+        /// repeats.
+        fn #method_ident(
+            &self,
+            db: &super::Cratestack,
+            ctx: &::cratestack::CratestackContext,
+            args: #module_ident::Args,
+            resume: ::core::option::Option<::cratestack::ResumeFrom>,
+            _authorized: #module_ident::Authorized,
+        ) -> impl ::cratestack::futures::Stream<Item = Result<#module_ident::Item, ::cratestack::CratestackError>> + Send;
+
+        /// The cursor valid after `item` (the sort key a keyset read
+        /// continues from), or `None` when it has none: a checkpoint after
+        /// it then cannot be resumed from. Pure: it sees the item only.
+        fn #cursor_ident(item: &#module_ident::Item) -> ::core::option::Option<::std::vec::Vec<u8>>;
     }
 }
