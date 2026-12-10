@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Per-transaction options, a public savepoint and a bounded retry policy: `transaction_with`, `tx.savepoint`, `transaction_with_retry` (#1444)
+
+**Additive; no breaking change.** `db.transaction(..)` took no options, `run_in_isolated_tx` needs a pool and a raw `sqlx::Transaction`, and savepoints were internal. Refs #1444 (not closed: see "Not in this change").
+
+- **`db.transaction_with(TxOptions::new()..., async |tx| ..)`** (Postgres): `.isolation(Isolation::ReadCommitted | RepeatableRead | Serializable)`, `.read_only()`, `.lock_timeout(Duration)`, `.statement_timeout(Duration)` and `.expect_isolation(level)`. The level and mode are one `SET TRANSACTION` right after `BEGIN`; the timeouts are `set_config(.., true)` (`SET LOCAL`), so `COMMIT`/`ROLLBACK` resets them and a pooled connection never carries them. Timeouts round up to whole milliseconds, `ZERO` is "no limit", and more than `i32::MAX` ms is a `Validation` error. `TxOptions`, `Isolation` (`TransactionIsolation`) and `RetryPolicy` are exported from `cratestack`.
+- **Level assertion:** `.expect_isolation(level)` (and `tx.assert_isolation(level)`, `tx.isolation_level()`) fail before the body runs when the transaction is at another level, with an error naming both levels. It is `CratestackError::Internal` (a 500: wiring, not user input).
+- **`tx.savepoint(async |sp| ..)`**: `SAVEPOINT` / `RELEASE` on `Ok`, `ROLLBACK TO` on `Err`, which is returned; the outer transaction stays usable. It nests. A body that swallows a failed statement and returns `Ok` gets the `RELEASE` error (`25P02`) instead of a false success.
+- **`db.transaction_with_retry(options, RetryPolicy, async |tx| ..)`**: re-runs the whole transaction (a failure at `COMMIT` included) while the failure's SQLSTATE is in the policy's set and attempts remain. `RetryPolicy::serialization_failures(n)` is `40001`/`40P01`; `RetryPolicy::on(n, [..])` names others; `RetryPolicy::none()` never retries. Attempts are clamped to `1..=10`, backoff is linear (default 10 ms), the SQLSTATE is read from the typed error and never from its text, and the last error is returned as is. The body is an `AsyncFn` (called once per attempt): do not put an object-store upload or any other effect a rollback cannot undo inside it.
+- **Inside an `@isolation` procedure** `transaction_with` is a savepoint of the procedure's transaction: only `.expect_isolation(..)` is accepted (its level, mode and timeouts were fixed at `BEGIN`; asking for any other option is an `Internal` error, not a silent no-op), and `transaction_with_retry` with more than one attempt is refused (the procedure has its own retry).
+- **Embedded (`cratestack-rusqlite`):** not added. SQLite has no isolation levels, statement timeout or read-only transaction option, and `cratestack-rusqlite` has no `db.transaction(..)` combinator to extend (`with_connection` hands out the `rusqlite::Connection`, which already has `transaction()` and `savepoint()`); nothing is silently ignored because nothing is offered.
+- **Not in this change:** a dedicated typed error variant for the level mismatch (a new `CratestackError` variant touches every transport's mapping; needs a decision), a hook that lets a retried body register an object-store effect to run once after commit, and a jittered backoff.
+- **Server-side Rust API only.** No REST route, RPC procedure or generated client changes. Tests: `crates/cratestack-pg/tests/tx_options.rs` (real Postgres, including a real `40001`).
+
 ### `tx.set_local(name, value)`: a transaction-local setting on the caller's transaction (#1451)
 
 **Additive; no breaking change.** A trigger or SQL function that reads `current_setting('app.x', true)` had no way to be fed from a transaction: `PgPoolConfig::session_setting` is per pool connection, and a pooled builder would run on some other connection. Refs #1451 (the schema-declared SQL function call is not in this change).
