@@ -21,6 +21,7 @@ mod query;
 mod record_policy;
 mod render;
 mod retriable;
+mod set_local;
 #[cfg(feature = "postgis")]
 mod spatial;
 #[cfg(test)]
