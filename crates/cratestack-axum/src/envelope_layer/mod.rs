@@ -102,11 +102,10 @@
 //!
 //! # Known limits (P0)
 //!
-//! - A stream is never sealed (ADR 0006 P1): a signed request gets sealable
-//!   `Accept`s only, so a `@stream` op answers with one sealed array. A signed
-//!   subscription open is sealed, its frames are not, and only for a
-//!   `@frames(unsigned)` one (`Cratestack-Frames: unsigned`, lifetime capped by
-//!   `max_signed_stream_life`); any other is a sealed `406`.
+//! - A stream is chain-signed only when a signed request asks for it (`Accept:
+//!   application/vnd.cratestack.cose-seq+cbor-seq`, ADR 0006 §6; see `chain`).
+//!   Otherwise a `@stream` op answers one sealed array, and a subscription
+//!   open is sealed with unsigned frames if `@frames(unsigned)`, else a `406`.
 //! - A response is re-buffered to be sealed, up to
 //!   `cratestack_core::MAX_RESPONSE_REBUFFER_BYTES`; a longer one becomes a
 //!   sealed `500`. A request body is buffered up to the layer's
@@ -133,6 +132,7 @@ mod build;
 mod builder;
 mod builder_payload;
 mod builder_stream;
+mod chain;
 mod contract;
 #[cfg(feature = "cose")]
 mod cose_impl;

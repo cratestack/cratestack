@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use bytes::Bytes;
-use cratestack_core::{Binding, CratestackError};
+use cratestack_core::{Binding, CratestackError, StreamCadence, StreamSealer};
 
 use super::opened::{OpenedRequest, SealContext, Sealed};
 use super::sealed_chunks::SealedChunks;
@@ -55,5 +55,14 @@ impl<T: ServerEnvelope + ?Sized> ServerEnvelope for Arc<T> {
         context: &SealContext,
     ) -> Result<SealedChunks, CratestackError> {
         (**self).seal_response_shared(payload, bind, context).await
+    }
+
+    fn stream_sealer(
+        &self,
+        bind: &Binding<'_>,
+        cadence: StreamCadence,
+        context: &SealContext,
+    ) -> Result<Option<Box<dyn StreamSealer>>, CratestackError> {
+        (**self).stream_sealer(bind, cadence, context)
     }
 }

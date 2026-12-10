@@ -23,7 +23,7 @@ use super::seal::{BindingInputs, Sealer, stream_refused};
 use super::service::{Inner, call};
 use super::signed_principal::admit;
 use super::signed_subscription::{self, Frames};
-use super::{batch, payload, refusal, request};
+use super::{batch, media, payload, refusal, request};
 
 pub(super) async fn handle<S: Inner>(
     config: Arc<Config>,
@@ -81,12 +81,25 @@ pub(super) async fn handle<S: Inner>(
     // Read before `rewrite_accept` replaces it: a signed subscription open
     // names its stream type here.
     let accept = signed_subscription::single_accept(&parts.headers);
-    request::rewrite_accept(&mut parts.headers, true, &inputs.payload.accept());
+    // Chain mode is the client's opt-in (ADR 0006 §6): the handler is then
+    // offered `application/cbor-seq` first, and a route that does not stream
+    // still answers one sealed message.
+    let chain = media::accept_names_chain(&parts.headers) && !inputs.route.is_subscription();
+    let negotiated = inputs.payload.accept();
+    let handler_accept = match chain {
+        true => format!(
+            "{}, {negotiated}",
+            crate::transport::CBOR_SEQUENCE_CONTENT_TYPE
+        ),
+        false => negotiated,
+    };
+    request::rewrite_accept(&mut parts.headers, true, &handler_accept);
     let sealer = Sealer {
         inputs,
         request: digest,
         context,
         strict: true,
+        chain,
         headers: parts.headers.clone(),
         path,
     };

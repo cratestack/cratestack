@@ -11,6 +11,7 @@ use cratestack_core::{
 use http::header::{CONTENT_LENGTH, CONTENT_TYPE};
 use http::{HeaderMap, HeaderValue, StatusCode};
 
+use super::chain::Chained;
 pub(super) use super::inputs::BindingInputs;
 use super::opened::SealContext;
 use super::{media, refusal};
@@ -23,6 +24,9 @@ pub(super) struct Sealer {
     pub(super) context: SealContext,
     /// A signed request, or `Required`: nothing leaves unsealed (S3).
     pub(super) strict: bool,
+    /// The request asked for a chain-signed stream (`Accept` names
+    /// `application/vnd.cratestack.cose-seq+cbor-seq`, cratestack#1008).
+    pub(super) chain: bool,
     /// The headers the router saw (the negotiated `Accept` when strict), for
     /// encoding an error the layer seals itself.
     pub(super) headers: HeaderMap,
@@ -30,8 +34,9 @@ pub(super) struct Sealer {
 }
 
 impl Sealer {
-    /// Seal `response`. A stream cannot be sealed (P1): when strict it is
-    /// replaced by a sealed `406`, otherwise it passes plain. A response whose
+    /// Seal `response`. A stream is chain-signed when the request asked for
+    /// it (`chain`, `seal_chain.rs`); otherwise it cannot be sealed: when
+    /// strict it is replaced by a sealed `406`, else it passes plain. A response whose
     /// `Content-Type` is one of the negotiated payload types is sealed as is,
     /// bound under that type. An error in any other type (axum's own `413`, a
     /// `text/plain` fallback) is re-encoded as the transport's error, in the
@@ -42,6 +47,14 @@ impl Sealer {
     /// The body is re-buffered up to `MAX_RESPONSE_REBUFFER_BYTES`; a
     /// longer one is replaced by a sealed `500`.
     pub(super) async fn finish(self, response: Response) -> Response {
+        let response = if self.chain {
+            match self.chain(response).await {
+                Chained::Sent(response) => return response,
+                Chained::Passed(response) => response,
+            }
+        } else {
+            response
+        };
         if response
             .extensions()
             .get::<StreamedResponseMarker>()
@@ -173,6 +186,8 @@ impl Sealer {
 
 pub(super) fn stream_refused() -> CratestackError {
     CratestackError::NotAcceptable(
-        "a streamed response cannot be signed yet (ADR 0006 P1)".to_owned(),
+        "a streamed response is signed only in chain mode: ask a `@stream` operation for \
+         application/vnd.cratestack.cose-seq+cbor-seq (ADR 0006 §6)"
+            .to_owned(),
     )
 }

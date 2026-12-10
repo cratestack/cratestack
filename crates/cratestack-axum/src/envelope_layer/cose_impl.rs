@@ -4,7 +4,7 @@
 
 use async_trait::async_trait;
 use bytes::Bytes;
-use cratestack_core::{Binding, CratestackError, VerifiedSigner};
+use cratestack_core::{Binding, CratestackError, StreamCadence, StreamSealer, VerifiedSigner};
 use cratestack_cose::{CoseEnvelope, Opened};
 
 use super::opened::{OpenedRequest, SealContext, Sealed};
@@ -70,6 +70,19 @@ impl ServerEnvelope for CoseEnvelope {
             parts.tail().clone(),
             self.mode().media_type(),
         ))
+    }
+
+    /// Chain mode (ADR 0006 §6): `Some` for a Sign1 envelope, `None` for
+    /// Mac0, whose holder could forge the chain.
+    fn stream_sealer(
+        &self,
+        bind: &Binding<'_>,
+        cadence: StreamCadence,
+        _context: &SealContext,
+    ) -> Result<Option<Box<dyn StreamSealer>>, CratestackError> {
+        Ok(self
+            .chain_sealer(bind, cadence)?
+            .map(|sealer| Box::new(sealer) as Box<dyn StreamSealer>))
     }
 }
 
