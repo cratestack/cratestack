@@ -73,7 +73,11 @@ pub(super) fn push_vector_distance_filter_query(
                 filter.op
             );
         }
-        FilterOp::In | FilterOp::Contains | FilterOp::StartsWith | FilterOp::EqOrNull => {
+        FilterOp::In
+        | FilterOp::Contains
+        | FilterOp::StartsWith
+        | FilterOp::EqOrNull
+        | FilterOp::IsNotDistinctFrom => {
             unreachable!(
                 "VectorDistanceFilter built with unsupported op {:?}",
                 filter.op
@@ -124,7 +128,11 @@ pub(super) fn push_json_filter_query(
                 FilterOp::IsNotNull => {
                     query.push(" IS NOT NULL");
                 }
-                FilterOp::In | FilterOp::Contains | FilterOp::StartsWith | FilterOp::EqOrNull => {
+                FilterOp::In
+                | FilterOp::Contains
+                | FilterOp::StartsWith
+                | FilterOp::EqOrNull
+                | FilterOp::IsNotDistinctFrom => {
                     unreachable!("JsonFilter::GetText built with unsupported op {:?}", op);
                 }
             }
@@ -171,7 +179,11 @@ pub(super) fn push_coalesce_filter_query(
         }
         // IN/LIKE against a coalesced tuple invites footguns; EqOrNull
         // has no LHS column to null-check. Fail loud at construction.
-        FilterOp::In | FilterOp::Contains | FilterOp::StartsWith | FilterOp::EqOrNull => {
+        FilterOp::In
+        | FilterOp::Contains
+        | FilterOp::StartsWith
+        | FilterOp::EqOrNull
+        | FilterOp::IsNotDistinctFrom => {
             unreachable!(
                 "CoalesceFilter built with unsupported op {:?}; only Eq/Ne/Lt/Lte/Gt/Gte/IsNull/IsNotNull are valid",
                 filter.op,

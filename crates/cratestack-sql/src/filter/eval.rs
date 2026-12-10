@@ -95,6 +95,14 @@ fn compare_filter(op: FilterOp, left: &SqlValue, right: &FilterValue) -> Option<
     match op {
         FilterOp::IsNull => Some(is_null(left)),
         FilterOp::IsNotNull => Some(!is_null(left)),
+        FilterOp::IsNotDistinctFrom => {
+            let right = single(right)?;
+            match (is_null(left), is_null(right)) {
+                (true, true) => Some(true),
+                (false, false) => order(left, right).map(Ordering::is_eq),
+                _ => Some(false),
+            }
+        }
         FilterOp::EqOrNull => {
             if is_null(left) {
                 return Some(true);

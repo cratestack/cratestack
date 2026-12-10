@@ -7,7 +7,10 @@ use cratestack_core::{
 
 use crate::audit::{build_audit_event, enqueue_audit_event, ensure_audit_table};
 use crate::descriptor::ensure_event_outbox_table;
-use crate::query::support::{push_action_policy_query, push_bind_value, push_filter_query};
+use cratestack_sql::SetExpr;
+
+use super::bulk_bound::{BulkBound, push_bulk_where};
+use super::set_expr_sql::{push_set_list, validate_set};
 use crate::{
     FilterExpr, ModelDescriptor, SqlxRuntime, UpdateModelInput, cratestack_error_from_sqlx, sqlx,
 };
@@ -20,7 +23,7 @@ pub(super) async fn run_update_many_in_tx<'tx, M, PK, I>(
     tx: &mut sqlx::Transaction<'tx, sqlx::Postgres>,
     runtime: &SqlxRuntime,
     descriptor: &'static ModelDescriptor<M, PK>,
-    filters: &[FilterExpr],
+    (filters, bound, set_exprs): (&[FilterExpr], &BulkBound, &[SetExpr]),
     input: I,
     ctx: &CratestackContext,
 ) -> Result<(BatchSummary, bool, Vec<AuditEvent>), CratestackError>
@@ -35,11 +38,8 @@ where
     }
     input.validate()?;
     let values = input.sql_values();
-    if values.is_empty() {
-        return Err(CratestackError::Validation(
-            "update input must contain at least one changed column".to_owned(),
-        ));
-    }
+    validate_set(&values, set_exprs)?;
+    let limit = bound.validate("update_many")?;
 
     let emits_event = descriptor.emits(ModelEventKind::Updated);
     let audit_enabled = descriptor.audit_enabled;
@@ -52,41 +52,19 @@ where
 
     // We always read back the mutated rows via RETURNING so
     // audit/event fan-out works and `BatchSummary.ok` is accurate.
-    let version_column = descriptor.version_column;
     let mut query = sqlx::QueryBuilder::<sqlx::Postgres>::new("UPDATE ");
-    query.push(descriptor.table_name).push(" SET ");
-    for (idx, value) in values.iter().enumerate() {
-        if idx > 0 {
-            query.push(", ");
-        }
-        query.push(value.column).push(" = ");
-        push_bind_value(&mut query, &value.value);
-    }
-    if let Some(version_col) = version_column {
-        query
-            .push(", ")
-            .push(version_col)
-            .push(" = ")
-            .push(version_col)
-            .push(" + 1");
-    }
-
-    query.push(" WHERE ");
-    let mut wrote = false;
-    if let Some(col) = descriptor.soft_delete_column {
-        query.push(col).push(" IS NULL");
-        wrote = true;
-    }
-    if wrote {
-        query.push(" AND ");
-    }
-    query.push("(");
-    push_filter_query(&mut query, filters, ctx);
-    query.push(") AND ");
-    push_action_policy_query(
+    query.push(descriptor.table_name);
+    push_set_list(&mut query, &values, set_exprs, descriptor.version_column);
+    push_bulk_where(
         &mut query,
-        descriptor.update_allow_policies,
-        descriptor.update_deny_policies,
+        descriptor,
+        filters,
+        (
+            descriptor.update_allow_policies,
+            descriptor.update_deny_policies,
+        ),
+        bound,
+        limit,
         ctx,
     );
     query

@@ -9,21 +9,30 @@
 //!   * Requires at least one filter — predicate-less bulk updates
 //!     should be raw SQL so the intent is obvious at review.
 
-use cratestack_core::{BatchSummary, CratestackContext, CratestackError};
+use cratestack_sql::{FieldRef, SetExpr, ValueExpr};
 
-use crate::audit::{RunInTxOutcome, dispatch_audit_sink};
-use crate::{
-    FilterExpr, ModelDescriptor, SqlxRuntime, UpdateModelInput, cratestack_error_from_sqlx, sqlx,
-};
+use crate::{FilterExpr, ModelDescriptor, OrderClause, SqlxRuntime, UpdateModelInput};
 
-use super::preview::render_update_many_preview_sql;
-use super::update_many_exec::run_update_many_in_tx;
+use super::bulk_bound::BulkBound;
 
 #[derive(Debug, Clone)]
 pub struct UpdateMany<'a, M: 'static, PK: 'static> {
     pub(crate) runtime: &'a SqlxRuntime,
     pub(crate) descriptor: &'static ModelDescriptor<M, PK>,
     pub(crate) filters: Vec<FilterExpr>,
+    pub(crate) bound: BulkBound,
+    pub(crate) set_exprs: Vec<SetExpr>,
+}
+
+/// The input of an `update_many` that sets only through `.set_expr(..)`:
+/// no plain values.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct NoValues;
+
+impl<M> UpdateModelInput<M> for NoValues {
+    fn sql_values(&self) -> Vec<crate::SqlColumnValue> {
+        Vec::new()
+    }
 }
 
 impl<'a, M: 'static, PK: 'static> UpdateMany<'a, M, PK> {
@@ -53,14 +62,52 @@ impl<'a, M: 'static, PK: 'static> UpdateMany<'a, M, PK> {
         self
     }
 
+    /// Whole-row, null-safe match (`IS NOT DISTINCT FROM` per column);
+    /// see [`FilterExpr::row_not_distinct_from`].
+    pub fn where_row_not_distinct_from(
+        mut self,
+        values: impl IntoIterator<Item = crate::SqlColumnValue>,
+    ) -> Self {
+        self.filters.push(FilterExpr::row_not_distinct_from(values));
+        self
+    }
+
+    /// Bound the batch: update only the first rows in this order. Needs
+    /// `.limit(n)`; add a unique tiebreaker for a total order. See
+    /// [`super::bulk_bound`] for the locking caveat.
+    pub fn order_by(mut self, clause: OrderClause) -> Self {
+        self.bound.order_by.push(clause);
+        self
+    }
+
+    /// Update at most `limit` rows (`limit >= 1`).
+    pub fn limit(mut self, limit: i64) -> Self {
+        self.bound.limit = Some(limit);
+        self
+    }
+
     /// Supply the patch values. Returns a builder ready to `.run(ctx)`.
     pub fn set<I>(self, input: I) -> UpdateManySet<'a, M, PK, I> {
         UpdateManySet {
             runtime: self.runtime,
             descriptor: self.descriptor,
             filters: self.filters,
+            bound: self.bound,
+            set_exprs: self.set_exprs,
             input,
         }
+    }
+
+    /// Set `column` from an expression over the row's own columns:
+    /// `.set_expr(attempts, attempts + 1)`, `ValueExpr::greatest(..)`,
+    /// `ValueExpr::array_append(..)`. Combine with `.set(input)` for
+    /// plain values; a column may be set only once.
+    pub fn set_expr<T>(
+        self,
+        column: FieldRef<M, T>,
+        expr: impl Into<ValueExpr>,
+    ) -> UpdateManySet<'a, M, PK, NoValues> {
+        self.set(NoValues).set_expr(column, expr)
     }
 }
 
@@ -69,82 +116,30 @@ pub struct UpdateManySet<'a, M: 'static, PK: 'static, I> {
     pub(crate) runtime: &'a SqlxRuntime,
     pub(crate) descriptor: &'static ModelDescriptor<M, PK>,
     pub(crate) filters: Vec<FilterExpr>,
+    pub(crate) bound: BulkBound,
+    pub(crate) set_exprs: Vec<SetExpr>,
     pub(crate) input: I,
 }
 
-impl<'a, M: 'static, PK: 'static, I> UpdateManySet<'a, M, PK, I>
-where
-    I: UpdateModelInput<M>,
-{
-    pub fn preview_sql(&self) -> String {
-        let values = self.input.sql_values();
-        let columns: Vec<&str> = values.iter().map(|v| v.column).collect();
-        render_update_many_preview_sql(
-            self.descriptor.table_name,
-            self.descriptor.soft_delete_column.is_some(),
-            self.descriptor.version_column,
-            &columns,
-            &self.descriptor.select_projection(),
-        )
+impl<'a, M: 'static, PK: 'static, I> UpdateManySet<'a, M, PK, I> {
+    /// See [`UpdateMany::set_expr`].
+    pub fn set_expr<T>(mut self, column: FieldRef<M, T>, expr: impl Into<ValueExpr>) -> Self {
+        self.set_exprs.push(SetExpr {
+            column: column.column_name(),
+            expr: expr.into(),
+        });
+        self
     }
 
-    /// Returns `BatchSummary { total, ok, err }` where
-    /// `total = ok = rows actually updated` and `err = 0`.
-    /// Statement-level failures surface as the outer `Err`.
-    pub async fn run(self, ctx: &CratestackContext) -> Result<BatchSummary, CratestackError>
-    where
-        for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-    {
-        // Inside an `@isolation` procedure: run on its transaction and
-        // defer the post-commit fan-out (docs/design/procedure-isolation.md
-        // §4, §6).
-        if let Some(bound) = self.runtime.bound() {
-            let emits = self
-                .descriptor
-                .emits(cratestack_core::ModelEventKind::Updated);
-            let outcome = crate::bound::in_bound_savepoint!(bound, |sp| self.run_in_tx(sp, ctx))?;
-            return Ok(bound.settle(outcome, emits));
-        }
-        let runtime = self.runtime;
-        let descriptor = self.descriptor;
-        let mut tx = runtime
-            .pool()
-            .begin()
-            .await
-            .map_err(cratestack_error_from_sqlx)?;
-        let (summary, emits_event, audit_events) =
-            run_update_many_in_tx(&mut tx, runtime, descriptor, &self.filters, self.input, ctx)
-                .await?;
-        tx.commit().await.map_err(cratestack_error_from_sqlx)?;
-        if emits_event {
-            let _ = runtime.drain_event_outbox().await;
-        }
-        dispatch_audit_sink(runtime, &audit_events).await;
-        Ok(summary)
+    /// See [`UpdateMany::order_by`].
+    pub fn order_by(mut self, clause: OrderClause) -> Self {
+        self.bound.order_by.push(clause);
+        self
     }
 
-    /// Run inside a caller-supplied transaction. Audit + outbox
-    /// writes land in `tx`; caller commits. Neither the `AuditSink`
-    /// fan-out nor the event outbox drain happens here — see
-    /// `create.rs`'s `run_in_tx` doc comment for the full contract and
-    /// how a caller opts into both after their own commit.
-    pub async fn run_in_tx<'tx>(
-        self,
-        tx: &mut sqlx::Transaction<'tx, sqlx::Postgres>,
-        ctx: &CratestackContext,
-    ) -> Result<RunInTxOutcome<BatchSummary>, CratestackError>
-    where
-        for<'r> M: Send + Unpin + sqlx::FromRow<'r, sqlx::postgres::PgRow> + serde::Serialize,
-    {
-        let (summary, _emits_event, audit_events) = run_update_many_in_tx(
-            tx,
-            self.runtime,
-            self.descriptor,
-            &self.filters,
-            self.input,
-            ctx,
-        )
-        .await?;
-        Ok(RunInTxOutcome::new(summary, audit_events))
+    /// See [`UpdateMany::limit`].
+    pub fn limit(mut self, limit: i64) -> Self {
+        self.bound.limit = Some(limit);
+        self
     }
 }

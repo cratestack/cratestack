@@ -17,4 +17,9 @@ pub enum FilterOp {
     /// double-binds the value when the same caller wants the null-
     /// punning behavior elsewhere). Single-bind, single op.
     EqOrNull,
+    /// `col IS NOT DISTINCT FROM $1`: equality where `NULL` equals
+    /// `NULL` (a null-valued bind matches a null column). Unlike `Eq`
+    /// it never evaluates to unknown, so a whole-row comparison over
+    /// nullable columns stays a plain boolean. SQLite spells it `IS`.
+    IsNotDistinctFrom,
 }
