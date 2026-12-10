@@ -34,6 +34,8 @@ pub use cratestack_cose as cose;
 mod auth_challenge;
 pub mod codec;
 pub mod compact_layer;
+#[cfg(feature = "cose")]
+pub mod cose_keys;
 mod domain_error;
 #[cfg(feature = "envelope")]
 pub mod envelope_layer;

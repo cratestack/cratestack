@@ -35,6 +35,13 @@ pub struct EnrollResponse {
     pub challenge_format: String,
     #[serde(rename = "expiresAt")]
     pub expires_at: DateTime,
+    /// Thumbprints of the server's response-signing keys, as unpadded
+    /// base64url (ADR 0006 §8): the client pins these at enrolment and
+    /// later accepts only keys from the published key set that match
+    /// (`cratestack_cose::keyset::{pin_of, parse_pins}`). Empty (and then
+    /// absent from the wire) when the server pins nothing.
+    #[serde(rename = "serverKeys", default, skip_serializing_if = "Vec::is_empty")]
+    pub server_key_thumbprints: Vec<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
