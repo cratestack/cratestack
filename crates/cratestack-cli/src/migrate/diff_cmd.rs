@@ -1,19 +1,19 @@
 //! `cratestack migrate diff` handler.
 
-use std::fs;
-use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
+use cratestack_core::schema::postgres_version::postgres_min_version;
 use cratestack_migrate::{
-    EmittedMigration, Snapshot, diff_projections, emit::postgres, emit::sqlite, project,
-    read_or_empty, write_snapshot,
+    Snapshot, diff_projections, emit::postgres, emit::sqlite, project, read_or_empty,
+    write_snapshot,
 };
 
 use crate::cli_types::MigrateBackendArg;
 
 use super::backend::{Backend, expand};
 use super::slug::sanitize_slug;
+use super::write_migration::write_migration;
 
 pub(crate) fn handle_diff(
     schema: PathBuf,
@@ -35,6 +35,8 @@ pub(crate) fn handle_diff(
     let backends = expand(backend);
     let mut nothing_to_do = true;
     let next_projections = project(&next_schema);
+    let min_version = postgres_min_version(next_schema.datasource.as_ref())
+        .map_err(|message| anyhow::anyhow!("{message}"))?;
 
     for backend in backends {
         let backend_dir = out_dir.join(backend.slug());
@@ -51,7 +53,7 @@ pub(crate) fn handle_diff(
         }
 
         let migration = match backend {
-            Backend::Postgres => postgres::emit(&ops),
+            Backend::Postgres => postgres::emit_for(&ops, min_version),
             Backend::Sqlite => sqlite::emit(&ops),
         };
 
@@ -83,8 +85,34 @@ pub(crate) fn handle_diff(
         }
 
         let migration_dir = backend_dir.join(&directory_name);
-        write_migration(&migration_dir, &migration)
-            .with_context(|| format!("writing migration to {}", migration_dir.display()))?;
+        write_migration(
+            &migration_dir,
+            &migration.up,
+            &migration.down,
+            migration.up_pre.as_deref(),
+        )
+        .with_context(|| format!("writing migration to {}", migration_dir.display()))?;
+
+        if let Some(validate) = &migration.validate {
+            // `{directory_name}_validate` sorts straight after the migration
+            // it completes, and the runner gives it a transaction of its own.
+            let validate_dir = backend_dir.join(format!("{directory_name}_validate"));
+            write_migration(
+                &validate_dir,
+                &validate.up,
+                &validate.down,
+                Some(&validate.up_pre),
+            )
+            .with_context(|| format!("writing migration to {}", validate_dir.display()))?;
+            eprintln!(
+                "migrate diff [{}]: constraints are added NOT VALID in {} and validated by \
+                 {}. Fill in {}/up.pre.sql if existing rows break them.",
+                backend.slug(),
+                migration_dir.display(),
+                validate_dir.display(),
+                validate_dir.display()
+            );
+        }
 
         if migration.up_pre.is_some() {
             // Loud, because the failure it prevents is invisible until
@@ -130,42 +158,6 @@ pub(crate) fn handle_diff(
 
     if nothing_to_do {
         println!("migrate diff: schema is in sync with all selected backends");
-    }
-    Ok(())
-}
-
-fn write_migration(directory: &Path, migration: &EmittedMigration) -> Result<()> {
-    fs::create_dir_all(directory).with_context(|| format!("creating {}", directory.display()))?;
-    let up_path = directory.join("up.sql");
-    let down_path = directory.join("down.sql");
-    fs::write(&up_path, &migration.up).with_context(|| format!("writing {}", up_path.display()))?;
-    fs::write(&down_path, &migration.down)
-        .with_context(|| format!("writing {}", down_path.display()))?;
-    if let Some(up_pre) = &migration.up_pre {
-        let up_pre_path = directory.join("up.pre.sql");
-        // Create-new, never truncate. `migrate diff` writes a fresh
-        // timestamped directory every run, so a collision here means
-        // something already put a file at this path — and that file is
-        // hand-authored backfill SQL by definition. Losing it silently
-        // to a scaffold full of TODO comments is the one failure mode
-        // this file must not have.
-        match fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&up_pre_path)
-        {
-            Ok(mut file) => io::Write::write_all(&mut file, up_pre.as_bytes())
-                .with_context(|| format!("writing {}", up_pre_path.display()))?,
-            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
-                eprintln!(
-                    "migrate diff: {} already exists — keeping it, scaffold not written",
-                    up_pre_path.display()
-                );
-            }
-            Err(error) => {
-                return Err(error).with_context(|| format!("creating {}", up_pre_path.display()));
-            }
-        }
     }
     Ok(())
 }

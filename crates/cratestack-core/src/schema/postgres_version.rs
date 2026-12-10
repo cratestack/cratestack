@@ -16,6 +16,10 @@ pub const OLDEST: u32 = 16;
 /// The version `uuidv7()` needs.
 pub const UUIDV7: u32 = 18;
 
+/// The version that accepts `NOT NULL ... NOT VALID`, which lets a migration
+/// add a `NOT NULL` or `CHECK` to a populated table and validate it apart.
+pub const NOT_VALID_CONSTRAINTS: u32 = 18;
+
 /// The `postgres_min_version` entry: `Ok(None)` when unset, the major
 /// version when it is an integer of at least [`OLDEST`], and `Err` with a
 /// message otherwise.

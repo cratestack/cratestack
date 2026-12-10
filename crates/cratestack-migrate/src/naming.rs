@@ -49,6 +49,13 @@ pub fn check_name(table: &str, column: &str, validator: &str) -> String {
     format!("{table}_{column}_{validator}_check")
 }
 
+/// `<table>_<column>_not_null` — Postgres's own name for a column's NOT NULL
+/// constraint (PostgreSQL 18 keeps it in `pg_constraint`), so the name a
+/// `NOT VALID` migration gives it is the one the database would have chosen.
+pub fn not_null_name(table: &str, column: &str) -> String {
+    format!("{table}_{column}_not_null")
+}
+
 /// `<table>_<column>_fkey` — matches Postgres's own auto-generated
 /// name for a single-column foreign key constraint, so the diff
 /// engine's name-based add/drop matching agrees with what Postgres

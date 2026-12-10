@@ -14,6 +14,7 @@ mod extensions;
 mod generation;
 mod indexes;
 mod literal_defaults;
+mod not_valid;
 mod partial_index;
 mod pluralization_rename;
 mod postgis;

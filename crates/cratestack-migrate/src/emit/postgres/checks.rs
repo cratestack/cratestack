@@ -19,6 +19,20 @@ pub(super) fn emit_add_check(sql: &mut String, check: &AddCheck) {
     .unwrap();
 }
 
+/// The first half of the two-step form (cratestack#1452): the CHECK is
+/// enforced for new and updated rows at once, existing rows are checked later
+/// by `VALIDATE CONSTRAINT`.
+pub(super) fn emit_add_check_not_valid(sql: &mut String, check: &AddCheck) {
+    writeln!(
+        sql,
+        "ALTER TABLE {} ADD CONSTRAINT {} CHECK ({}) NOT VALID;",
+        quote_ident(&check.table),
+        quote_ident(&check.name),
+        render_check_predicate_postgres(&check.column, &check.kind)
+    )
+    .unwrap();
+}
+
 pub(super) fn emit_drop_check(sql: &mut String, check: &DropCheck) {
     writeln!(
         sql,

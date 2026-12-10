@@ -80,6 +80,7 @@ pub fn emit(ops: &[Op]) -> EmittedMigration {
         has_lossy,
         has_blocking: !blocking.is_empty(),
         unverified_dbgenerated,
+        validate: None,
     }
 }
 
