@@ -5,9 +5,22 @@
 
 use cratestack_core::{CratestackContext, Value};
 
-use crate::{Json, SqlColumnValue, SqlValue, sqlx};
+use crate::{Json, SqlArray, SqlColumnValue, SqlValue, sqlx};
 
 use super::decimal_bind::{bind_decimal, bind_null_decimal};
+
+/// A typed array bind: `text[]`, `uuid[]`, `bigint[]`, ... The element
+/// type is the variant, so an empty list still binds with its type.
+fn push_bind_array(query: &mut sqlx::QueryBuilder<sqlx::Postgres>, array: &SqlArray) {
+    match array {
+        SqlArray::Bool(v) => query.push_bind(v.clone()),
+        SqlArray::Int(v) | SqlArray::BigInt(v) => query.push_bind(v.clone()),
+        SqlArray::Float(v) => query.push_bind(v.clone()),
+        SqlArray::String(v) => query.push_bind(v.clone()),
+        SqlArray::Uuid(v) => query.push_bind(v.clone()),
+        SqlArray::DateTime(v) => query.push_bind(v.clone()),
+    };
+}
 
 pub(crate) fn push_bind_value(query: &mut sqlx::QueryBuilder<sqlx::Postgres>, value: &SqlValue) {
     // Every arm is a statement (trailing `;`), not a `match`-expression
@@ -53,6 +66,7 @@ pub(crate) fn push_bind_value(query: &mut sqlx::QueryBuilder<sqlx::Postgres>, va
         // binds a concrete, `Encode`-implementing type, not a trait object.
         // See `bind_decimal` below.
         SqlValue::Decimal(value) => bind_decimal(query, value.as_ref()),
+        SqlValue::Array(array) => push_bind_array(query, array),
         SqlValue::NullBool => {
             query.push_bind(Option::<bool>::None);
         }

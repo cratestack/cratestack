@@ -37,7 +37,9 @@ pub(super) fn push_coalesce_filter_query(
         | FilterOp::Contains
         | FilterOp::StartsWith
         | FilterOp::EqOrNull
-        | FilterOp::IsNotDistinctFrom => {
+        | FilterOp::IsNotDistinctFrom
+        | FilterOp::ArrayHas
+        | FilterOp::AnyOf => {
             unreachable!(
                 "CoalesceFilter built with unsupported op {:?}; only Eq/Ne/Lt/Lte/Gt/Gte/IsNull/IsNotNull are valid",
                 filter.op,

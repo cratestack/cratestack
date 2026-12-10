@@ -74,6 +74,17 @@ pub(super) fn generate_query_filter_arm(
         }
     }
 
+    // An array column: `?tags__has=x`, `$1 = ANY(tags)`. The other operators
+    // would compare the whole array, so they are not offered on a list.
+    if field.ty.arity == TypeArity::List {
+        arms.push(quote! {
+            (#field_name, "has") => {
+                let parsed = (#scalar_parser)?;
+                Ok(::cratestack::FilterExpr::from(super::#field_module_ident::#field_fn().has(parsed)))
+            }
+        });
+    }
+
     if matches!(field.ty.name.as_str(), "String" | "Cuid")
         && matches!(field.ty.arity, TypeArity::Required | TypeArity::Optional)
     {

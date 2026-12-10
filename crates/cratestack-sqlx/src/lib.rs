@@ -126,9 +126,9 @@ pub use cratestack_sql::{
     InsertIfAbsentOutcome, IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, ModelColumn,
     ModelDescriptor, ModelPrimaryKey, NullOrder, OrderClause, Orderable, Projection,
     RelatedReadScope, RelationFilter, RelationHop, RelationInclude, RelationQuantifier, SetExpr,
-    SortDirection, SqlColumnValue, SqlValue, Unorderable, UpdateModelInput, UpsertModelInput,
-    ValueExpr, VectorDistanceExpr, VectorDistanceFilter, VectorMetric, coalesce, is_orderable,
-    order_value_sql, wrap_filter,
+    SortDirection, SqlArray, SqlArrayElement, SqlColumnValue, SqlValue, Unorderable,
+    UpdateModelInput, UpsertModelInput, ValueExpr, VectorDistanceExpr, VectorDistanceFilter,
+    VectorMetric, coalesce, is_orderable, order_value_sql, wrap_filter,
 };
 /// PostGIS query surface (cratestack#842), gated in `cratestack-sql`
 /// and forwarded through this crate's own `postgis` feature.

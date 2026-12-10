@@ -75,6 +75,18 @@ pub(super) async fn introspect_columns(
     Ok(out)
 }
 
+/// `_text`, `_uuid`, ... (`pg_type` names an array type `_<element>`) to the
+/// element's scalar. Only a `NOT NULL` array maps: a list field is always
+/// `NOT NULL` (an empty list is `'{}'`, never `NULL`), so a nullable array
+/// column has no `.cstack` spelling and is reported unmapped, not guessed.
+fn map_array_element(typname: &str, not_null: bool) -> Option<&'static str> {
+    if !not_null {
+        return None;
+    }
+    // The element's own category is not `'A'`; any other letter passes.
+    map_scalar(typname.strip_prefix('_')?, 'b', 'N')
+}
+
 fn resolve_column(row: Row) -> ColumnOutcome {
     let typtype = row.typtype.chars().next().unwrap_or('\0');
     let typcategory = row.typcategory.chars().next().unwrap_or('\0');
@@ -82,8 +94,11 @@ fn resolve_column(row: Row) -> ColumnOutcome {
     // Native enum columns are mapped elsewhere (`super::enums`); here
     // they're treated exactly like a `text` column — see that module's
     // doc comment for why `Scalar("String")` is the honest projection.
+    let is_array = typtype == 'b' && typcategory == 'A';
     let scalar = if typtype == 'e' {
         Some("String")
+    } else if is_array {
+        map_array_element(&row.typname, row.not_null)
     } else {
         map_scalar(&row.typname, typtype, typcategory)
     };
@@ -99,7 +114,9 @@ fn resolve_column(row: Row) -> ColumnOutcome {
     ColumnOutcome::Mapped(Column {
         name: row.name,
         ty: ColumnType::Scalar(scalar.to_owned()),
-        arity: if row.not_null {
+        arity: if is_array {
+            ColumnArity::List
+        } else if row.not_null {
             ColumnArity::Required
         } else {
             ColumnArity::Optional

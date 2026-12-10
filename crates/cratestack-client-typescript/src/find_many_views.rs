@@ -18,7 +18,16 @@ use crate::views::{EnumView, FieldView, InterfaceView};
 /// (cratestack#928) are included: `models.ts.j2`'s `EqualityFilter<V>` is
 /// already generic, so an enum field needs no new shared type, only
 /// `filter_type_name`'s enum branch below.
+///
+/// A list-valued field (an array column, cratestack#1448) is not: the typed
+/// filter compares one element, and `eq`/`in`/`lt` on a list would compare the
+/// whole array. It filters through the untyped `<field>__has=` route.
 fn is_filterable_scalar(field: &Field, enum_names: &BTreeSet<&str>) -> bool {
+    field.ty.arity != cratestack_core::TypeArity::List
+        && is_filterable_scalar_type(field, enum_names)
+}
+
+fn is_filterable_scalar_type(field: &Field, enum_names: &BTreeSet<&str>) -> bool {
     matches!(
         field.ty.name.as_str(),
         "String"

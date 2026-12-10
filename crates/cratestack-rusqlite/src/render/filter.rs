@@ -111,6 +111,12 @@ pub(crate) fn render_filter_expr(
                 *bind_index += 1;
                 binds.push(value.clone());
             }
+            // Postgres arrays only; no schema reaches this on SQLite (the
+            // parser refuses list columns and the delegates take no
+            // `any_of`), so a hand-built one is a programming error.
+            FilterOp::ArrayHas | FilterOp::AnyOf => {
+                unreachable!("array filters are Postgres-only: SQLite has no array type");
+            }
             FilterOp::EqOrNull => {
                 let FilterValue::Single(value) = &filter.value else {
                     unreachable!("FilterOp::EqOrNull requires FilterValue::Single");
