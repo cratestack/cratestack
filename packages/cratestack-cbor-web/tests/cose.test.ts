@@ -29,6 +29,8 @@ const vectorFile = async (name: string): Promise<unknown> =>
 const vectors = {
   keys: await vectorFile("keys"),
   unary: await vectorFile("unary"),
+  chain: await vectorFile("chain"),
+  keyset: await vectorFile("keyset"),
 } as CoseVectors;
 
 // The shared known-answer vectors, through the WASM build of cratestack-cose.

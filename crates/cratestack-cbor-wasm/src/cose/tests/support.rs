@@ -118,3 +118,7 @@ pub(super) fn cases<'a>(unary: &'a Value, direction: &str) -> Vec<&'a Value> {
     let all = unary["cases"].as_array().unwrap().iter();
     all.filter(|case| case["direction"] == direction).collect()
 }
+
+pub(super) const CHAIN: &str = include_str!("../../../../cratestack-cose/tests/vectors/chain.json");
+pub(super) const KEYSET: &str =
+    include_str!("../../../../cratestack-cose/tests/vectors/keyset.json");

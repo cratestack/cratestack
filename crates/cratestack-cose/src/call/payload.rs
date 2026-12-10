@@ -107,6 +107,24 @@ impl CallBinding {
     }
 }
 
+impl CallBinding {
+    /// The binding of a signed stream (chain mode, ADR 0006 §6) answering
+    /// `sealed_request` with the HTTP `status`: a response binding whose
+    /// payload type is `application/cbor-seq`, the type the chain covers. A
+    /// stream is not a sealable payload type, so no call advertises it and
+    /// [`response_for`](Self::response_for) cannot build this; the caller has
+    /// checked that the answer names the chain type.
+    pub fn chain_response(&self, sealed_request: &[u8], status: u16) -> Binding<'_> {
+        Binding {
+            payload_media_type: Cow::Borrowed(CBOR_SEQ),
+            ..self.response(sealed_request, status)
+        }
+    }
+}
+
+/// The type a chain covers: the cbor-seq items.
+const CBOR_SEQ: &str = "application/cbor-seq";
+
 /// A response type the call did not ask for: the coarse refusal, with no
 /// detail (the received header is untrusted).
 fn unexpected() -> CratestackError {

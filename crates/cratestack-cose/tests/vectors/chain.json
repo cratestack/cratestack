@@ -1,0 +1,371 @@
+{
+  "_comment": "Chain-mode (signed stream) vectors, ADR 0006 section 6. The server key is keys.json `ed25519`; the request is the unary case `request`, whose `cose` bytes the response binding hashes; the chain's payload type is application/cbor-seq. Checkpoint cadence: every 2 items. A verifier fed each `frames` entry in order yields `events` (item / covers / end); a negative one refuses at frame `refused_at` (null: the stream ended without its terminal checkpoint) with `error`, a variant name of cratestack-cose's ChainError that a binding need not reproduce (it reports a coarse rejection).",
+  "key": "ed25519",
+  "negative": [
+    {
+      "error": "Mismatch",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        }
+      ],
+      "frames": [
+        "01",
+        "09",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05825830358205da8cea07831fd5a0e4e2db5f262d849d13155149cff065f9d3d8f8e1fa02cc9f558409cc771ba3e49e4d13ff72553014598a0550cc138854febe0cf3d7be538d1916204d4af4244d686cdaaa5f6e8360a944e80f6dd8d3aad961e41273d372d586309"
+      ],
+      "name": "tampered-item",
+      "refused_at": 2,
+      "status": 200
+    },
+    {
+      "error": "Mismatch",
+      "events": [
+        {
+          "kind": "item"
+        }
+      ],
+      "frames": [
+        "01",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05825830358205da8cea07831fd5a0e4e2db5f262d849d13155149cff065f9d3d8f8e1fa02cc9f558409cc771ba3e49e4d13ff72553014598a0550cc138854febe0cf3d7be538d1916204d4af4244d686cdaaa5f6e8360a944e80f6dd8d3aad961e41273d372d586309"
+      ],
+      "name": "dropped-item",
+      "refused_at": 1,
+      "status": 200
+    },
+    {
+      "error": "Mismatch",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        }
+      ],
+      "frames": [
+        "a1616102",
+        "01",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05825830358205da8cea07831fd5a0e4e2db5f262d849d13155149cff065f9d3d8f8e1fa02cc9f558409cc771ba3e49e4d13ff72553014598a0550cc138854febe0cf3d7be538d1916204d4af4244d686cdaaa5f6e8360a944e80f6dd8d3aad961e41273d372d586309"
+      ],
+      "name": "reordered-items",
+      "refused_at": 2,
+      "status": 200
+    },
+    {
+      "error": "Mismatch",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        }
+      ],
+      "frames": [
+        "01",
+        "07",
+        "a1616102",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05825830358205da8cea07831fd5a0e4e2db5f262d849d13155149cff065f9d3d8f8e1fa02cc9f558409cc771ba3e49e4d13ff72553014598a0550cc138854febe0cf3d7be538d1916204d4af4244d686cdaaa5f6e8360a944e80f6dd8d3aad961e41273d372d586309"
+      ],
+      "name": "injected-item",
+      "refused_at": 3,
+      "status": 200
+    },
+    {
+      "error": "Sequence",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 2,
+          "kind": "covers"
+        }
+      ],
+      "frames": [
+        "01",
+        "a1616102",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05825830358205da8cea07831fd5a0e4e2db5f262d849d13155149cff065f9d3d8f8e1fa02cc9f558409cc771ba3e49e4d13ff72553014598a0550cc138854febe0cf3d7be538d1916204d4af4244d686cdaaa5f6e8360a944e80f6dd8d3aad961e41273d372d586309"
+      ],
+      "name": "repeated-checkpoint",
+      "refused_at": 3,
+      "status": 200
+    },
+    {
+      "error": "Trailing",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 2,
+          "kind": "covers"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 3,
+          "kind": "end"
+        }
+      ],
+      "frames": [
+        "01",
+        "a1616102",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05825830358205da8cea07831fd5a0e4e2db5f262d849d13155149cff065f9d3d8f8e1fa02cc9f558409cc771ba3e49e4d13ff72553014598a0550cc138854febe0cf3d7be538d1916204d4af4244d686cdaaa5f6e8360a944e80f6dd8d3aad961e41273d372d586309",
+        "04"
+      ],
+      "name": "data-after-terminal",
+      "refused_at": 5,
+      "status": 200
+    },
+    {
+      "error": "UnsignedError",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        }
+      ],
+      "frames": [
+        "01",
+        "a1616102",
+        "d9bf04a0"
+      ],
+      "name": "unsigned-error-item",
+      "refused_at": 2,
+      "status": 200
+    },
+    {
+      "error": "BadSignature",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 2,
+          "kind": "covers"
+        },
+        {
+          "kind": "item"
+        }
+      ],
+      "frames": [
+        "01",
+        "a1616102",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa0582583035820ae19f3a9daed242b5986f523c5d8d188e5361102951ba33f2421f2bdae0bd622f558401f5dbbbcd242820318ae471961e7f68570cc4c2d5c39129a522d51c34f54a380959f28a8791cd6d120dfe8f6b53fb2690b1088019a921ff76cb3a930659f4d0c"
+      ],
+      "name": "checkpoint-of-another-response",
+      "refused_at": 4,
+      "status": 200
+    },
+    {
+      "error": "BadSignature",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        }
+      ],
+      "frames": [
+        "01",
+        "a1616102",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05825830358205da8cea07831fd5a0e4e2db5f262d849d13155149cff065f9d3d8f8e1fa02cc9f558409cc771ba3e49e4d13ff72553014598a0550cc138854febe0cf3d7be538d1916204d4af4244d686cdaaa5f6e8360a944e80f6dd8d3aad961e41273d372d586309"
+      ],
+      "name": "another-status",
+      "refused_at": 2,
+      "status": 404
+    },
+    {
+      "error": "Incomplete",
+      "events": [],
+      "frames": [],
+      "name": "cut-after-0-frames",
+      "refused_at": null,
+      "status": 200
+    },
+    {
+      "error": "Incomplete",
+      "events": [
+        {
+          "kind": "item"
+        }
+      ],
+      "frames": [
+        "01"
+      ],
+      "name": "cut-after-1-frames",
+      "refused_at": null,
+      "status": 200
+    },
+    {
+      "error": "Incomplete",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        }
+      ],
+      "frames": [
+        "01",
+        "a1616102"
+      ],
+      "name": "cut-after-2-frames",
+      "refused_at": null,
+      "status": 200
+    },
+    {
+      "error": "Incomplete",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 2,
+          "kind": "covers"
+        }
+      ],
+      "frames": [
+        "01",
+        "a1616102",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c"
+      ],
+      "name": "cut-after-3-frames",
+      "refused_at": null,
+      "status": 200
+    },
+    {
+      "error": "Incomplete",
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 2,
+          "kind": "covers"
+        },
+        {
+          "kind": "item"
+        }
+      ],
+      "frames": [
+        "01",
+        "a1616102",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263"
+      ],
+      "name": "cut-after-4-frames",
+      "refused_at": null,
+      "status": 200
+    }
+  ],
+  "positive": [
+    {
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 2,
+          "kind": "covers"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 3,
+          "kind": "end"
+        }
+      ],
+      "frames": [
+        "01",
+        "a1616102",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05825830358205da8cea07831fd5a0e4e2db5f262d849d13155149cff065f9d3d8f8e1fa02cc9f558409cc771ba3e49e4d13ff72553014598a0550cc138854febe0cf3d7be538d1916204d4af4244d686cdaaa5f6e8360a944e80f6dd8d3aad961e41273d372d586309"
+      ],
+      "name": "complete",
+      "status": 200
+    },
+    {
+      "events": [
+        {
+          "kind": "item"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 2,
+          "kind": "covers"
+        },
+        {
+          "kind": "item"
+        },
+        {
+          "covered": 3,
+          "failed": "a264636f64656b756e617661696c61626c65676d65737361676569747279206c61746572",
+          "kind": "end"
+        }
+      ],
+      "frames": [
+        "01",
+        "a1616102",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05824820258208bdb2c27278c846ce5aa35d5d76cfccb4d2f1d6c03ee20c8b1866171fb6ed39c58400084a1e7802304bfad6c9855958e9c8392e70660da593a9c4b05e854e82bcc0aad24aad19bb237535342dd9cd772d36935db9f0278fd85b84f5210cdd21f730c",
+        "63616263",
+        "d9bf05d2844da201320448be5de2f4bcdc383aa05848830358205da8cea07831fd5a0e4e2db5f262d849d13155149cff065f9d3d8f8e1fa02cc9a264636f64656b756e617661696c61626c65676d65737361676569747279206c61746572584098ebc1bc50f911da010e990dc19195070cd8a396b56c4d70baee2d3a96d83baffc4496a286faa703f2189fcfbb6cd7766cb78f55b0b31eb18a51838436681d03"
+      ],
+      "name": "failed",
+      "status": 200
+    }
+  ],
+  "request": "rpc-request-sign1-ed25519-cti16"
+}

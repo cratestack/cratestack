@@ -23,7 +23,7 @@ fn failure(fail: Fail) -> Failure {
 /// Seals requests and opens responses for one service (ADR 0006).
 #[napi]
 pub struct ClientEnvelope {
-    inner: Envelope,
+    pub(super) inner: Envelope,
 }
 
 #[napi]

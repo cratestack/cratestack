@@ -3,11 +3,15 @@
 // native tests, the wasm tests and `@cratestack/cbor-web/cose` produce.
 import { type CoseVectors, defineCoseConformance } from "@cratestack/ts-types/cose-conformance";
 import { describe, expect, it } from "vitest";
+import chain from "../../../crates/cratestack-cose/tests/vectors/chain.json" with { type: "json" };
 import keys from "../../../crates/cratestack-cose/tests/vectors/keys.json" with { type: "json" };
+import keyset from "../../../crates/cratestack-cose/tests/vectors/keyset.json" with {
+  type: "json",
+};
 import unary from "../../../crates/cratestack-cose/tests/vectors/unary.json" with { type: "json" };
 import * as cose from "../src/cose.js";
 
-const vectors = { keys, unary } as unknown as CoseVectors;
+const vectors = { keys, unary, chain, keyset } as unknown as CoseVectors;
 
 defineCoseConformance(cose, vectors, { describe, it, expect });
 

@@ -128,7 +128,10 @@ pub use addon::*;
 #[cfg(not(target_arch = "wasm32"))]
 pub use compact::CompactKeys;
 #[cfg(not(target_arch = "wasm32"))]
-pub use cose::{ClientEnvelope, PendingSeal, canonical_query, contract_header_value};
+pub use cose::{
+    ClientEnvelope, PendingSeal, StreamEventOutput, StreamOpener, canonical_query,
+    contract_header_value, pinned_server_keys_of,
+};
 
 #[cfg(test)]
 mod tests {
