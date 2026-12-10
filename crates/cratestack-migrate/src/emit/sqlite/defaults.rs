@@ -22,6 +22,19 @@ pub(super) fn render_default(default: &ColumnDefault) -> Option<Cow<'_, str>> {
         ColumnDefault::Generated(generated) => BuiltinDefault::from(*generated)
             .sqlite_default()
             .map(Cow::Borrowed),
-        ColumnDefault::DbGenerated => None,
+        ColumnDefault::DbGenerated | ColumnDefault::Identity { .. } | ColumnDefault::Stored(_) => {
+            None
+        }
+    }
+}
+
+/// A stored generated column's clause. SQLite has no identity column
+/// (`INTEGER PRIMARY KEY` is its row id), so an `@identity` writes nothing.
+pub(super) fn render_generation(default: &ColumnDefault) -> Option<String> {
+    match default {
+        ColumnDefault::Stored(expression) => {
+            Some(format!("GENERATED ALWAYS AS ({expression}) STORED"))
+        }
+        _ => None,
     }
 }

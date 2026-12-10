@@ -92,6 +92,7 @@ fn has_default(field: &Field) -> bool {
         .attributes
         .iter()
         .any(|a| a.raw.starts_with("@default"))
+        || field.is_database_generated()
 }
 
 /// Phase 3 writes only the field set that's scalar and not a

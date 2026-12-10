@@ -5,6 +5,7 @@
 mod attribute_syntax;
 pub mod attribute_text;
 pub mod authn_attribute;
+pub mod column_generation;
 pub mod composite_key;
 pub mod composite_unique;
 pub mod computed_attribute;
@@ -46,6 +47,7 @@ pub use authn_attribute::{
     AUTHN_ATTRIBUTE, AUTHN_KEYS, AUTHN_MAX_AGE_LIMIT, ParsedAuthn, authn_attribute,
     parse_authn_attribute,
 };
+pub use column_generation::{IDENTITY_FORMS, IdentityKind, parse_generated, parse_identity};
 pub use composite_key::parse_composite_id_attribute;
 pub use composite_unique::{ParsedCompositeUnique, parse_composite_unique_attribute};
 pub use computed_attribute::{

@@ -24,6 +24,7 @@ mod down;
 mod enum_cast;
 mod extensions;
 mod foreign_keys;
+mod generation;
 mod idents;
 mod indexes;
 mod tables;
