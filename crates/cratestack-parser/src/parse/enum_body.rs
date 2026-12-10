@@ -5,7 +5,9 @@
 //! only reads the shapes.
 
 use cratestack_core::schema::attribute_text::strip_comment;
-use cratestack_core::{ENUM_ORDINAL_MAX, ENUM_RESERVED_ATTRIBUTE, EnumVariant, ReservedOrdinals};
+use cratestack_core::{
+    ENUM_OPEN_ATTRIBUTE, ENUM_ORDINAL_MAX, ENUM_RESERVED_ATTRIBUTE, EnumVariant, ReservedOrdinals,
+};
 
 use crate::diagnostics::{SchemaError, span_error};
 use crate::line_helpers::{Line, parse_doc_comment, trimmed_span};
@@ -13,12 +15,14 @@ use crate::line_helpers::{Line, parse_doc_comment, trimmed_span};
 pub(super) struct EnumBody {
     pub(super) variants: Vec<EnumVariant>,
     pub(super) reserved: Option<ReservedOrdinals>,
+    pub(super) open: bool,
 }
 
 pub(super) fn parse_enum_body(lines: &[Line<'_>]) -> Result<EnumBody, SchemaError> {
     let mut body = EnumBody {
         variants: Vec::new(),
         reserved: None,
+        open: false,
     };
     let mut pending_docs = Vec::new();
     for line in lines {
@@ -38,6 +42,16 @@ pub(super) fn parse_enum_body(lines: &[Line<'_>]) -> Result<EnumBody, SchemaErro
         };
         if text.starts_with('@') {
             pending_docs.clear();
+            if text == ENUM_OPEN_ATTRIBUTE {
+                if body.open {
+                    return Err(span_error(
+                        format!("an enum takes `{ENUM_OPEN_ATTRIBUTE}` at most once"),
+                        span,
+                    ));
+                }
+                body.open = true;
+                continue;
+            }
             let reserved = parse_reserved(text, span)?;
             if body.reserved.is_some() {
                 return Err(span_error(
@@ -116,7 +130,8 @@ fn parse_reserved(
         return Err(span_error(
             format!(
                 "an enum accepts no attribute but `{ENUM_RESERVED_ATTRIBUTE}(n, …)`, \
-                 which retires ordinals; `{name}` is not supported on an enum"
+                 which retires ordinals, and `{ENUM_OPEN_ATTRIBUTE}`; `{name}` is not \
+                 supported on an enum"
             ),
             span,
         ));

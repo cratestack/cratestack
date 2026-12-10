@@ -78,3 +78,13 @@ fn switching_between_names_and_ordinals_is_breaking() {
     let v = verdict(|s| number(s, "Tone", &TONE), |_| {});
     has_reason(&v, "changed from ordinals to names");
 }
+
+#[test]
+fn open_is_decode_policy_not_wire_shape_so_the_contract_is_unchanged() {
+    let mut open = base();
+    number(&mut open, "Tone", &TONE);
+    let mut closed = open.clone();
+    enum_mut(&mut open, "Tone").open = true;
+    assert_eq!(contract(&open, PAINT), contract(&closed, PAINT));
+    enum_mut(&mut closed, "Tone").open = false;
+}

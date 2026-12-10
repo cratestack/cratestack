@@ -47,9 +47,11 @@ pub struct EnumDecl {
     pub name: String,
     pub name_span: SourceSpan,
     pub variants: Vec<EnumVariant>,
-    /// `@@reserved(..)`; absent on every string enum, so their IR is unchanged.
+    /// `@@reserved(..)` and `@@open`; both absent from a plain enum's IR.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reserved: Option<ReservedOrdinals>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub open: bool,
     pub span: SourceSpan,
 }
 

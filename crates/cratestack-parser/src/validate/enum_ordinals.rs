@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 
-use cratestack_core::{AuthBlock, ENUM_ORDINAL_MAX, ENUM_RESERVED_ATTRIBUTE, EnumDecl, Schema};
+use cratestack_core::{
+    AuthBlock, ENUM_OPEN_ATTRIBUTE, ENUM_ORDINAL_MAX, ENUM_RESERVED_ATTRIBUTE, EnumDecl, Schema,
+};
 
 use crate::diagnostics::{SchemaError, span_error};
 
@@ -11,6 +13,17 @@ use crate::diagnostics::{SchemaError, span_error};
 /// unused, R4 `@@reserved` only on an ordinal enum.
 pub(super) fn validate_enum_ordinals(e: &EnumDecl) -> Result<(), SchemaError> {
     let numbered = e.variants.iter().filter(|v| v.ordinal.is_some()).count();
+    if e.open && numbered == 0 {
+        return Err(span_error(
+            format!(
+                "`{ENUM_OPEN_ATTRIBUTE}` gives enum `{}` an `Unrecognized(i64)` variant holding \
+                 the raw ordinal, so it needs ordinals; number every variant (`Name = 1`) or \
+                 remove the line",
+                e.name
+            ),
+            e.name_span,
+        ));
+    }
     if numbered == 0 {
         if let Some(reserved) = &e.reserved {
             return Err(span_error(

@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### `@@open` enums: the Rust client decodes an unknown ordinal as `Unrecognized(n)` (#1416)
+
+**Additive; no breaking change.** Refs #1416. A server can add a value to an enum without breaking installed Rust clients, for the enums that opt in. Rust client only: the TypeScript and Dart clients accept the attribute (it is ignored) and still refuse an unknown value; teaching them is a follow-up.
+
+- **Schema:** `@@open` inside an ordinal enum (`Pending = 1`, ..). It needs ordinals, so a string enum with `@@open` is a schema error; the raw value is the ordinal. Enums without it are closed and behave exactly as before.
+- **Generated Rust client (`include_client_schema!`):** an open enum gains `Unrecognized(i64)`, holding the raw ordinal. Decoding an ordinal the client was not generated with (any integer: unknown, reserved or out of range) yields it, on JSON and CBOR, so one new value no longer fails a reply or a whole page. Encoding it is a serialize error, so it is never sent back. `ordinal()` returns `Option<i16>` on an open enum (`None` for `Unrecognized`), and `unrecognized()` returns the raw value. An unknown variant name is still refused. A filter built from `Unrecognized` sends the name `Unrecognized`, which the server rejects.
+- **Server and embedded:** unchanged. They are generated with every value, so `@@open` adds no variant there and a request with an unknown value is still refused.
+- **Digests:** `@@open` enters the schema digest only when present, so every existing schema digest and vector is unchanged. It is decode policy, not wire shape, so the client contract (and its compatibility verdicts) ignores it.
+- **Tests:** `crates/cratestack-client/tests/open_enums.rs` (open decodes, a list with one unknown value decodes, closed still refuses, encoding errors, JSON and CBOR), `crates/cratestack-sqlite/tests/open_enum_server_closed.rs`, `crates/cratestack-parser/tests/enum_open.rs`, and digest and contract tests in `cratestack-core`.
+
 ### Composite primary keys: typed Postgres builders for `@@id([a, b])` models (#1449)
 
 **Additive; no breaking change.** Refs #1449 (the deferred half of #136). Only the server-side builders ship here: REST routes, RPC ops, the generated clients, the embedded (SQLite) runtime and composite foreign keys are still pending, and `include_client_schema!`, `include_embedded_schema!` and the CLI generators still refuse `@@id`.
