@@ -134,9 +134,7 @@ pub(super) fn collect_models(
         .map(|model| generate_model_axum_handlers(model, &schema.models, enum_name_set, validating))
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| compile_error(schema_path, e))?;
-    let axum_routes = wire_models()
-        .map(generate_model_axum_routes)
-        .collect();
+    let axum_routes = wire_models().map(generate_model_axum_routes).collect();
     let subscribe_routes: Vec<_> = wire_models()
         .filter_map(generate_model_subscribe_route_transport)
         .collect();

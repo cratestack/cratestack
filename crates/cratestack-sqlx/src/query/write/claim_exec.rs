@@ -76,7 +76,11 @@ where
             .push(" + 1");
     }
 
-    query.push(" WHERE ").push(&pk).push(" IN (SELECT ").push(&pk_list);
+    query
+        .push(" WHERE ")
+        .push(&pk)
+        .push(" IN (SELECT ")
+        .push(&pk_list);
     query.push(" FROM ").push(table).push(" WHERE ");
     if let Some(col) = descriptor.soft_delete_column {
         query.push(col).push(" IS NULL AND ");

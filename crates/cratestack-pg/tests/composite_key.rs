@@ -77,7 +77,10 @@ async fn composite_key_crud_round_trips_on_a_caller_transaction() {
         .await
         .expect("find")
         .expect("row (1, 2)");
-    assert_eq!((found.jobId, found.seq, found.state.as_str()), (1, 2, "running"));
+    assert_eq!(
+        (found.jobId, found.seq, found.state.as_str()),
+        (1, 2, "running")
+    );
     // A tuple converts to the key.
     let by_tuple = db
         .job_transition()
