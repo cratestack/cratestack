@@ -34,17 +34,19 @@ use crate::cbor::write::{MAJOR_ARRAY, MAJOR_BSTR, MAJOR_MAP};
 use crate::envelope::{CoseEnvelope, CoseRole};
 use crate::error::misuse;
 
-pub use crate::chain_types::{ChainEnd, ChainError, ChainFrame, Checkpoint};
+pub use crate::chain_types::{ChainEnd, ChainError, ChainFrame, Checkpoint, ResumeCheckpoint};
 
 /// Verifies one chain stream, incrementally. See the module doc.
 #[derive(Debug)]
 pub struct ChainVerifier {
     envelope: CoseEnvelope,
     bind: Binding<'static>,
-    hash: [u8; 32],
-    items: u64,
-    last: u64,
+    pub(crate) hash: [u8; 32],
+    pub(crate) items: u64,
+    pub(crate) last: u64,
     ended: bool,
+    /// The latest verified checkpoint that carried a `resume` token.
+    pub(crate) resumable: Option<ResumeCheckpoint>,
 }
 
 impl CoseEnvelope {
@@ -72,6 +74,7 @@ impl CoseEnvelope {
             items: 0,
             last: 0,
             ended: false,
+            resumable: None,
         }))
     }
 }
@@ -107,7 +110,7 @@ impl ChainVerifier {
                 CratestackError::Unauthorized(_) => ChainError::BadSignature,
                 other => ChainError::Backend(other.to_string()),
             })?;
-        let (seq, hash, end) = parse(&opened.payload)?;
+        let (seq, hash, end, resumable) = parse(&opened.payload)?;
         if seq != self.items || hash != self.hash {
             return Err(ChainError::Mismatch);
         }
@@ -115,6 +118,13 @@ impl ChainVerifier {
             None if seq <= self.last => Err(ChainError::Sequence),
             None => {
                 self.last = seq;
+                if resumable {
+                    self.resumable = Some(ResumeCheckpoint {
+                        frame: Bytes::copy_from_slice(frame),
+                        seq,
+                        hash,
+                    });
+                }
                 Ok(Checkpoint::Covers(seq))
             }
             Some(end) => {
@@ -136,12 +146,18 @@ impl ChainVerifier {
     pub fn items(&self) -> u64 {
         self.items
     }
+
+    /// The latest verified checkpoint a server will take back in
+    /// `Cratestack-Resume` (cratestack#1019), `None` until one verified.
+    pub fn resume_checkpoint(&self) -> Option<&ResumeCheckpoint> {
+        self.resumable.as_ref()
+    }
 }
 
 /// `[seq, h_seq, ? end]`, the signed payload of a checkpoint. A third element
 /// that is a byte string is a `resume` token (cratestack#1019): the server's
 /// to read back, opaque to the client, so the checkpoint is an ordinary one.
-fn parse(payload: &[u8]) -> Result<(u64, [u8; 32], Option<ChainEnd>), ChainError> {
+fn parse(payload: &[u8]) -> Result<(u64, [u8; 32], Option<ChainEnd>, bool), ChainError> {
     let malformed = |_| ChainError::Malformed;
     let mut reader = Reader::new(payload);
     let len = reader.expect(MAJOR_ARRAY).map_err(malformed)?;
@@ -152,10 +168,15 @@ fn parse(payload: &[u8]) -> Result<(u64, [u8; 32], Option<ChainEnd>), ChainError
         .try_into()
         .map_err(|_| ChainError::Malformed)?;
     // A `resume` token must be exactly one byte string: nothing may follow it.
-    if len == 3 && reader.rest().first().is_some_and(|head| head >> 5 == MAJOR_BSTR) {
+    if len == 3
+        && reader
+            .rest()
+            .first()
+            .is_some_and(|head| head >> 5 == MAJOR_BSTR)
+    {
         reader.bstr().map_err(malformed)?;
         return match reader.rest() {
-            [] => Ok((seq, hash, None)),
+            [] => Ok((seq, hash, None, true)),
             _ => Err(ChainError::Malformed),
         };
     }
@@ -167,5 +188,5 @@ fn parse(payload: &[u8]) -> Result<(u64, [u8; 32], Option<ChainEnd>), ChainError
         }
         _ => return Err(ChainError::Malformed),
     };
-    Ok((seq, hash, end))
+    Ok((seq, hash, end, false))
 }

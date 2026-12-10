@@ -54,7 +54,7 @@ pub use cratestack_policy::{
 // SQL primitives shared by every backend — re-exported directly from
 // `cratestack-sql` so consumers don't transit through any runtime crate.
 pub use cratestack_sql::{
-    CoalesceExpr, CoalesceFilter, ConflictTarget, CreateDefault, CreateDefaultType,
+    CoalesceExpr, CoalesceFilter, Collation, ConflictTarget, CreateDefault, CreateDefaultType,
     CreateModelInput, DatabaseDefault, FieldRef, Filter, FilterExpr, FilterOp, GeneratedDefault,
     GeneratedValue, IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, KeysetColumn,
     KeysetLeaf, LiteralDefault, ModelColumn, ModelDescriptor, ModelPrimaryKey, NullOrder,

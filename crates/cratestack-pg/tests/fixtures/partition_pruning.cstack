@@ -1,0 +1,21 @@
+// cratestack#1447: the shaped reads keep `entry_id` bounds on the scan, so
+// Postgres prunes the partitions of a range-partitioned log table.
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+model PrunedEntry {
+  id Int @id
+  subjectId Int
+  entryId Int
+  ownerId Int
+
+  @@allow("read", ownerId == auth().id)
+  @@map("pruned_entries")
+}

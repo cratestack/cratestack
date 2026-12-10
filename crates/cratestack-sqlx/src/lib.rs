@@ -121,7 +121,7 @@ pub use tx_retry::{MAX_ATTEMPTS_CEILING, RetryPolicy};
 
 pub use cratestack_policy::{PolicyExpr, PolicyLiteral, ReadPolicy, ReadPredicate};
 pub use cratestack_sql::{
-    CoalesceExpr, CoalesceFilter, ConflictTarget, CreateDefault, CreateDefaultType,
+    CoalesceExpr, CoalesceFilter, Collation, ConflictTarget, CreateDefault, CreateDefaultType,
     CreateModelInput, FieldRef, Filter, FilterExpr, FilterOp, GeneratedDefault, GeneratedValue,
     InsertIfAbsentOutcome, IntoColumnName, IntoSqlValue, JsonFilter, JsonTextPath, ModelColumn,
     ModelDescriptor, ModelPrimaryKey, NullOrder, OrderClause, Orderable, Projection,

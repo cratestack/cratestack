@@ -27,6 +27,8 @@ mod streaming_chain;
 #[cfg(not(feature = "cose"))]
 #[path = "streaming_chain_off.rs"]
 mod streaming_chain;
+#[cfg(feature = "cose")]
+mod streaming_chain_resume;
 mod subscription;
 mod task;
 pub mod transport;
@@ -104,6 +106,8 @@ pub use streaming::{CborSeqChunkDecoder, ClientStream};
 pub use streaming_callback::RuntimeChunkWire;
 #[cfg(feature = "cose")]
 pub use streaming_chain::StreamConsumption;
+#[cfg(feature = "cose")]
+pub use streaming_chain_resume::{ResumeToken, ResumeTracker};
 pub use subscription::{
     ClientSubscription, FramesMode, SubscriptionTarget, SubscriptionTransport, rpc_error_to_client,
 };

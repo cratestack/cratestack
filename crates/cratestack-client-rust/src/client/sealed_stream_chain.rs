@@ -58,12 +58,14 @@ where
             }
             .into());
         }
-        let verifier = settled
-            .pending
-            .chain_verifier(settled.status.as_u16(), &settled.headers)?;
+        let verifier =
+            settled
+                .pending
+                .chain_verifier(settled.status.as_u16(), &settled.headers, None)?;
         let chain = ChainStream {
             verifier,
             consumption: self.sealing.consumption,
+            tracker: None,
         };
         Ok((settled.response, chain))
     }

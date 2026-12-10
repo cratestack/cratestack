@@ -142,6 +142,7 @@ impl VectorDistanceExpr {
             },
             direction,
             null_order: NullOrder::Last,
+            collation: None,
         }
     }
 }

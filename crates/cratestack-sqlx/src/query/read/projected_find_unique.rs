@@ -16,6 +16,7 @@ pub struct ProjectedFindUnique<'a, M: 'static, PK: 'static> {
     runtime: &'a SqlxRuntime,
     descriptor: &'static dyn ReadSource<M, PK>,
     id: PK,
+    filters: Vec<crate::FilterExpr>,
     selected: Vec<&'static str>,
     policy_kind: ReadPolicyKind,
     lock: super::RowLock,
@@ -83,7 +84,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindUnique<'a, M, PK> {
         push_scoped_conditions(
             &mut query,
             self.descriptor,
-            &[],
+            &self.filters,
             Some((self.descriptor.primary_key(), self.id)),
             ctx,
             self.policy_kind,
@@ -117,7 +118,7 @@ impl<'a, M: 'static, PK: 'static> ProjectedFindUnique<'a, M, PK> {
         push_scoped_conditions(
             &mut query,
             self.descriptor,
-            &[],
+            &self.filters,
             Some((self.descriptor.primary_key(), self.id)),
             ctx,
             self.policy_kind,
@@ -167,6 +168,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
             runtime: self.runtime,
             descriptor: self.descriptor,
             id: self.id,
+            filters: self.filters,
             selected: columns
                 .into_iter()
                 .map(IntoColumnName::into_column_name)

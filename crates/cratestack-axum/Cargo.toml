@@ -101,6 +101,8 @@ http.workspace = true
 http-body.workspace = true
 ipnet.workspace = true
 minicbor = { workspace = true, features = ["alloc"] }
+# Reads the cursor off a resumable stream item (`resume_cursors_for`).
+minicbor-serde.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
@@ -121,6 +123,5 @@ url.workspace = true
 uuid.workspace = true
 
 [dev-dependencies]
-minicbor-serde.workspace = true
 tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread", "test-util", "time"] }
 tracing-subscriber.workspace = true

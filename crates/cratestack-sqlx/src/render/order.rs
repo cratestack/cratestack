@@ -22,8 +22,9 @@ pub(crate) fn render_order_clause_sql(
         OrderTarget::Column(column) => {
             let _ = write!(
                 sql,
-                "{} {} {}",
+                "{}{} {} {}",
                 column,
+                collate_sql(clause),
                 sort_direction_sql(clause.direction),
                 null_order_sql(clause.null_order),
             );
@@ -32,7 +33,8 @@ pub(crate) fn render_order_clause_sql(
             render_relation_value_sql(hops, column, sql, bind_index, ctx);
             let _ = write!(
                 sql,
-                " {} {}",
+                "{} {} {}",
+                collate_sql(clause),
                 sort_direction_sql(clause.direction),
                 null_order_sql(clause.null_order),
             );
@@ -71,6 +73,14 @@ pub(crate) fn render_order_clause_sql(
             *bind_index += 2;
         }
     }
+}
+
+/// ` COLLATE "C"` (leading space) when the clause asks for one, else empty.
+fn collate_sql(clause: &OrderClause) -> String {
+    clause
+        .collation
+        .map(|c| format!(" {}", c.postgres_sql()))
+        .unwrap_or_default()
 }
 
 fn sort_direction_sql(direction: SortDirection) -> &'static str {

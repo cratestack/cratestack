@@ -3,7 +3,8 @@
 // `@frames(unsigned)` through the sealer's `fetch` (a POST of the input's CBOR),
 // and refuses everything else before anything is sent. The sealer is a fake
 // here; the real one is `@cratestack/cbor`'s `createSealedSubscriptions`,
-// tested in `packages/cratestack-cbor`.
+// tested in `packages/cratestack-cbor`. An unmarked subscription is opened as a signature chain
+// (cratestack#1020) through the sealer's `chainFetchFor`, whose verified items a fake stands in for.
 import { createCborCodec } from "@cratestack/cbor";
 import { describe, expect, it } from "vitest";
 import { CratestackClientClient as CratestackClient } from "./src/client.js";
@@ -176,6 +177,161 @@ describe("a runtime with a sealer refuses locally, sending nothing", () => {
       expect(targets).toEqual([]);
       expect(plain).toEqual([]);
     }
+  });
+});
+
+/** A sealer whose `chainFetchFor` answers with `body` as the verified items `verifiedStream` hands over. */
+function chainSealer(body: () => BodyInit) {
+  const chained: { opId: string; ssePath: string }[] = [];
+  const unsigned: string[] = [];
+  const sent: Sent[] = [];
+  const seal: SubscriptionSeal = {
+    fetchFor(target) {
+      unsigned.push(target.opId);
+      throw new Error("an unmarked subscription never opens as unsigned frames");
+    },
+    chainFetchFor(target) {
+      chained.push(target);
+      return (async (input: RequestInfo | URL, init?: RequestInit) => {
+        sent.push({
+          url: String(input),
+          method: init?.method,
+          headers: new Headers(init?.headers),
+          body: init?.body instanceof Uint8Array ? codec.decode(init.body) : init?.body,
+        });
+        return new Response(body(), { headers: { "content-type": SEQ } });
+      }) as typeof fetch;
+    },
+  };
+  return { seal, chained, unsigned, sent };
+}
+
+/** A body that hands over `parts`, then errors (`error`) or closes. */
+function body(parts: Uint8Array[], error?: Error, gate?: Promise<void>): () => BodyInit {
+  return () =>
+    new ReadableStream<Uint8Array>({
+      async start(controller) {
+        for (const part of parts) controller.enqueue(part);
+        await gate;
+        if (error === undefined) controller.close();
+        else controller.error(error);
+      },
+    });
+}
+
+const sentinel = (failure: object) => concat([Uint8Array.of(0xd9, 0xbf, 0x04), frame(failure)]);
+
+describe("an unmarked subscription over a sealer that reads a chain", () => {
+  it("is opened through chainFetchFor as a POST of the CBOR input, and never as unsigned frames", async () => {
+    const { seal, chained, unsigned, sent } = chainSealer(body([ticks]));
+    const { client: c, plain } = client(seal);
+    const { items, error } = await collect(c.procedures.lines({ args: { roomId: "r1" } }));
+    expect(error).toBeUndefined();
+    expect(items).toEqual([{ body: "one" }]);
+    expect(chained).toEqual([{ opId: "procedure.lines", ssePath: "/rpc/subscribe/procedure.lines" }]);
+    expect(unsigned).toEqual([]);
+    expect(sent[0]?.method).toBe("POST");
+    expect(sent[0]?.headers.get("accept")).toBe(SEQ);
+    expect(sent[0]?.body).toEqual({ args: { roomId: "r1" } });
+    expect(plain).toEqual([]);
+  });
+
+  it("reads keep-alives, and the same on transport cbor-seq", async () => {
+    const keepAlive = Uint8Array.of(0xf6);
+    const parts = [frame({ id: 1, ready: {} }), keepAlive, frame({ id: 2, next: { body: "one" } }), keepAlive, frame({ id: 3, end: {} })];
+    for (const transport of [undefined, "cbor-seq"] as const) {
+      const { seal } = chainSealer(body(parts));
+      const { items, error } = await collect(client(seal, transport).client.procedures.lines({ args: { roomId: "r1" } }));
+      expect(error).toBeUndefined();
+      expect(items).toEqual([{ body: "one" }]);
+    }
+  });
+
+  it("does not end at the `end` frame: only when the body closes, after its terminal checkpoint", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { seal } = chainSealer(body([ticks], undefined, gate));
+    const done = collect(client(seal).client.procedures.lines({ args: { roomId: "r1" } })).then((result) => {
+      return result;
+    });
+    let finished = false;
+    void done.then(() => {
+      finished = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(finished).toBe(false);
+    release();
+    expect((await done).error).toBeUndefined();
+  });
+
+  it("a stream cut after its `end` frame, or before it, is an error and never a clean end", async () => {
+    const cut = new Error("the chain did not verify");
+    for (const parts of [[ticks], [frame({ id: 1, ready: {} }), frame({ id: 2, next: { body: "one" } })]]) {
+      const { seal } = chainSealer(body(parts, cut));
+      const { error } = await collect(client(seal).client.procedures.lines({ args: { roomId: "r1" } }));
+      expect(error).toBe(cut);
+    }
+    // A body that closes without `end` is the reader's own error, chain or not.
+    const { seal } = chainSealer(body([frame({ id: 1, ready: {} })]));
+    const { error } = await collect(client(seal).client.procedures.lines({ args: { roomId: "r1" } }));
+    expect((error as CratestackSubscriptionError).code).toBe("invalid_response");
+  });
+
+  it("a failed producer's signed error is thrown as that error", async () => {
+    const parts = [frame({ id: 1, ready: {} }), sentinel({ code: "unavailable", message: "try later" })];
+    const { seal } = chainSealer(body(parts));
+    const { error } = await collect(client(seal).client.procedures.lines({ args: { roomId: "r1" } }));
+    expect(error).toBeInstanceOf(CratestackSubscriptionError);
+    expect((error as CratestackSubscriptionError).code).toBe("unavailable");
+  });
+
+  it("is refused before anything is sent over SSE, a socket, or a sealer that cannot read a chain", async () => {
+    for (const transport of ["sse", "websocket", "webtransport"] as const) {
+      const { seal, chained, sent } = chainSealer(body([ticks]));
+      const { error } = await collect(client(seal, transport).client.procedures.lines({ args: { roomId: "r1" } }));
+      expect((error as CratestackSubscriptionError).code).toBe("streams_unsupported");
+      expect(chained).toEqual([]);
+      expect(sent).toEqual([]);
+    }
+    const { seal } = sealer(() => {
+      throw new Error("nothing may be sent");
+    });
+    const { error } = await collect(client(seal).client.procedures.lines({ args: { roomId: "r1" } }));
+    expect((error as CratestackSubscriptionError).code).toBe("streams_unsupported");
+  });
+
+  it("lets the sealer's own refusal through (a Mac0 client, a REST route)", async () => {
+    const refusing: SubscriptionSeal = {
+      fetchFor: () => {
+        throw new Error("unmarked");
+      },
+      chainFetchFor: () => {
+        throw new Error("misuse stand-in");
+      },
+    };
+    const { error } = await collect(client(refusing).client.procedures.lines({ args: { roomId: "r1" } }));
+    expect((error as Error).message).toBe("misuse stand-in");
+  });
+
+  it("leaves a marked subscription on unsigned frames: fetchFor, never chainFetchFor", async () => {
+    const used: string[] = [];
+    const { seal: unsignedSeal } = sealer(() => streamOf(SEQ, ticks));
+    const seal: SubscriptionSeal = {
+      fetchFor: (target, underlying) => {
+        used.push("fetchFor");
+        return unsignedSeal.fetchFor(target, underlying);
+      },
+      chainFetchFor: () => {
+        used.push("chainFetchFor");
+        throw new Error("a marked subscription is not a chain");
+      },
+    };
+    const { items, error } = await collect(client(seal).client.procedures.pulse({ args: { roomId: "r1" } }));
+    expect(error).toBeUndefined();
+    expect(items).toEqual([{ body: "one" }]);
+    expect(used).toEqual(["fetchFor"]);
   });
 });
 

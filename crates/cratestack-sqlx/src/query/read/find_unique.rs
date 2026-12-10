@@ -13,6 +13,9 @@ pub struct FindUnique<'a, M: 'static, PK: 'static> {
     pub(crate) runtime: &'a SqlxRuntime,
     pub(crate) descriptor: &'static dyn ReadSource<M, PK>,
     pub(crate) id: PK,
+    /// Extra caller filters (null-safe row match, ...), `AND`ed with the
+    /// primary key and the read policy. Builders: `find_unique_filters.rs`.
+    pub(crate) filters: Vec<crate::FilterExpr>,
     pub(crate) lock: super::RowLock,
     pub(crate) policy_kind: ReadPolicyKind,
 }
@@ -65,12 +68,24 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
 
     pub fn preview_sql(&self) -> String {
         let mut sql = format!(
-            "SELECT {} FROM {} WHERE {} LIMIT 1",
+            "SELECT {} FROM {} WHERE {}",
             self.descriptor.select_projection(),
             self.descriptor.table_name(),
             preview_match(&self.descriptor.key_columns(), 1),
         );
+        sql.push_str(&self.render_filters(&mut (self.descriptor.key_columns().len() + 1)));
+        sql.push_str(" LIMIT 1");
         sql.push_str(&self.lock.sql());
+        sql
+    }
+
+    /// The caller filters as ` AND ..` clauses, numbering binds from `bind_index`.
+    fn render_filters(&self, bind_index: &mut usize) -> String {
+        let mut sql = String::new();
+        for filter in &self.filters {
+            sql.push_str(" AND ");
+            crate::render::render_filter_expr_sql(filter, &mut sql, bind_index, None);
+        }
         sql
     }
 
@@ -93,15 +108,18 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
         };
         if let Some(policy_clause) = render_read_policy_sql(allow, deny, ctx, &mut bind_index) {
             sql.push_str(&format!(
-                " WHERE {policy_clause} AND {} LIMIT 1",
+                " WHERE {policy_clause} AND {}",
                 preview_match(&self.descriptor.key_columns(), bind_index)
             ));
         } else {
             sql.push_str(&format!(
-                " WHERE {} LIMIT 1",
+                " WHERE {}",
                 preview_match(&self.descriptor.key_columns(), bind_index)
             ));
         }
+        bind_index += self.descriptor.key_columns().len();
+        sql.push_str(&self.render_filters(&mut bind_index));
+        sql.push_str(" LIMIT 1");
         sql.push_str(&self.lock.sql());
         sql
     }
@@ -125,7 +143,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
         push_scoped_conditions(
             &mut query,
             self.descriptor,
-            &[],
+            &self.filters,
             Some((self.descriptor.primary_key(), self.id)),
             ctx,
             self.policy_kind,
@@ -158,7 +176,7 @@ impl<'a, M: 'static, PK: 'static> FindUnique<'a, M, PK> {
         push_scoped_conditions(
             &mut query,
             self.descriptor,
-            &[],
+            &self.filters,
             Some((self.descriptor.primary_key(), self.id)),
             ctx,
             self.policy_kind,

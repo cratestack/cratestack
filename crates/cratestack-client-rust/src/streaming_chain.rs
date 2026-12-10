@@ -45,6 +45,8 @@ const MAX_UNVERIFIED_BYTES: usize = 16 * 1024 * 1024;
 pub(crate) struct ChainStream {
     pub(crate) verifier: ChainVerifier,
     pub(crate) consumption: StreamConsumption,
+    /// Told of each checkpoint a later request may resume from.
+    pub(crate) tracker: Option<crate::streaming_chain_resume::ResumeTracker>,
 }
 
 /// Failures of the chain, as the client reports them. A rejected checkpoint
@@ -138,6 +140,12 @@ impl ChainStream {
                             if tx.send(Ok(item)).await.is_err() {
                                 return;
                             }
+                        }
+                        // After the items it covers were handed over.
+                        if let (Some(tracker), Some(kept)) =
+                            (&self.tracker, self.verifier.resume_checkpoint())
+                        {
+                            tracker.record(kept);
                         }
                         if let Checkpoint::Terminal {
                             end: ChainEnd::Failed(body),
