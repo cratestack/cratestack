@@ -71,7 +71,7 @@ frb-glue = ["dep:flutter_rust_bridge", "cose"]
 # vendored `cratestack_cbor` library is built from that feature and must
 # carry the glue Dart calls. It also carries the keystore callback signer
 # (`esp256_external`, cratestack#1151); that adds no dependency.
-cose = ["dep:cratestack-cose", "dep:bytes", "dep:zeroize"]
+cose = ["dep:cratestack-cose", "dep:bytes", "dep:zeroize", "cratestack-client-rust/cose"]
 # The Flutter bridge surface exposes `FlutterRuntimeCodec::Json` as a
 # selectable transport, so the JSON codec has to be linked in or
 # `RuntimeHandle::new` rejects the Json variant at runtime. Keep it

@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Flutter: `FlutterRuntime::with_envelope` seals and opens through the Rust client (#1011, unary half)
+
+**Additive; no breaking change** to a default build. `FlutterRuntimeEnvelope::CoseSign1` named an envelope that `FlutterRuntime` had no way to build: the config cannot carry keys and the runtime had no `with_envelope`, so every signed config was refused. Refs #1011 (streamed verification waits on #1009).
+
+- **New API** (feature `cose`): `FlutterRuntime::with_envelope(config, &FlutterClientEnvelope, OP_CONTRACTS)` hands the envelope to `RuntimeHandle::with_envelope`, the one implementation. The config must name the envelope's mode, the codec must be CBOR, and raw requests must be RPC ones. `FlutterRuntimeEnvelope` gains `CoseMac0`. `cratestack-client-flutter`'s `cose` feature now also turns on `cratestack-client-rust/cose`.
+- **Unchanged and now tested:** `FlutterRuntime::new` still refuses a config that names an envelope, with a `BadInput` that points at `with_envelope`; a stream under an envelope is refused as `envelope_streams_unsupported` until #1009.
+- **Tests:** `crates/cratestack-client-flutter/tests/cose_runtime.rs`: the refusals (no envelope, a mode or `None` the envelope does not match, a raw REST path, a stream) and a signed unary round trip in Sign1 and Mac0 against `cratestack-api`'s `cose_roundtrip_server` (`just cbor-verify-package` builds it and makes the live test mandatory).
+- **Not in this change:** verifying a streamed (chain) response (#1009), the Dart sealer for streams.
+
 ### TypeScript REST client: `<procedure>Stream` reads a list-returning procedure as `application/cbor-seq` (#997)
 
 **Additive; no breaking change.** The server already answers a list-returning REST procedure as `application/cbor-seq`; the generated TypeScript REST client could only buffer it. Closes #997.
