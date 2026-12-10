@@ -56,6 +56,8 @@
 
 `@cratestack/cbor-web`'s `createCborCodec()` and `createCompactKeys()` now reject with "needs WebAssembly" naming the package, instead of a bare `ReferenceError`, when the runtime has no `WebAssembly`. The failure is not cached. `@cratestack/cbor` gains a `react-native` export condition (ahead of `node`/`browser`) pointing at a stub entry, also importable as `@cratestack/cbor/react-native`, whose `createCborCodec()` rejects with a clear message until a React Native backend exists (#899, #900). Node and browser resolution are unchanged.
 
+- `generate-wiremock`: a procedure returning a model (directly, as a list or `Page` item, or nested in a `type`) no longer writes the model's `@server_only` fields into the stub body, matching the real response and the model's own stubs (#1454).
+
 ## 0.23.1 (2026-12-05)
 
 ### Structured details on every error, on every transport (ADR 0025)
