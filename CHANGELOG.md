@@ -11,6 +11,18 @@
 - **Not done (step 2, still open):** unescaping literals the way `@regex` does and sharing the reader with `@regex`/`@default`. Legalising the refused spellings changes what they mean, so it stays a separate breaking release. Docs and skills companions follow after merge.
 - **Tests:** `cratestack-macros` `tests_literal_readings` (one test per defect), `cratestack-policy` literal, ast, in-list and analysis tests, and `crates/cratestack-pg/tests/contract_ops_agreement.rs` against real Postgres (the refused fixture models are gone).
 
+### Array columns: `String[]`, `Int[]`, `BigInt[]`, `Float[]`, `Boolean[]`, `Uuid[]`, `DateTime[]` on a Postgres model, `any_of`, `has` (#1448, #1450)
+
+**Additive; one behaviour change.** Refs #1448, Refs #1450. A list-valued scalar model field used to be refused at schema validation (#229). It is now a `NOT NULL` Postgres array column (`text[]`, `bigint[]`, `uuid[]`, ...). An empty list is `'{}'`, never `NULL`.
+
+- **Slice shipped:** Postgres, scalar elements only (`String`, `Cuid`, `Int`, `BigInt`, `Float`, `Boolean`, `Uuid`, `DateTime`). Still refused, with a message naming the model, field and type: enum arrays, `Decimal[]`, `Bytes[]`, `Json[]`. On a `sqlite` datasource every list field is refused (SQLite has no array type); no JSON-text fallback.
+- **Binds and builders:** new `SqlValue::Array(SqlArray)`; `Vec<T>` is `IntoSqlValue` for each element type. Create and update inputs carry the list (a given list replaces the column).
+- **Filters:** `FieldRef::any_of(values)` renders `col = ANY($1)` with one array bind (the `uuid[]` / `bigint[]` bind #1450 asked for); `FieldRef<M, Vec<T>>::has(element)` renders `$1 = ANY(col)`. REST and RPC: `?tags__has=x`. A list field is left out of the typed `FindMany` `where` (Rust, TypeScript, Dart) because `eq`/`in`/`lt` there would compare whole arrays.
+- **Set expressions:** `ValueExpr::array_cat(array, other)` (`array_cat(col, $1)`) next to `array_append`.
+- **Migrations:** DDL was already `{base}[] NOT NULL`; Postgres introspection now reads a `NOT NULL` array back as the list (a nullable array, and `int4[]`, stay unmapped).
+- **Clients:** the Rust, TypeScript and Dart models and inputs carry the list.
+- **Tests:** `crates/cratestack-pg/tests/array_columns{,_rest,_rpc}.rs`, parser and migrate tests, `postgres_introspect.rs`, TypeScript and Dart `array_columns.rs`.
+
 ### Resumable signed streams: the TypeScript client resumes (#1019)
 
 **Additive.** Refs #1019 (ADR 0006 section 6). A dropped signed `@stream(resumable)` can be resumed from `@cratestack/cbor`, as the Rust client does; the Dart client is still open.
@@ -13413,4 +13425,76 @@ than per-process memory. Atomicity comes from three Lua scripts
 `NOSCRIPT` fallback; reservation lifetimes are driven by `PEXPIREAT`,
 and token rotation on reclaim plus token/status guards inside
 `complete`/`release` stop a stale handler from poisoning a newer
-reservation. State lives in one Redis hash per `(principal, key)
+reservation. State lives in one Redis hash per `(principal, key)` at
+`<prefix>:idem:<sha256(principal || 0x00 || key)>` (#5).
+
+## 0.2.0 (2026-05-12)
+
+The first version actually published to crates.io. (`v0.1.0` was never
+published under that number — see the note at the bottom of this file.)
+
+### Banking-readiness: a three-phase hardening pass
+
+The framework's first push from e-commerce-production-grade toward
+banking-grade, landed as one large merge (#2, #3):
+
+- **Phase 1 — correctness & money.** `Decimal` scalar
+  (feature-flagged `decimal-rust-decimal` / `decimal-bigdecimal`, the
+  latter still a `compile_error!` stub), error redaction (4xx messages
+  public, 5xx detail-only), optimistic locking (`@version` +
+  If-Match/ETag), schema validation attributes (`@length` / `@range` /
+  `@regex` / `@email` / `@uri` / `@iso4217`), idempotency
+  (`IdempotencyLayer` + `SqlxIdempotencyStore`, opt-in via
+  `Router::layer(...)`, not auto-wired into macro-generated routers).
+- **Phase 2 — compliance & integrity.** Audit log (`@@audit`,
+  before/after snapshots), field-level policy (`@readonly` /
+  `@server_only`), transaction isolation (`@isolation("...")`),
+  PII/data classification (`@pii` / `@sensitive`), correlation IDs
+  (traceparent propagation).
+- **Phase 3 — hardening & ecosystem.** HMAC signed envelope
+  (`COSE_Sign1`/ES256 trait-ready, not yet implemented), rate limiting
+  (`RateLimitLayer`), anti-replay nonce store, API versioning
+  (`@api_version`), soft-delete (`@@soft_delete`, GC left as a
+  follow-up), FIPS crypto feature flag (a real FIPS certification
+  still needs a vendor-validated libcrypto), and a migration engine
+  (`cratestack_migrations` table + `apply_pending` — schema-diff-driven
+  generation was explicitly out of scope at this point; that landed
+  later as `cratestack-migrate`, see `v0.3.1`).
+
+**Known-outstanding at this point:** `IdempotencyLayer` still isn't
+auto-wired into macro-generated routers by default; `RedisNonceStore`
+doesn't exist yet (`RedisIdempotencyStore` and `RedisRateLimitStore`
+land in `v0.2.1`/`v0.2.3`, right after this); `COSE_Sign1` has no real
+ES256/EdDSA signing behind it yet, trait surface only.
+
+### CLI, mixins, and the TypeScript client
+
+- **`cratestack` CLI** for schema tooling, the framework's first
+  command-line surface.
+- **Mixin support** — `@use` composes shared field groups into
+  `.cstack` models.
+- **Generated TypeScript client** gains TanStack Query hooks, and a
+  Rust **client-only macro** (the predecessor to what later became
+  `include_client_schema!` in the `v0.3.0` three-macro split) for
+  generated Rust clients, plus request-authorization support.
+- **`cratestack-client-store-redis`** — a Redis-backed client-side
+  state store.
+- Backend-to-backend client guidance defaults to the CBOR codec and
+  clarifies OAuth2 endpoint handling.
+
+### Public release housekeeping
+
+The repo's public GitHub Pages docs deployment (custom domain +
+rustdoc root redirect) is fixed, and the codebase is scrubbed of
+internal-only references from before the project's public rename —
+this is the release the rest of this changelog's history starts
+counting from.
+
+---
+
+`v0.1.0` doesn't have a section above because it was never published —
+no crates.io release, no tag. It was the version number in `Cargo.toml`
+during the project's pre-public "extraction" work (renaming from an
+internal codename, stripping internal-only references, standing up the
+CLI/docs/public-release plumbing) before the very first real release,
+which shipped as `v0.2.0` above instead.

@@ -15,10 +15,10 @@ use crate::validate::computed_attribute::{
 use crate::validate::default_functions::validate_default;
 use crate::validate::field_attributes::{FieldHost, validate_field_attributes};
 use crate::validate::fields::{
-    validate_field_list_arity_support, validate_field_policy_attributes,
-    validate_field_reserved_identifier,
+    validate_field_policy_attributes, validate_field_reserved_identifier,
 };
 use crate::validate::key_relation_attributes::validate_key_and_relation_attributes;
+use crate::validate::list_columns::validate_field_list_arity_support;
 use crate::validate::model_attributes::{validate_model_attributes, validate_model_version_field};
 use crate::validate::model_relation::validate_field_relation;
 use crate::validate::patch_touch_flag_collisions::validate_no_touch_flag_collision;
@@ -48,7 +48,6 @@ pub(super) fn validate_models_collecting(
         .iter()
         .map(|model| model.name.as_str())
         .collect::<BTreeSet<_>>();
-    let schema_has_datasource = schema.datasource.is_some();
 
     // See `type_names::reject_type_decl_as_model_field_type` (#230): a
     // `type` block cannot back a model field's storage column.
@@ -168,12 +167,7 @@ pub(super) fn validate_models_collecting(
                 super::storage_map::validate_map_not_on_relation(&model.name, field, &model_names)?;
                 validate_db_enforce(&model.name, field, &model_names)?;
                 validate_key_and_relation_attributes("model", &model.name, field)?;
-                validate_field_list_arity_support(
-                    schema_has_datasource,
-                    &model.name,
-                    &model_names,
-                    field,
-                )?;
+                validate_field_list_arity_support(schema, &model.name, &model_names, field)?;
                 validate_field_relation(schema, model, field, &model_names)?;
             }
 

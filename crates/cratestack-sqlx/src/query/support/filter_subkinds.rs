@@ -77,7 +77,9 @@ pub(super) fn push_vector_distance_filter_query(
         | FilterOp::Contains
         | FilterOp::StartsWith
         | FilterOp::EqOrNull
-        | FilterOp::IsNotDistinctFrom => {
+        | FilterOp::IsNotDistinctFrom
+        | FilterOp::ArrayHas
+        | FilterOp::AnyOf => {
             unreachable!(
                 "VectorDistanceFilter built with unsupported op {:?}",
                 filter.op
@@ -132,7 +134,9 @@ pub(super) fn push_json_filter_query(
                 | FilterOp::Contains
                 | FilterOp::StartsWith
                 | FilterOp::EqOrNull
-                | FilterOp::IsNotDistinctFrom => {
+                | FilterOp::IsNotDistinctFrom
+                | FilterOp::ArrayHas
+                | FilterOp::AnyOf => {
                     unreachable!("JsonFilter::GetText built with unsupported op {:?}", op);
                 }
             }

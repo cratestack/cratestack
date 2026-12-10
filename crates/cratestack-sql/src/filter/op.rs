@@ -22,4 +22,12 @@ pub enum FilterOp {
     /// it never evaluates to unknown, so a whole-row comparison over
     /// nullable columns stays a plain boolean. SQLite spells it `IS`.
     IsNotDistinctFrom,
+    /// `$1 = ANY(col)`: the array column `col` has the element `$1`.
+    /// Postgres only.
+    ArrayHas,
+    /// `col = ANY($1)`: the column equals one of the elements of the array
+    /// bind `$1`. One bind however long the list, so the statement text is
+    /// stable and a `uuid[]` / `bigint[]` list is not expanded into
+    /// `IN ($1, $2, ...)`. Postgres only.
+    AnyOf,
 }

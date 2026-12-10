@@ -1,6 +1,7 @@
 use cratestack_core::Value;
 
 use super::decimal_like::DecimalLike;
+use super::sql_array::SqlArray;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum SqlValue {
@@ -49,6 +50,9 @@ pub enum SqlValue {
     /// `NULL` arm's type annotation.
     #[cfg(feature = "postgis")]
     Spatial(Vec<u8>),
+    /// A list-valued field's value, or an `= ANY($1)` bind (cratestack#1448).
+    /// Postgres only; see [`SqlArray`].
+    Array(SqlArray),
     NullBool,
     NullInt,
     NullBigInt,

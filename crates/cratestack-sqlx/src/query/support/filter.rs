@@ -66,6 +66,21 @@ pub(crate) fn push_filter_expr_query(
                 "IS NOT DISTINCT FROM",
                 &filter.value,
             ),
+            FilterOp::ArrayHas => {
+                let FilterValue::Single(value) = &filter.value else {
+                    unreachable!("FilterOp::ArrayHas requires FilterValue::Single");
+                };
+                push_bind_value(query, value);
+                query.push(" = ANY(").push(filter.column).push(")");
+            }
+            FilterOp::AnyOf => {
+                let FilterValue::Single(value) = &filter.value else {
+                    unreachable!("FilterOp::AnyOf requires FilterValue::Single");
+                };
+                query.push(filter.column).push(" = ANY(");
+                push_bind_value(query, value);
+                query.push(")");
+            }
             FilterOp::EqOrNull => {
                 let FilterValue::Single(value) = &filter.value else {
                     unreachable!("FilterOp::EqOrNull requires FilterValue::Single");

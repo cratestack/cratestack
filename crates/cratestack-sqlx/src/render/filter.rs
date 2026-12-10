@@ -85,6 +85,14 @@ pub(crate) fn render_filter_expr_sql(
                 );
                 *bind_index += 1;
             }
+            FilterOp::ArrayHas => {
+                let _ = write!(sql, "${} = ANY({})", *bind_index, filter.column);
+                *bind_index += 1;
+            }
+            FilterOp::AnyOf => {
+                let _ = write!(sql, "{} = ANY(${})", filter.column, *bind_index);
+                *bind_index += 1;
+            }
             FilterOp::EqOrNull => {
                 let _ = write!(
                     sql,

@@ -28,6 +28,7 @@ model Plain {
   id Int @id
   label String
 
+  @@map("ck_plains")
   @@allow("read", auth() != null)
   @@allow("create", auth() != null)
 }

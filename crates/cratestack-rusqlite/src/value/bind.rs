@@ -45,6 +45,11 @@ impl<'a> ToSql for SqlValueParam<'a> {
             // these. A structured conversion failure rather than a
             // panic, since `ToSql::to_sql` already has a `Result` to
             // report through.
+            SqlValue::Array(_) => {
+                return Err(rusqlite::Error::ToSqlConversionFailure(
+                    "array fields are not supported by the embedded (rusqlite) backend".into(),
+                ));
+            }
             SqlValue::Vector(_) | SqlValue::NullVector => {
                 return Err(rusqlite::Error::ToSqlConversionFailure(
                     "Vector(n) fields are not supported by the embedded (rusqlite) backend".into(),
