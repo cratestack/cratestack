@@ -1844,6 +1844,7 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "uuid",
+ "wasm-bindgen-test",
 ]
 
 [[package]]

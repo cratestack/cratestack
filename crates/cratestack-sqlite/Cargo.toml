@@ -97,6 +97,13 @@ uuid.workspace = true
 # browser's `fetch`.
 cratestack-client-rust.workspace = true
 
-[dev-dependencies]
+# Native only: the workspace `tokio` turns on `rt-multi-thread`, which does not build for
+# wasm32 (and no native test file compiles there).
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 tokio.workspace = true
 tracing-subscriber.workspace = true
+
+# Browser tests for the generated store bootstrap over OPFS (cratestack#1382):
+# `tests/opfs_store_wasm.rs`, run with `just test-opfs`.
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "0.3"

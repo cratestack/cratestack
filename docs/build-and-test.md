@@ -74,6 +74,9 @@ Most workflows are encoded in the `justfile` (`just --list`). The important ones
 - **Single test:** `cargo test -p <crate> <test_name>`, or under PG:
   `just test-pg-only -- <test_name>` (extra args pass through to `cargo test`). Note: `just test-pg`
   hardcodes `--workspace`, which conflicts with `-p`, so use `test-pg-only` to scope to one crate.
+- **Browser (OPFS) tests:** `just test-opfs` runs `cratestack-sqlite`'s `tests/opfs_store_wasm.rs` in a
+  Dedicated Worker in headless Chrome. It needs `wasm-bindgen-cli` at the lockfile's `wasm-bindgen`
+  version and a chromedriver of Chrome's major version (`CHROMEDRIVER=/path`). Not in CI yet.
 - **Release validation:** `just release-check` (check + tests, run once; `SKIP_TESTS=1` overrides).
   It does *not* retry — the `generated_routes_emit_tracing_events` flake it used to absorb was
   fixed for real and the retry loop removed (#417).
