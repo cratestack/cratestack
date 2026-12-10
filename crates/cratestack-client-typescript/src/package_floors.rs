@@ -90,8 +90,8 @@
 pub(crate) const CRATESTACK_REFINE_FLOOR: &str = "0.8.0";
 
 /// `@cratestack/cbor` — the native RPC codec a generated client lists
-/// under `dependencies` whenever the schema is `transport rpc`. A REST client never gets this dependency
-/// at all; `rest-runtime.ts.j2` has no codec seam.
+/// under `dependencies` whenever the schema is `transport rpc`. A REST client
+/// lists it as an optional peer instead (`codec: "cbor"`, `compactKeys`).
 ///
 /// **`0.8.15`, not `0.8.0`, and the reason is a wire-format fix rather
 /// than an API addition** (cratestack#806).

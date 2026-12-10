@@ -7,9 +7,10 @@
 //! was removed, accepting that `@cratestack/cbor-node` ships no
 //! `win32-arm64` build (musl was closed by cratestack#850).
 //!
-//! **REST is out of scope** — `rest-runtime.ts.j2` has no codec seam at
-//! all, so a REST-transport schema's output must never mention
-//! `@cratestack/cbor`.
+//! **REST defaults to JSON** (cratestack#996) — `rest-runtime.ts.j2` has a
+//! codec seam, but `@cratestack/cbor` stays an optional peer loaded by a
+//! dynamic `import()`; a REST-transport schema's output must never import it
+//! statically. `tests/rest_cbor_generator.rs` covers the REST seam.
 //!
 //! Mostly structural coverage (source-level assertions, no real `npm
 //! install`/`tsc`/round trip against the *published* `@cratestack/cbor` —
@@ -182,13 +183,12 @@ fn rpc_schemas_always_depend_on_and_default_to_native_cbor() {
          `codec: jsonRpcCodec` to put JSON on the wire:\n{runtime}"
     );
 
-    // REST: `rest-runtime.ts.j2` has no codec seam, so no dependency and no
-    // import anywhere. (Prose may name the package — `src/models.ts` is
+    // REST: JSON by default, so no dependency and no static import anywhere. (Prose may name the package — `src/models.ts` is
     // shared with RPC and its doc comments do — so this checks the import
     // and the manifest, not every mention.)
     let rest = generate(REST_FIXTURE, config);
     let rest_package_json = file(&rest, "package.json");
-    // The one exception is the OPTIONAL peer `compactKeys` loads lazily: it
+    // The one exception is the OPTIONAL peer `compactKeys` and `codec: "cbor"` load lazily: it
     // must never appear in `dependencies`, and must be marked optional.
     let manifest: serde_json::Value =
         serde_json::from_str(rest_package_json).expect("REST package.json parses");

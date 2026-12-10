@@ -155,9 +155,9 @@ pub(crate) fn dev_dependencies_for(
 }
 
 /// The optional `@cratestack/cbor` peer a REST package declares: only
-/// `compactKeys` loads it (a dynamic `import()`), so it is listed under
-/// `peerDependenciesMeta` as optional and a REST client that never enables
-/// the option installs nothing extra.
+/// `compactKeys` and `codec: "cbor"` load it (a dynamic `import()`), so it is
+/// listed under `peerDependenciesMeta` as optional and a REST client that
+/// never enables either option installs nothing extra.
 pub(crate) fn rest_compact_peer() -> DependencyEntry {
     DependencyEntry {
         name: "@cratestack/cbor",
@@ -170,8 +170,9 @@ pub(crate) fn rest_compact_peer() -> DependencyEntry {
 /// `@cratestack/cbor` (issue #746) on every RPC-transport schema: the
 /// generated RPC runtime always defaults to its `createCborCodec()` and
 /// imports it statically. REST-transport clients never get
-/// `@cratestack/cbor` here: `rest-runtime.ts.j2` has no codec seam at all,
-/// so the dependency would be dead weight.
+/// `@cratestack/cbor` here: `rest-runtime.ts.j2` defaults to JSON and loads
+/// it by a dynamic `import()` only on `codec: "cbor"` (or `compactKeys`), so
+/// it is the optional peer [`rest_compact_peer`] names, not a dependency.
 pub(crate) fn dependencies_for(is_rpc_transport: bool) -> Vec<DependencyEntry> {
     let mut deps = vec![DependencyEntry {
         name: "decimal.js",
