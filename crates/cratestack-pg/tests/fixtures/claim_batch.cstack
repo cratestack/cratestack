@@ -1,0 +1,46 @@
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+// cratestack#1441: `.claim()`, a bounded `SKIP LOCKED` claim in one
+// statement. `kind` gives the filter, `dueAt` the ordering.
+model Job {
+  id Int @id
+  kind String
+  dueAt Int
+  status String
+  owner String
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+  @@allow("update", auth() != null)
+}
+
+// Update policy admits only operator 1: the claim must honour it.
+model GuardedJob {
+  id Int @id
+  dueAt Int
+  status String
+  mine Boolean
+
+  @@allow("read", auth() != null)
+  @@allow("update", auth().id == 1 && mine)
+}
+
+// Versioned + audited + emitting: the claim fans out as `update_many`.
+model AuditedJob {
+  id Int @id
+  dueAt Int
+  status String
+  version Int @version
+
+  @@audit
+  @@emit(updated)
+  @@allow("read", auth() != null)
+  @@allow("update", auth() != null)
+}

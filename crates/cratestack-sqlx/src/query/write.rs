@@ -3,6 +3,8 @@
 //! emits audit + event-outbox rows inside the same transaction as the
 //! mutation, so a committed row always has its audit entry too.
 
+mod claim;
+mod claim_exec;
 mod create;
 mod create_exec;
 mod delete;
@@ -35,6 +37,7 @@ mod upsert_prepare;
 mod upsert_resolve;
 mod upsert_sql;
 
+pub use claim::{Claim, ClaimSet};
 pub use create::CreateRecord;
 pub use create_exec::create_record_with_executor;
 pub use delete::DeleteRecord;

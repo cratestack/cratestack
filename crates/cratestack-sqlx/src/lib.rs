@@ -126,17 +126,18 @@ pub use cratestack_sql::{
 pub use cratestack_sql::{SpatialDistanceExpr, SpatialFilter, SpatialPoint, point};
 pub use delegate::{
     ModelDelegate, ScopedAggregate, ScopedAggregateColumn, ScopedAggregateCount, ScopedBatchCreate,
-    ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert, ScopedCreateRecord,
-    ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany, ScopedFindManyWith, ScopedFindUnique,
-    ScopedInsertIfAbsent, ScopedModelDelegate, ScopedProjectedFindMany, ScopedProjectedFindUnique,
-    ScopedUpdateMany, ScopedUpdateManySet, ScopedUpdateRecord, ScopedUpdateRecordSet,
-    ScopedUpsertRecord, ScopedUpsertRecordDoNothing, ViewDelegate, ViewDelegateNoUnique,
+    ScopedBatchDelete, ScopedBatchGet, ScopedBatchUpdate, ScopedBatchUpsert, ScopedClaim,
+    ScopedClaimSet, ScopedCreateRecord, ScopedDeleteMany, ScopedDeleteRecord, ScopedFindMany,
+    ScopedFindManyWith, ScopedFindUnique, ScopedInsertIfAbsent, ScopedModelDelegate,
+    ScopedProjectedFindMany, ScopedProjectedFindUnique, ScopedUpdateMany, ScopedUpdateManySet,
+    ScopedUpdateRecord, ScopedUpdateRecordSet, ScopedUpsertRecord, ScopedUpsertRecordDoNothing,
+    ViewDelegate, ViewDelegateNoUnique,
 };
 pub use descriptor::{SqlxRuntime, enqueue_event_outbox, ensure_event_outbox_table};
 pub use query::{
     Aggregate, AggregateColumn, AggregateCount, BatchCreate, BatchDelete, BatchGet, BatchUpdate,
-    BatchUpdateItem, BatchUpsert, CreateRecord, DeleteMany, DeleteRecord, FindMany, FindManyWith,
-    FindUnique, InsertIfAbsent, ProjectedFindMany, ProjectedFindUnique, UpdateMany, UpdateManySet,
-    UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord, UpsertRecordDoNothing,
-    create_record_with_executor, update_record_with_executor,
+    BatchUpdateItem, BatchUpsert, Claim, ClaimSet, CreateRecord, DeleteMany, DeleteRecord,
+    FindMany, FindManyWith, FindUnique, InsertIfAbsent, ProjectedFindMany, ProjectedFindUnique,
+    UpdateMany, UpdateManySet, UpdateRecord, UpdateRecordSet, UpsertOutcome, UpsertRecord,
+    UpsertRecordDoNothing, create_record_with_executor, update_record_with_executor,
 };
