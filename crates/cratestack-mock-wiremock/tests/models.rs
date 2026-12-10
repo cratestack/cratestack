@@ -596,7 +596,7 @@ model AccountMembership {{
         panic!("expected CompositePrimaryKeyUnsupported, got: {error}");
     };
     assert!(
-        message.contains("AccountMembership") && message.contains("issues/136"),
+        message.contains("AccountMembership") && message.contains("issues/1449"),
         "message should name the model and the tracking issue: {message}"
     );
 }
