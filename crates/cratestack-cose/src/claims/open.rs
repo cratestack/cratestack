@@ -1,7 +1,7 @@
 //! Opening a claim object.
 
 use super::error::ClaimsError;
-use super::header;
+use super::header_parse;
 use super::types::OpenedClaims;
 use crate::alg::CoseMode;
 use crate::error::Reject;
@@ -17,9 +17,10 @@ use crate::wire;
 /// no nonce store here, by design: a claim object is signed by one party
 /// and may be delivered much later by another, so a transport envelope's
 /// ±[`DEFAULT_SKEW_SECS`](crate::DEFAULT_SKEW_SECS) freshness would reject
-/// it. Whether `exp` has passed, whether `aud` is this service and whether
-/// the `cti` was already accepted are the caller's to enforce on the
-/// returned [`claims`](OpenedClaims::claims). An object with no `exp` never
+/// it. Whether `exp` has passed, whether `nbf` is yet to come, whether
+/// `iss`, `sub` or `aud` match expectations, and whether the `cti` was
+/// already accepted are the caller's to enforce on the returned
+/// [`claims`](OpenedClaims::claims). An object with no `exp` never expires,
 /// expires, and the same bytes open as many times as they are presented.
 ///
 /// Anything but an exact match of this profile is [`ClaimsError::Malformed`]
@@ -62,7 +63,7 @@ pub async fn open_claims(
     let malformed = |_: Reject| ClaimsError::Malformed;
     let parts = wire::parse(CoseMode::Sign1, bytes).map_err(malformed)?;
     let protected_bytes = &bytes[parts.protected];
-    let parsed = header::parse(protected_bytes).map_err(malformed)?;
+    let parsed = header_parse::parse(protected_bytes).map_err(malformed)?;
     if parsed.alg.mode() != CoseMode::Sign1 {
         return Err(ClaimsError::Malformed);
     }

@@ -9,7 +9,7 @@
 //! ```text
 //! sign_claims(signer, typ, claims, payload, aad) ──▶ tagged COSE_Sign1 ──▶ any channel, any delay
 //!                                                          │
-//! open_claims(resolver, bytes, typ, aad) ◀─────────────────┘  (signature only; caller checks exp/aud/cti)
+//! open_claims(resolver, bytes, typ, aad) ◀─────────────────┘  (signature only; caller checks claims)
 //! ```
 //!
 //! The protected header is `{1: alg, 4: kid, ? 15: CWT claims, 16: typ}`
@@ -25,6 +25,7 @@
 
 mod error;
 mod header;
+mod header_parse;
 mod open;
 mod sign;
 mod types;
@@ -32,4 +33,6 @@ mod types;
 pub use error::ClaimsError;
 pub use open::open_claims;
 pub use sign::sign_claims;
-pub use types::{CwtClaims, MAX_AUD_LEN, MAX_CTI_LEN, MAX_TYP_LEN, OpenedClaims};
+pub use types::{
+    CwtClaims, MAX_AUD_LEN, MAX_CTI_LEN, MAX_ISS_LEN, MAX_SUB_LEN, MAX_TYP_LEN, OpenedClaims,
+};

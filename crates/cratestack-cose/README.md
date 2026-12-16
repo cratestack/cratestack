@@ -98,10 +98,10 @@ use cratestack_cose::{CwtClaims, open_claims, sign_claims};
 let claims = CwtClaims { exp: Some(1_790_003_600), ..CwtClaims::default() };
 let bytes = sign_claims(&signer, TYP, &claims, payload, aad).await?;
 let opened = open_claims(&resolver, &bytes, TYP, aad).await?; // signature only
-// now enforce opened.claims.exp / .aud / .cti yourself
+// now enforce opened.claims.iss / .sub / .aud / .exp / .nbf / .iat / .cti yourself
 ```
 
-- **Header:** protected `{1: alg, 4: kid, ? 15: {3: aud, 4: exp, 6: iat, 7: cti}, 16: typ}`,
+- **Header:** protected `{1: alg, 4: kid, ? 15: {1: iss, 2: sub, 3: aud, 4: exp, 5: nbf, 6: iat, 7: cti}, 16: typ}`,
   unprotected empty, payload embedded, tag 18. The CWT claims (RFC 8392) are written only when
   present; `typ` (RFC 9596) is mandatory and must match on open.
 - **Not checked, on purpose:** no skew window, no nonce store. An object with no `exp` never

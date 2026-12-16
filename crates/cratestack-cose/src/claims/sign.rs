@@ -27,8 +27,8 @@ use crate::thumbprint::KID_LEN;
 /// The encoding is deterministic (RFC 8949 §4.2.1) and an ESP256 signature
 /// is low-`s`, the rules the transport envelope enforces. `signer` must be
 /// a signature signer (Ed25519 or ESP256); an HMAC signer is refused with
-/// [`ClaimsError::Misuse`]. Nothing is read from a clock: `exp` and `iat`
-/// are whatever the caller put in.
+/// [`ClaimsError::Misuse`]. Nothing is read from a clock: `exp`, `nbf` and
+/// `iat` are whatever the caller put in.
 ///
 /// ```
 /// use cratestack_cose::{CwtClaims, Ed25519Signer, sign_claims};
