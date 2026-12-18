@@ -83,8 +83,8 @@ pub use procedure::{Procedure, ProcedureArg, ProcedureKind};
 pub use query::{QUERY_SQL_ATTRIBUTE, Query, scan_sql_placeholders};
 pub use rename_attribute::{RENAME_ARGUMENT_FORM, parse_rename_from, rename_marker_from};
 pub use selection::SelectionQuery;
-pub use sql_indexes::{SqlIndex, model_sql_indexes};
 pub use spatial::{canonical_geometry_subtype, geometry_subtype_names};
+pub use sql_indexes::{SqlIndex, model_sql_indexes};
 pub use storage_names::{
     MAP_ARGUMENT_FORM, RESERVED_TABLE_PREFIXES, SQL_IDENTIFIER_MAX_BYTES, StorageNameKind,
     map_marker_name, parse_map_name, validate_sql_identifier,
