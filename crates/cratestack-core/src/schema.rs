@@ -19,6 +19,7 @@ pub mod enum_ordinal;
 mod field_list;
 pub mod frames_attribute;
 pub mod index_attribute;
+pub mod int_width;
 pub mod internal_attribute;
 pub mod mcp;
 pub mod model;
@@ -32,6 +33,7 @@ pub mod rename_attribute;
 pub mod selection;
 pub mod spatial;
 mod sql_body;
+pub mod sql_indexes;
 pub mod sql_reserved_words;
 pub mod storage_names;
 pub mod stream_attribute;
@@ -70,6 +72,7 @@ pub use frames_attribute::{
     parse_frames_argument, parse_frames_attribute,
 };
 pub use index_attribute::{ParsedIndexAttribute, parse_index_attribute};
+pub use int_width::{DB_INTEGER_ATTRIBUTE, DB_SMALLINT_ATTRIBUTE, IntWidth};
 pub use internal_attribute::{INTERNAL_ACTIONS, model_internal_actions, parse_internal_attribute};
 pub use mcp::{MCP_MAX_PAGE_SIZE, McpConfig, McpName, ModelMcpExposure, ProcedureMcpExposure};
 pub use model::{
@@ -81,6 +84,7 @@ pub use query::{QUERY_SQL_ATTRIBUTE, Query, scan_sql_placeholders};
 pub use rename_attribute::{RENAME_ARGUMENT_FORM, parse_rename_from, rename_marker_from};
 pub use selection::SelectionQuery;
 pub use spatial::{canonical_geometry_subtype, geometry_subtype_names};
+pub use sql_indexes::{SqlIndex, model_sql_indexes};
 pub use storage_names::{
     MAP_ARGUMENT_FORM, RESERVED_TABLE_PREFIXES, SQL_IDENTIFIER_MAX_BYTES, StorageNameKind,
     map_marker_name, parse_map_name, validate_sql_identifier,

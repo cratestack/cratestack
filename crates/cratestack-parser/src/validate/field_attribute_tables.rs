@@ -92,6 +92,8 @@ pub(super) const MODEL_FIELD_ATTRIBUTES: &[Known] = &[
     ("@regex", Arguments::Required),
     ("@rename", Arguments::Required),
     ("@map", Arguments::Required),
+    ("@db.SmallInt", Arguments::None),
+    ("@db.Integer", Arguments::None),
 ];
 
 pub(super) const VIEW_FIELD_ATTRIBUTES: &[Known] = &[

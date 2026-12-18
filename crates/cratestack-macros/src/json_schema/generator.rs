@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 
 use super::error::JsonSchemaError;
 use super::parts::{self, is_required, nullable, object_schema, page, page_input, with_docs};
-use super::scalar::{Scalar, builtin_scalar};
+use super::scalar::{Scalar, type_scalar};
 use crate::shared::decimal_backend::DecimalBackend;
 use crate::shared::{is_relation_field, is_server_only_field};
 
@@ -76,7 +76,7 @@ impl<'a> Generator<'a> {
                 page_input()
             });
         }
-        match builtin_scalar(&ty.name, self.decimal) {
+        match type_scalar(ty, self.decimal) {
             Some(Scalar::Mapped(schema)) => Ok(schema),
             Some(Scalar::NoFaithfulMapping(reason)) => Err(JsonSchemaError::NoFaithfulMapping {
                 type_name: ty.name.clone(),

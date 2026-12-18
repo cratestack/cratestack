@@ -116,7 +116,7 @@ cratestack-client-rust.workspace = true
 # Real (not dev-only) as of cratestack#563: the `cbor` module wraps
 # `CborCodec` directly for the flutter_rust_bridge-facing encode/decode
 # entry points — see `src/cbor.rs`.
-cratestack-codec-cbor.workspace = true
+cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
 # Compact wire keys (`cbor::compact`): the JSON transcoder. Plain `serde_json`
 # text over the bridge needs no codec feature, so it is always linked.
 cratestack-codec-json = { workspace = true, default-features = false }

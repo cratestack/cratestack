@@ -185,7 +185,7 @@ ed25519-dalek.workspace = true
 # workspace member, so hardcoding a backend here independently would
 # conflict with `--features decimal-bigdecimal` under `cargo test`/`cargo
 # check --all-targets`.
-cratestack-codec-cbor.workspace = true
+cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
 cratestack-codec-json.workspace = true
 # The keystore stand-in of `tests/cose_client_*.rs`: a P-256 key that answers
 # with a DER signature, as Android and iOS keystores do. Dev-only, so the

@@ -81,6 +81,9 @@ fn emit_one(
 ) -> TokenStream {
     match v {
         FieldValidator::Length { min, max } => emit_length(name, scalar, *min, *max),
+        FieldValidator::Range { min, max } if field.ty.int_width().is_some() => {
+            widened::emit_range(name, *min, *max)
+        }
         FieldValidator::Range { min, max } => emit_range(name, scalar, *min, *max),
         FieldValidator::Regex { pattern } => emit_regex(field, idx, pattern, name),
         FieldValidator::Email => quote! {
@@ -194,3 +197,4 @@ fn optional_i64(value: Option<i64>) -> TokenStream {
 
 #[cfg(test)]
 mod tests_bigint;
+mod widened;

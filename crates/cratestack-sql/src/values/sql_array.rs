@@ -59,6 +59,19 @@ array_element!(
     uuid::Uuid => Uuid, DateTime => DateTime,
 );
 
+/// A 16- or 32-bit `Int` (`@db.SmallInt`, `@db.Integer`) filters through the
+/// same `bigint[]` bind as an `i64`: `smallint = ANY($1::bigint[])` is valid.
+macro_rules! widened_array_element {
+    ($($t:ty),*) => {$(
+        impl SqlArrayElement for $t {
+            fn into_sql_array(values: Vec<Self>) -> SqlArray {
+                SqlArray::Int(values.into_iter().map(i64::from).collect())
+            }
+        }
+    )*};
+}
+widened_array_element!(i16, i32);
+
 impl SqlArrayElement for BigInt {
     fn into_sql_array(values: Vec<Self>) -> SqlArray {
         SqlArray::BigInt(values.into_iter().map(BigInt::get).collect())

@@ -1,6 +1,7 @@
 //! Rust-type token generation + scalar parser tokens used by route
 //! handlers when decoding query parameters.
 
+use cratestack_core::schema::int_width::IntWidth;
 use cratestack_core::{Field, TypeArity, TypeRef};
 use quote::quote;
 
@@ -11,8 +12,31 @@ mod query_parsers;
 mod tests;
 #[cfg(test)]
 mod tests_bigint;
+#[cfg(test)]
+mod tests_int_width;
 
 pub(crate) use query_parsers::{query_scalar_list_parser_tokens, query_scalar_parser_tokens};
+
+/// The Rust integer of an `Int`: `i64`, or `i16` / `i32` for a field bound to
+/// a `SMALLINT` / `INTEGER` column (`@db.SmallInt`, `@db.Integer`).
+pub(crate) fn int_type_tokens(type_ref: &TypeRef) -> proc_macro2::TokenStream {
+    match type_ref.int_width() {
+        Some(IntWidth::Small) => quote! { i16 },
+        Some(IntWidth::Medium) => quote! { i32 },
+        None => quote! { i64 },
+    }
+}
+
+/// `value` as the `i64` of `SqlValue::Int` / `Value::Int`: widened when the
+/// field is a 16- or 32-bit `Int`, untouched (no `useless_conversion`) when
+/// it is already an `i64`.
+pub(crate) fn widen_int(ty: &TypeRef, value: proc_macro2::TokenStream) -> proc_macro2::TokenStream {
+    if ty.int_width().is_some() {
+        quote! { i64::from(#value) }
+    } else {
+        value
+    }
+}
 
 pub(crate) fn rust_type_tokens(type_ref: &TypeRef) -> proc_macro2::TokenStream {
     rust_type_tokens_with_scope(type_ref, true)
@@ -36,7 +60,7 @@ pub(crate) fn rust_type_tokens_with_scope(
     let inner = match type_ref.name.as_str() {
         "String" => quote! { String },
         "Cuid" => quote! { String },
-        "Int" => quote! { i64 },
+        "Int" => int_type_tokens(type_ref),
         // ADR 0019: a `Copy` newtype over `i64` that travels as a canonical
         // decimal string. Named in full (`::cratestack::BigInt`) because the
         // facades re-export `cratestack-core`, and so the generated code

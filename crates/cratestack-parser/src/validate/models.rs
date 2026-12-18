@@ -155,6 +155,7 @@ pub(super) fn validate_models_collecting(
                     crate::validate::type_names::TypeRefAllow {
                         vector: true,
                         spatial: true,
+                        int_width: true,
                         ..Default::default()
                     },
                 )?;
@@ -167,6 +168,7 @@ pub(super) fn validate_models_collecting(
                 super::storage_map::validate_map_not_on_relation(&model.name, field, &model_names)?;
                 validate_db_enforce(&model.name, field, &model_names)?;
                 validate_key_and_relation_attributes("model", &model.name, field)?;
+                super::int_width::validate_int_width(schema, &model.name, field)?;
                 validate_field_list_arity_support(schema, &model.name, &model_names, field)?;
                 validate_field_relation(schema, model, field, &model_names)?;
             }

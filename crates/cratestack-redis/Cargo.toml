@@ -34,7 +34,7 @@ axum.workspace = true
 cratestack-axum.workspace = true
 # Decodes the middleware's error envelope in `tests/e2e_ratelimit.rs` with
 # the same codec a generated client uses (cratestack#846).
-cratestack-codec-cbor.workspace = true
+cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
 http.workspace = true
 testcontainers = { workspace = true, features = ["http_wait"] }
 testcontainers-modules = { workspace = true, features = ["redis"] }

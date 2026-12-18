@@ -85,13 +85,22 @@ pub(crate) fn sql_value_tokens(
                 None => ::cratestack::SqlValue::NullString,
             }
         },
-        ("Int", TypeArity::Required) => quote! { ::cratestack::SqlValue::Int(#value) },
-        ("Int", TypeArity::Optional) => quote! {
+        // A 16- or 32-bit `Int` (`@db.SmallInt`, `@db.Integer`) widens to the
+        // one `Int` variant; Postgres narrows it back on assignment, and the
+        // Rust field type already keeps it in range.
+        ("Int", TypeArity::Required) => {
+            let widened = super::types::widen_int(ty, quote! { #value });
+            quote! { ::cratestack::SqlValue::Int(#widened) }
+        }
+        ("Int", TypeArity::Optional) => {
+            let widened = super::types::widen_int(ty, quote! { value });
+            quote! {
             match #value {
-                Some(value) => ::cratestack::SqlValue::Int(value),
+                Some(value) => ::cratestack::SqlValue::Int(#widened),
                 None => ::cratestack::SqlValue::NullInt,
             }
-        },
+            }
+        }
         // `BigInt` binds as its `i64` (`INT8` on Postgres, an SQLite integer),
         // through a variant of its own so that a predicate comparing it with
         // an `Int` or a literal never meets a mismatched variant by accident.

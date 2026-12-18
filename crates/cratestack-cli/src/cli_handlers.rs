@@ -8,6 +8,7 @@ use crate::cli_types::{Cli, Command, DartPresetArg, MigrateAction, StudioCmd};
 use crate::drift::check_drift;
 
 mod check;
+mod check_policy;
 #[cfg(test)]
 mod tests_generate;
 mod tests_query;

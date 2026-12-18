@@ -89,8 +89,28 @@ pub(super) async fn introspect_checks(
 /// strip that fixed wrapper. `<predicate>` may still carry its own
 /// nested/redundant parens; `check_pattern::reconstruct_enum` normalises
 /// those separately.
+///
+/// A constraint added `NOT VALID` (cratestack#1452, between the two migrations
+/// of the two-step form) deparses with a trailing ` NOT VALID`. It is the same
+/// constraint, so the suffix is dropped and the predicate reads as it will
+/// once validated, instead of drifting from the schema meanwhile.
 fn strip_check_wrapper(def: &str) -> &str {
+    let def = def.strip_suffix(" NOT VALID").unwrap_or(def);
     def.strip_prefix("CHECK (")
         .and_then(|s| s.strip_suffix(')'))
         .unwrap_or(def)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_check_wrapper;
+
+    #[test]
+    fn a_not_valid_check_reads_as_its_predicate() {
+        assert_eq!(
+            strip_check_wrapper("CHECK ((b >= 0)) NOT VALID"),
+            "(b >= 0)"
+        );
+        assert_eq!(strip_check_wrapper("CHECK ((b >= 0))"), "(b >= 0)");
+    }
 }

@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Fix: `cratestack-macros` no longer depends on the `cratestack-migrate` tool crate (ADR 0014)
+
+**Fix; no behaviour change.** The embedded `store` module's index statements came from `cratestack_migrate::project`, which put a layer-1 crate on a tool crate. `cratestack-core` gains `model_sql_indexes` (the names, columns and partial predicates of a model's `@unique`, `@@unique` and `@@index`), the macros use it, and the layer-direction check passes again. The ignore fence in `stream_cap.rs` becomes a text fence, and the CBOR fuzz workspace declares its own `unsafe_code` forbid (#523).
+
+- **Tests:** `crates/cratestack-migrate/tests/core_sql_indexes_parity.rs` asserts `model_sql_indexes` and `project` name and order every index alike.
+
+### Test only: the row-lock read tests skip without a Postgres instead of failing (#1418)
+
+**No behaviour change; test code only.** `crates/cratestack-pg/tests/row_lock_read.rs` treated a skipped run as "the contender never waited", so three tests failed in `just release-check`, which runs without a database, and the "Prepare Release" workflow stopped at its validation step. `contend` now returns `None` when there is no Postgres and the tests end early, like every other PG test here.
+
+### Additive: `field-paths`, the CBOR codec's field names in error details, can be turned off
+
+**Additive; on by default, so nothing changes unless a consumer opts out.** `cratestack-codec-cbor` gains the default-on feature `field-paths`. It gates the `serde_path_to_error` wrapper around each decode, which exists only to name the failing field in `CratestackError::Codec`'s `detail()`. `cratestack-client-rust` forwards it as the default-on `cbor-field-paths`, and the `cratestack-client` facade forwards that again under the same name. A build that never shows error details, such as a browser client, sets `default-features = false` and re-selects the other defaults, and drops the wrapper's code from its wasm. Decoding, the unconsumed-bytes check and the error wording are the same; the detail loses only the path (`failed to decode CBOR body: <error>` instead of `failed to decode CBOR body: amountE8: <error>`). The server facades, `cratestack-sqlite` and the other crates keep `field-paths` on through their own dependency edge, since the workspace edge has `default-features = false`.
+
+- **Tests:** `crates/cratestack-codec-cbor/tests/field_paths_off.rs` (run with `--no-default-features`: decoding works, the detail has no path, trailing bytes are refused); `tests/bigint_codec.rs` asserts the path with the feature and its absence without. `.ci/feature-matrix.sh` step 9 checks the codec depends on `serde_path_to_error` in the default graph of each facade and `cratestack-cbor-wasm`, and not without `cbor-field-paths` in `cratestack-client-rust` and `cratestack-client`.
+
+### Fix: `cratestack check` refuses the policy string literals the macros refuse (#1392)
+
+**Fix; no behaviour change for a schema that compiles.** Refs #1392. Since #1572 a policy literal holding `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash or a quote of the other kind, or never closed, is a compile error in the macros, but `cratestack check` still printed `schema OK` for it. `check` now reads every model and view `@@allow`/`@@deny` and every procedure, subscription and query `@allow`/`@deny` with the macros' own reader (`cratestack_policy::parse_policy_ast`) and fails with the same message, in human and `--format json` output (exit 1), at the attribute's file and line. It lives in the CLI, not the parser, because `cratestack-parser` is L0 and `cratestack-policy` is L1 (`docs/adr/layers.toml`). `cratestack-parser` gains `LoadedSchema::error_at` so a check outside the parser reports through the same renderer. `cratestack contract ops` is unchanged: it still lists such a rule under `unanalysed`.
+
+- **Tests:** `crates/cratestack-cli/tests/check_policy_literals.rs` (refused and accepted, human and JSON, model and procedure rules), `crates/cratestack-parser/tests/loaded_error_at.rs`.
+
 ### `transport rpc cbor_only`: a CBOR-only RPC router, with no SSE route and CBOR refusals (#1380)
 
 **Additive; a schema without the option is unchanged.** Refs #1380, Refs #1309. `transport rpc cbor_only` is the schema-level opt-out of every JSON route. Only `transport rpc` takes it: `transport rest cbor_only` is a schema error, because the REST binding negotiates JSON per route and has no CBOR-only form. `Schema.cbor_only` carries it to every generator, and it changes the schema identity only when set.
@@ -21,6 +43,17 @@
 - **Not done (step 2, still open):** unescaping literals the way `@regex` does and sharing the reader with `@regex`/`@default`. Legalising the refused spellings changes what they mean, so it stays a separate breaking release. Docs and skills companions follow after merge.
 - **Tests:** `cratestack-macros` `tests_literal_readings` (one test per defect), `cratestack-policy` literal, ast, in-list and analysis tests, and `crates/cratestack-pg/tests/contract_ops_agreement.rs` against real Postgres (the refused fixture models are gone).
 
+### `NOT VALID` then `VALIDATE CONSTRAINT` instead of `up.pre.sql` (#1452, item 2)
+
+**Additive; needs `postgres_min_version = 18`.** Refs #1452. Unset, or below 18, `cratestack migrate diff` writes exactly what it wrote before, `up.pre.sql` scaffold included.
+
+- **What changes at 18:** a `NOT NULL` added to an existing column (`Optional -> Required`) and a `CHECK` added to an existing table (`@db_enforce`, or an enum that lost a value) go into `up.sql` as `ALTER TABLE t ADD CONSTRAINT t_col_not_null NOT NULL col NOT VALID;` and `ALTER TABLE t ADD CONSTRAINT n CHECK (...) NOT VALID;`. New and updated rows obey them at once; the table is not scanned. No `up.pre.sql` is scaffolded for them and the migration is no longer labelled blocking.
+- **The validate step is a second migration,** written next to the first as `<timestamp>_<slug>_validate` (it sorts right after it). The runner gives every migration its own transaction, and one transaction would hold the `ACCESS EXCLUSIVE` lock of the `ADD CONSTRAINT` across the scan, which is what `NOT VALID` exists to avoid. The second migration's `up.sql` is the `VALIDATE CONSTRAINT` statements; its `up.pre.sql` is the backfill scaffold (comment-only, so absent until you fill it in) that used to sit in the first. Its `down.sql` is a comment; the first migration's `down.sql` drops the constraints.
+- **Still `up.pre.sql`:** a new required column with no default has no `NOT VALID` form (the column does not exist yet), so it keeps the scaffold. A `CHECK` on a table the same migration creates is added valid, as before.
+- **Introspection:** a constraint still `NOT VALID` reads as its predicate, so `migrate baseline` and drift reports see no difference between the two migrations.
+- **API:** `cratestack_migrate::emit::postgres::emit_for(ops, postgres_min_version)`, `EmittedMigration::validate` (`ValidateMigration`), `naming::not_null_name`; `emit(ops)` is `emit_for(ops, None)`.
+- **Tests:** emit unit tests for both modes, CLI `migrate diff` tests, and `crates/cratestack-migrate/tests/postgres_not_valid.rs` against PostgreSQL 18 (populated table, constraints end valid, no drift before or after; skips unless `CRATESTACK_TEST_DATABASE_URL_PG18` is set).
+
 ### `postgres_min_version` datasource setting and `@default(uuidv7())` (#1452, item 1)
 
 **Additive.** Refs #1452. First slice of the PostgreSQL 18/19 proposal: the setting that gates version-specific SQL, and its first user.
@@ -29,6 +62,18 @@
 - **`@default(uuidv7())`:** a builtin next to `uuid()`, on a `Uuid` or `String` field. The migration writes `DEFAULT uuidv7()` (time-ordered keys keep B-tree primary keys compact), and introspection reads `uuidv7()` back as the builtin. The database fills the column: the create input omits it, as for `uuid()`, and cratestack does not generate a v4 in Rust. The schema is refused, naming the field and the setting, unless `postgres_min_version` is 18 or more, and on a `sqlite` datasource.
 - **Still open from #1452:** item 2 (`NOT VALID` / `VALIDATE CONSTRAINT`), item 3 (`ON CONFLICT ... DO SELECT`, PostgreSQL 19), item 4 (`RETURNING OLD`/`NEW`), item 5 (`WITHOUT OVERLAPS` keys).
 - **Tests:** parser and core unit tests, migrate emit/introspection tests, and `crates/cratestack-pg/tests/uuidv7_default.rs` against PostgreSQL 18, which skips unless `CRATESTACK_TEST_DATABASE_URL_PG18` is set.
+
+### 16- and 32-bit integers: `Int @db.SmallInt` and `Int @db.Integer` bind a model to an existing `smallint` / `integer` column (#1448)
+
+**Additive.** Refs #1448. `Int` is `BIGINT` and `i64`; a model could not bind to a table whose columns are `smallint` or `integer` without altering it. A native-type attribute on an `Int` field now does: `@db.SmallInt` is `SMALLINT` and `i16`, `@db.Integer` is `INTEGER` and `i32`. A plain `Int` is unchanged.
+
+- **Schema:** the attribute goes on an `Int` or `Int?` model field on a `postgresql` datasource (a mixin, `type` or `view` field does not take it). Refused, naming the field: on any other type, on `Int[]`, on a `sqlite` datasource (SQLite integers are all 64-bit), beside the other width, beside `@version` (the version is incremented in SQL), and with a `@default` the column cannot hold. `@range` and `@default` work as on an `Int` (a `@default` outside the column's range is refused). `Int(16)` is not a type.
+- **Rust:** the model, the create and update inputs and the typed filters use `i16` / `i32`; `IntoSqlValue` and `SqlArrayElement` (`any_of`) exist for both, widened to the `Int` bind (Postgres narrows it back on assignment, and the field type keeps it in range). The row decoder reads `int2` / `int4` at the right width, which sqlx requires.
+- **REST and RPC, JSON and CBOR:** a request value outside the column's range is a client error (a body that does not decode, or a `?kind=` query value that does not parse), never a panic or a silent wrap, on a create, a patch, a filter and an RPC batch frame. `@range` runs on the widened value. The JSON Schema of the field carries the column's minimum and maximum.
+- **Migrations:** `SMALLINT` / `INTEGER` DDL. Postgres introspection reads `int2` / `int4` back as `Int @db.SmallInt` / `@db.Integer` (they were unmapped); an `Int` field over a live `int4` column is now reported as drift. `int2[]` / `int4[]` stay unmapped, and a live `smallint` is not drift from an ordinal enum, which is stored as one. Narrowing an existing `BIGINT` column is a forward-only (destructive) migration.
+- **Clients:** the Rust client uses `i16` / `i32`; the TypeScript client (`number`) and the Dart client (`int`) already carry any integer, and are covered by tests.
+- **Tests:** `crates/cratestack-pg/tests/small_ints{,_rest,_rpc,_client}.rs` (a hand-made table, boundary values `i16::MIN/MAX` and `i32::MIN/MAX`, typed delegate, REST and RPC on JSON and CBOR, the generated Rust client), parser, macros and migrate tests, `postgres_introspect.rs`, TypeScript and Dart `small_ints.rs`.
+- **Not done (#1448 stays open):** `Decimal[]`, enum arrays, `Json` as `jsonb` on writes. Studio and the embedded (SQLite) runtime are untouched (SQLite refuses the attribute).
 
 ### Array columns: `String[]`, `Int[]`, `BigInt[]`, `Float[]`, `Boolean[]`, `Uuid[]`, `DateTime[]` on a Postgres model, `any_of`, `has` (#1448, #1450)
 

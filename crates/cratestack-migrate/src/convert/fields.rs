@@ -47,6 +47,8 @@ pub(super) fn field_to_column(
         }
     } else if known_types.contains(ty_name) {
         ColumnType::UserDefined(ty_name.to_owned())
+    } else if let Some(width) = field.ty.int_width() {
+        ColumnType::Scalar(super::int_scalar::scalar_for_width(width).to_owned())
     } else {
         ColumnType::Scalar(ty_name.to_owned())
     };

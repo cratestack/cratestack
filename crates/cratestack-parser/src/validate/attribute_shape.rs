@@ -81,7 +81,7 @@ pub(super) fn check_shape_hinted<'a>(
         ));
     }
     let name_len = after
-        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
+        .find(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
         .unwrap_or(after.len());
     let written = &raw[..sigils + name_len];
     let Some(&(name, arguments)) = known.iter().find(|(name, _)| *name == written) else {

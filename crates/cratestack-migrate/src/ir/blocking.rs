@@ -46,10 +46,15 @@ impl BlockingReason {
 /// [`destructiveness_in_context`]), so callers can use `!is_empty()` in
 /// place of the `has_blocking` bit and get the per-op detail for free.
 pub fn blocking_reasons(ops: &[Op]) -> Vec<BlockingReason> {
+    blocking_reasons_by_op(ops).into_iter().flatten().collect()
+}
+
+/// [`blocking_reasons`] kept aligned with `ops`: entry `i` is the reason op
+/// `i` blocks, or `None` when it does not. The `NOT VALID` emission needs to
+/// know which op each reason belongs to.
+pub fn blocking_reasons_by_op(ops: &[Op]) -> Vec<Option<BlockingReason>> {
     let context = Context::of(ops);
-    ops.iter()
-        .filter_map(|op| reason_for(op, &context))
-        .collect()
+    ops.iter().map(|op| reason_for(op, &context)).collect()
 }
 
 /// The destructiveness of each op in `ops`, in order, as the migration

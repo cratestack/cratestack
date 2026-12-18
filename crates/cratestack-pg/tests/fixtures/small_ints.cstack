@@ -1,0 +1,27 @@
+// cratestack#1448: `Int @db.SmallInt` / `Int @db.Integer` bind a model to an
+// existing `smallint` / `integer` column. `Si` prefix: the table
+// (`si_rows`) must not collide with another fixture's on a shared test
+// Postgres (`fixture_table_names.rs`).
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth SiOperator {
+  id Int
+}
+
+model SiRow {
+  id Int @id
+  kind Int @db.SmallInt
+  seq Int @db.Integer
+  note Int? @db.SmallInt
+  capped Int @db.SmallInt @range(min: 0, max: 100) @default(7)
+  big Int
+  label String
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+  @@allow("update", auth() != null)
+}

@@ -49,7 +49,7 @@ pub(crate) fn rust_type_tokens_with_wire_scope(
     let inner = match type_ref.name.as_str() {
         "String" => quote! { String },
         "Cuid" => quote! { String },
-        "Int" => quote! { i64 },
+        "Int" => crate::shared::types::int_type_tokens(type_ref),
         "BigInt" => quote! { ::cratestack::BigInt },
         "Float" => quote! { f64 },
         "Boolean" => quote! { bool },

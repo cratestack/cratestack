@@ -97,6 +97,9 @@ pub(super) struct TypeRefAllow {
     pub(super) find_many: bool,
     pub(super) vector: bool,
     pub(super) spatial: bool,
+    /// A model field's `Int` carries its width (`@db.SmallInt`) as an
+    /// argument the parser recorded; `super::int_width` checks it.
+    pub(super) int_width: bool,
 }
 
 pub(super) fn validate_type_ref(
@@ -273,6 +276,10 @@ pub(super) fn validate_type_ref(
             type_ref,
             span,
         );
+    }
+
+    if allow.int_width && type_ref.name == "Int" && type_ref.ident_args.is_empty() {
+        return Ok(());
     }
 
     if !type_ref.int_args.is_empty() || !type_ref.ident_args.is_empty() {

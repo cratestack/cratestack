@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use anyhow::Result;
 use cratestack_parser::{FileRole, LoadOptions, canonical_schema_path, load_schema};
 
+use super::check_policy::refused_policy_expression;
 use crate::cli_support::{json_check_failure, json_check_success, render_schema_error};
 use crate::cli_types::OutputFormat;
 
@@ -24,7 +25,11 @@ pub(super) fn handle_check(schema: PathBuf, format: OutputFormat, list_files: bo
         follow_part_of: true,
         ..Default::default()
     };
-    match load_schema(&schema, &options) {
+    let loaded = load_schema(&schema, &options).and_then(|loaded| {
+        refused_policy_expression(&loaded)?;
+        Ok(loaded)
+    });
+    match loaded {
         Ok(loaded) => {
             let root = loaded.root();
             let redirected = root.path != canonical_schema_path(&schema);

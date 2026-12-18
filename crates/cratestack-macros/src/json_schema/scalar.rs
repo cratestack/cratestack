@@ -20,6 +20,8 @@
 
 use serde_json::{Value, json};
 
+use cratestack_core::TypeRef;
+
 use crate::shared::decimal_backend::DecimalBackend;
 
 /// `cratestack::DateTime` serializes as RFC 3339 with a `Z` offset and 0,
@@ -66,6 +68,18 @@ pub(super) enum Scalar {
     Mapped(Value),
     NoFaithfulMapping(&'static str),
     NeedsDecimalBackend,
+}
+
+/// [`builtin_scalar`] for a field's type: a 16- or 32-bit `Int` bounds to its
+/// column's range, so a schema-driven client never offers a value the
+/// request decode would refuse.
+pub(super) fn type_scalar(ty: &TypeRef, decimal: Option<DecimalBackend>) -> Option<Scalar> {
+    match ty.int_width() {
+        Some(width) => Some(Scalar::Mapped(
+            json!({ "type": "integer", "minimum": width.min(), "maximum": width.max() }),
+        )),
+        None => builtin_scalar(&ty.name, decimal),
+    }
 }
 
 pub(super) fn builtin_scalar(name: &str, decimal: Option<DecimalBackend>) -> Option<Scalar> {

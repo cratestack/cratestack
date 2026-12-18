@@ -49,4 +49,27 @@ pub struct EmittedMigration {
     /// Postgres-level default set some other way, or inserts that
     /// omit them will fail with a `NOT NULL` violation at runtime.
     pub unverified_dbgenerated: Vec<(String, String)>,
+    /// The second migration of the `NOT VALID` two-step form
+    /// (cratestack#1452): `Some` only when the Postgres emitter was given
+    /// `postgres_min_version >= 18` *and* the diff adds a `NOT NULL` or a
+    /// `CHECK` to a table that already exists. [`Self::up`] then adds those
+    /// constraints `NOT VALID`; this one validates them, in a transaction of
+    /// its own, so the lock the first one took is not held while the table
+    /// is scanned. Written to a directory that sorts right after the first.
+    pub validate: Option<ValidateMigration>,
+}
+
+/// The `VALIDATE CONSTRAINT` migration that follows an
+/// [`EmittedMigration`] whose constraints were added `NOT VALID`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ValidateMigration {
+    /// Comment-only scaffold for the operator's backfill of the rows that
+    /// break the new constraints. Runs before [`Self::up`], in its
+    /// transaction, like any `up.pre.sql`.
+    pub up_pre: String,
+    /// One `ALTER TABLE ... VALIDATE CONSTRAINT ...;` per deferred constraint.
+    pub up: String,
+    /// Comment only: validating a constraint has no inverse. The first
+    /// migration's `down.sql` drops the constraints.
+    pub down: String,
 }

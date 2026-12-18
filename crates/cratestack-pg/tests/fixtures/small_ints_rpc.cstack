@@ -1,0 +1,31 @@
+// cratestack#1448: the RPC transport. Driven by `small_ints_rpc.rs`; this is
+// `small_ints_rest.cstack` over `transport rpc` (keep the two in step).
+// `Int @db.SmallInt` / `Int @db.Integer` bind a model to an
+// existing `smallint` / `integer` column. `SiRpc` prefix: the table
+// (`si_rpc_rows`) must not collide with another fixture's on a shared test
+// Postgres (`fixture_table_names.rs`).
+
+transport rpc
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth SiRpcOperator {
+  id Int
+}
+
+model SiRpcRow {
+  id Int @id
+  kind Int @db.SmallInt
+  seq Int @db.Integer
+  note Int? @db.SmallInt
+  capped Int @db.SmallInt @range(min: 0, max: 100) @default(7)
+  big Int
+  label String
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+  @@allow("update", auth() != null)
+}

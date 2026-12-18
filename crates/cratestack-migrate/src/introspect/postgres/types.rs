@@ -5,14 +5,18 @@
 //! guessed" rule (§5.2, §6 open question 3): only the exact Postgres
 //! type each `.cstack` scalar's own emitter produces
 //! (`crate::emit::postgres::columns::scalar_to_postgres`) round-trips
-//! back to that scalar. Anything else — narrower/wider integer widths,
-//! `varchar`/`bpchar` instead of `text`, plain `timestamp` instead of
-//! `timestamptz`, `numeric`, `jsonb`, arrays, domains, extension types
-//! — is reported as unmapped by the caller rather than guessed at,
-//! because guessing risks under-reporting real drift (design doc §9):
-//! an `int4` column silently mapped to `Int` would make a live table
-//! that actually differs from the schema (`Int` always emits `int8`)
-//! look identical to it.
+//! back to that scalar. Anything else — `varchar`/`bpchar` instead of
+//! `text`, plain `timestamp` instead of `timestamptz`, `numeric`,
+//! `jsonb`, arrays, domains, extension types — is reported as unmapped by
+//! the caller rather than guessed at, because guessing risks
+//! under-reporting real drift (design doc §9).
+//!
+//! `int2` and `int4` map to `SmallInt` and `Integer`, the scalars of
+//! `Int @db.SmallInt` and `Int @db.Integer` (cratestack#1448), not to
+//! `Int`: a live `int4` column is a different type from `Int`'s `int8`,
+//! and the comparison must say so (an `Int` field over an `int4` column is
+//! reported as drift). `int2` is also what an ordinal enum is stored as;
+//! `crate::diff` treats the two as one stored type.
 //!
 //! `int8` maps to `Int`, never to `BigInt`, while `Int` is still the
 //! 64-bit scalar (ADR 0019, PR B). Both scalars emit `BIGINT`, so
@@ -42,6 +46,9 @@ pub(super) fn map_scalar(typname: &str, typtype: char, typcategory: char) -> Opt
         "timestamptz" => Some("DateTime"),
         "bool" => Some("Boolean"),
         "int8" => Some("Int"),
+        // `Int @db.SmallInt` / `Int @db.Integer` (cratestack#1448).
+        "int2" => Some("SmallInt"),
+        "int4" => Some("Integer"),
         "float8" => Some("Float"),
         _ => None,
     }
@@ -62,12 +69,13 @@ mod tests {
     }
 
     #[test]
-    fn narrower_int_widths_are_unmapped_not_guessed() {
+    fn narrower_int_widths_are_their_own_scalars_never_int() {
         // `Int` always emits `int8` (BIGINT) — see `scalar_to_postgres`
         // — so a live `int4`/`int2` column is genuinely different, not
         // an equivalent spelling of `Int`.
-        assert_eq!(map_scalar("int4", 'b', 'N'), None);
-        assert_eq!(map_scalar("int2", 'b', 'N'), None);
+        assert_eq!(map_scalar("int4", 'b', 'N'), Some("Integer"));
+        assert_eq!(map_scalar("int2", 'b', 'N'), Some("SmallInt"));
+        assert_eq!(map_scalar("_int4", 'b', 'A'), None);
     }
 
     #[test]

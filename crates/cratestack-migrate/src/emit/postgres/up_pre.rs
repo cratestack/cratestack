@@ -62,7 +62,7 @@ pub(super) fn up_warning(reasons: &[BlockingReason]) -> String {
 
 /// The shared body: one bullet per blocking op, each followed by its
 /// remedy template where one exists.
-fn push_reasons(sql: &mut String, reasons: &[BlockingReason]) {
+pub(super) fn push_reasons(sql: &mut String, reasons: &[BlockingReason]) {
     for reason in reasons {
         writeln!(sql, "--   - {}: {}", reason.target(), reason.cause).ok();
         match &reason.remedy {

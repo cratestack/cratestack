@@ -21,7 +21,9 @@ mod views;
 
 use serde::{Deserialize, Serialize};
 
-pub use blocking::{BlockingReason, blocking_reasons, destructiveness_in_context};
+pub use blocking::{
+    BlockingReason, blocking_reasons, blocking_reasons_by_op, destructiveness_in_context,
+};
 pub use checks::{AddCheck, CheckKind, DropCheck};
 pub use column_default::{ColumnDefault, GeneratedDefault};
 pub use columns::{Column, ColumnArity, ColumnType};
