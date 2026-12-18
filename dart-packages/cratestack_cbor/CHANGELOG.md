@@ -2,76 +2,84 @@
 
 ## 0.25.0 (2026-12-18)
 
-<!-- TODO: edit this section from the seed below -->
-<!-- seeded from v0.24.0..HEAD at e6f4bb0a2aa892d3357ffac2fa64f8047b88efeb -->
+This release is mostly workspace work: signed and resumable streams, composite
+keys, new Postgres column types, and a stricter policy reader. The Dart package's
+own code did not change; its version stays in lockstep with the CrateStack
+workspace, which every published CrateStack artifact shares. The notes below list
+what the workspace shipped, so a Dart app can see what its server and other clients
+may now do.
 
-This is an auto-generated seed. Please rewrite into narrative prose describing
-the changes in this release, grouped by concern. Refer to existing entries in
-this file for the house prose style. Do not commit with this placeholder text.
+### Breaking: policy string literals are read as one literal
 
-### Changes
+A policy string literal that holds `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash
+or a quote of the other kind, or that is never closed, is now a schema compile
+error (#1572, refs #1392). The macros read every literal with one scanner and
+refuse the ambiguous spellings. The change fails closed, so no policy changes
+meaning on upgrade; a schema that used such a literal stops compiling until it
+is reworded. `cratestack check` now refuses the same literals the macros refuse,
+so it no longer prints `schema OK` for them (#1576). A test pins `cratestack
+check` as a reader of the policy attributes (#1580).
 
-#### Features
+### Signed and resumable streams
 
-- signed subscriptions over the cbor-seq binding in chain mode (refs #1020) (#1561)
-- fetch and pin the server COSE keys at enrolment from TypeScript (#1012) (#1568)
-- TypeScript client resumes a dropped signed stream (refs #1019) (#1567)
-- verify signed streams and pin server keys from TypeScript (#1010) (#1559)
-- signed offline queue, sealed at creation with the counter persisted atomically (Refs #1015) (#1550)
-- stream list-returning REST procedures as cbor-seq (refs #998) (#1544)
-- classify cbor-seq frames and run the shared vectors (refs #1009, #1024) (#1558)
-- fetch and pin the server's COSE keys at enrolment (#1012) (#1557)
-- verify signed @stream chains, Verified and Optimistic consumption (refs #1009) (#1553)
-- stream list-returning REST procedures as application/cbor-seq (#997) (#1548)
-- signed subscriptions as a verified chain (refs #1020) (#1562)
-- make field names in decode error details an opt-out feature (#1593)
-- FlutterRuntime::with_envelope seals and opens through the Rust client (refs #1011) (#1551)
-- NOT VALID then VALIDATE CONSTRAINT at postgres_min_version 18 (#1452 item 2) (#1578)
-- @@open enums decode an unknown ordinal as Unrecognized(n) in the Rust client (#1416) (#1573)
-- typed Postgres builders for composite primary keys (refs #1449) (#1565)
-- read policy string literals with one scanner and refuse ambiguous spellings (refs #1392) (#1572)
-- accept application/cbor-seq request bodies on /rpc/batch (#1000) (#1554)
-- composite primary keys (@@id) for embedded models (#1571)
-- null-safe row match on read builders, COLLATE "C" ordering, relation_none and partition-pruning pg tests (#1564)
-- 16- and 32-bit integer columns, `Int @db.SmallInt` / `@db.Integer` (refs #1448) (#1579)
-- array columns for list-valued scalar fields on Postgres (refs #1448, #1450) (#1569)
-- postgres_min_version datasource setting and @default(uuidv7()) (#1575)
-- resumable @stream producers and Rust client resume (refs #1019) (#1563)
-- resumable signed streams, @stream(resumable) and Cratestack-Resume (refs #1019) (#1556)
+- Signed subscriptions run as a verified chain over the cbor-seq binding (#1562,
+  #1561, refs #1020), and signed `@stream` chains can be consumed Verified or
+  Optimistic (#1553, refs #1009).
+- Streams can resume after a drop: `@stream(resumable)` and the `Cratestack-Resume`
+  header (#1556), resumable `@stream` producers with Rust client resume (#1563),
+  and TypeScript client resume of a dropped signed stream (#1567, refs #1019).
+- The TypeScript client verifies signed streams and pins server keys (#1559,
+  #1010). Clients fetch and pin the server's COSE keys at enrolment, in Rust
+  (#1557) and in TypeScript (#1568, #1012).
+- A signed offline queue is sealed at creation, with the counter persisted
+  atomically (#1550, refs #1015). `FlutterRuntime::with_envelope` seals and
+  opens through the Rust client (#1551, refs #1011).
+- List-returning REST procedures stream as `application/cbor-seq` (#1544, #1548;
+  refs #997, #998). `/rpc/batch` accepts `application/cbor-seq` request bodies
+  (#1554, #1000). cbor-seq frames are classified and run against shared vectors
+  (#1558, refs #1009, #1024).
 
-#### Fixes
+### Schema and database
 
-- cratestack check refuses the policy string literals the macros refuse (#1576)
-- allow arc_with_non_send_sync on wasm32 in with_counter (just lint red on main) (#1570)
+- Composite primary keys: `@@id` for embedded models (#1571) and typed Postgres
+  builders for composite keys (#1565, refs #1449).
+- New column types: 16- and 32-bit integers, `Int @db.SmallInt` and
+  `Int @db.Integer` (#1579, refs #1448), and array columns for list-valued
+  scalar fields on Postgres (#1569, refs #1448, #1450).
+- A `postgres_min_version` datasource setting and `@default(uuidv7())` (#1575).
+  At `postgres_min_version` 18, migrations use `NOT VALID` then
+  `VALIDATE CONSTRAINT` (#1578, #1452 item 2).
+- `@@open` enums decode an unknown ordinal as `Unrecognized(n)` in the Rust
+  client (#1573, #1416).
+- Read builders match rows null-safely and order with `COLLATE "C"`; new tests
+  cover `relation_none` and partition pruning (#1564).
+- Field names in decode error details became an opt-out feature (#1593).
 
-#### Documentation
+### Fixes
 
-- file the eight entries the v0.24.0 tag shipped under 0.24.0 (#1574)
-- bring ROADMAP.md up to 0.24.0 and the current open work (#1581)
+- `cratestack check` refuses the policy string literals the macros refuse
+  (#1576).
+- `arc_with_non_send_sync` is allowed on wasm32 in `with_counter`, which cleared
+  a red lint on main (#1570).
 
-#### Chores
+### Documentation
 
-- bump github/codeql-action/upload-sarif (#1587)
-- bump jsonschema from 0.64.1 to 0.65.0 (#1589)
-- bump the cargo-minor-patch group across 1 directory with 18 updates (#1594)
-- bump the npm-minor-patch group (#1586)
-- bump webpack-dev-server (#1583)
-- bump @modelcontextprotocol/inspector (#1584)
-- bump the npm-minor-patch group across 7 directories with 7 updates (#1590)
-- bump vite (#1585)
+- The eight entries the v0.24.0 tag shipped are filed under 0.24.0 (#1574).
+- `ROADMAP.md` is brought up to 0.24.0 and the current open work (#1581).
 
-#### Refactoring
+### Maintenance and tests
 
-- tauri examples use the generated store bootstrap and delete (refs #1382) (#1552)
-
-#### Tests
-
-- seed and extend the cbor-seq chunk decoder fuzz target (#1560)
-- pin `cratestack check` as a reader of the policy attributes (fixes main) (#1580)
-- run the shared cbor-seq conformance vectors through the Dart scanner (#1549)
-- assert SQLSTATE 42501 in the insert_if_absent privilege test; cargo fmt after #1565 (#1566)
-- row-lock read tests skip without Postgres instead of failing (#1596)
-- browser tests for store bootstrap and opfs delete_store (#1555)
+- Dependency bumps: `github/codeql-action/upload-sarif` (#1587), `jsonschema`
+  0.64.1 to 0.65.0 (#1589), the cargo-minor-patch group with 18 updates (#1594),
+  the npm-minor-patch group (#1586, #1590), `webpack-dev-server` (#1583),
+  `@modelcontextprotocol/inspector` (#1584) and `vite` (#1585).
+- The Tauri examples use the generated store bootstrap and delete (#1552, refs
+  #1382), with browser tests for store bootstrap and OPFS `delete_store` (#1555).
+- Tests: the cbor-seq chunk decoder fuzz target is seeded and extended (#1560);
+  the shared cbor-seq conformance vectors run through the Dart scanner (#1549);
+  the insert-if-absent privilege test asserts SQLSTATE 42501, with `cargo fmt`
+  after #1565 (#1566); row-lock read tests skip without Postgres instead of
+  failing (#1596).
 
 ## 0.24.0 (2026-12-10)
 
