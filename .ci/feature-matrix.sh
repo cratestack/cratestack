@@ -421,33 +421,31 @@ fi
 
 step "[9/9] field-paths: the CBOR codec's path tracking is opt-out"
 # `cratestack-client-rust`'s `cbor-field-paths` (default on) forwards
-# `cratestack-codec-cbor/field-paths`. A web build turns it off to leave
-# `serde_path_to_error` out of the binary; the server facades keep it on.
-# A `cargo tree` that fails is a failure, never an "ok".
-if ! tree=$(cargo tree -p cratestack-client-rust -e normal --prefix none 2>&1); then
-  fail "cargo tree -p cratestack-client-rust (default features) failed"
-  echo "$tree" | tail -20 >&2
-elif ! grep -q '^serde_path_to_error v' <<<"$tree"; then
-  fail "serde_path_to_error is missing from cratestack-client-rust's default graph"
-else
-  echo "ok: cratestack-client-rust keeps field paths by default"
-fi
-if ! tree=$(cargo tree -p cratestack-client-rust --no-default-features --features decimal-rust-decimal -e normal --prefix none 2>&1); then
-  fail "cargo tree -p cratestack-client-rust without cbor-field-paths failed"
-  echo "$tree" | tail -20 >&2
-elif grep -q '^serde_path_to_error v' <<<"$tree"; then
-  fail "serde_path_to_error is still in cratestack-client-rust's graph without cbor-field-paths"
-else
-  echo "ok: no serde_path_to_error in cratestack-client-rust without cbor-field-paths"
-fi
-if ! tree=$(cargo tree -p cratestack-pg -e normal --prefix none 2>&1); then
-  fail "cargo tree -p cratestack-pg failed"
-  echo "$tree" | tail -20 >&2
-elif ! grep -q '^serde_path_to_error v' <<<"$tree"; then
-  fail "the server facade cratestack-pg lost field paths"
-else
-  echo "ok: cratestack-pg keeps field paths"
-fi
+# `cratestack-codec-cbor/field-paths`, and `cratestack-client` forwards it
+# again. A web build turns it off to leave `serde_path_to_error` out of the
+# codec's code; the facades keep it on. `cratestack-codec-json` uses
+# `serde_path_to_error` too, so ask who depends on it: the codec-cbor edge is
+# the one under test. A `cargo tree` that fails is a failure, never an "ok".
+cbor_paths() { # args: cargo-tree package selector; prints whether codec-cbor pulls serde_path_to_error
+  cargo tree "$@" -e normal -i serde_path_to_error --depth 1 2>&1
+}
+expect_cbor_paths() { # $1 yes|no, $2 label, rest: cargo tree selector
+  local want="$1" label="$2"; shift 2
+  local tree
+  if ! tree=$(cbor_paths "$@"); then
+    fail "cargo tree for $label failed"
+    echo "$tree" | tail -20 >&2
+  elif grep -q 'cratestack-codec-cbor' <<<"$tree"; then
+    [[ "$want" == yes ]] && echo "ok: $label keeps field paths" || fail "$label still has field paths"
+  else
+    [[ "$want" == no ]] && echo "ok: $label has no field paths" || fail "$label lost field paths"
+  fi
+}
+for pkg in cratestack-client-rust cratestack-client cratestack-sqlite cratestack-pg cratestack-api cratestack-cbor-wasm; do
+  expect_cbor_paths yes "$pkg (default features)" -p "$pkg"
+done
+expect_cbor_paths no "cratestack-client-rust without cbor-field-paths" -p cratestack-client-rust --no-default-features --features decimal-rust-decimal
+expect_cbor_paths no "cratestack-client without cbor-field-paths" -p cratestack-client --no-default-features --features decimal-rust-decimal
 
 if [[ "$FAILED" -ne 0 ]]; then
   echo
