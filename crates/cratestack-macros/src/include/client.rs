@@ -9,7 +9,7 @@ use proc_macro::TokenStream;
 use quote::quote;
 use syn::LitStr;
 
-use crate::client::generate_client_module;
+use crate::client::generate_client_module_with;
 use crate::model::{
     generate_client_field_module, generate_client_model_struct, generate_find_many_types,
 };
@@ -117,17 +117,16 @@ pub(super) fn compose_client_schema(
                 return compile_error(schema_path, error);
             }
         };
-        let generated_client_module = match generate_client_module(
+        let generated_client_module = match generate_client_module_with(
             &schema.models,
             &schema.procedures,
             &schema.subscription_procedures,
             schema.transport,
             &BTreeSet::new(),
+            schema.cbor_only,
         ) {
             Ok(module) => module,
-            Err(error) => {
-                return compile_error(schema_path, error);
-            }
+            Err(error) => return compile_error(schema_path, error),
         };
 
         let key_tables = super::client_key_tables::emit(&schema);

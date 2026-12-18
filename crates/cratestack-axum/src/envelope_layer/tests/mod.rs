@@ -25,6 +25,8 @@ mod bound_headers;
 #[cfg(feature = "cose")]
 mod builder;
 #[cfg(feature = "cose")]
+mod cbor_only;
+#[cfg(feature = "cose")]
 mod chain;
 #[cfg(feature = "cose")]
 mod chain_attacks;

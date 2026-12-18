@@ -230,9 +230,23 @@ async function* open(
   options: SubscriptionOptions,
 ): AsyncGenerator<Frame> {
   const transport = host.subscriptions?.transport ?? "auto";
+{% if cbor_only %}
+  // `transport rpc cbor_only`: the schema serves CBOR and nothing else, so `"sse"` (JSON events) and
+  // the sockets (JSON frames in this client) are refused, and `"auto"` is `"cbor-seq"`.
+  if (transport === "sse" || transport === "websocket" || transport === "webtransport") {
+    throw new CratestackSubscriptionError(
+      "cbor_only",
+      `this schema is \`transport rpc cbor_only\`: subscriptions open over "cbor-seq", not "${transport}"`,
+    );
+  }
+{% endif %}
   const headers = await subscriptionHeaders(host, options.headers);
   const seal = host.subscriptions?.seal;
   if (seal !== undefined) return yield* openSealed(host, target, headers, options.signal, seal);
+{% if cbor_only %}
+  return yield* openCborSeq(host, target, headers, options.signal);
+}
+{% else %}
   if (transport === "cbor-seq") return yield* openCborSeq(host, target, headers, options.signal);
   const wtUrl = host.subscriptions?.webTransport?.url;
   if (transport === "webtransport" || (transport === "auto" && wtUrl !== undefined && canWebTransport(wtUrl))) {
@@ -254,6 +268,7 @@ async function* open(
   }
   yield* openSse(host, target, headers, options.signal);
 }
+{% endif %}
 
 export async function subscriptionHeaders(host: SubscriptionHost, extra?: HeadersInit): Promise<Headers> {
   const base = typeof host.defaultHeaders === "function" ? await host.defaultHeaders() : host.defaultHeaders;

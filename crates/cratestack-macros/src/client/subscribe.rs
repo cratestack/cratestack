@@ -58,7 +58,11 @@ fn surface(rpc: bool) -> Surface {
 }
 
 /// `subscribe` for an `@@subscribe` model; empty otherwise.
-pub(crate) fn model_subscribe_method(model: &Model, rpc: bool) -> proc_macro2::TokenStream {
+pub(crate) fn model_subscribe_method(
+    model: &Model,
+    rpc: bool,
+    cbor_only: bool,
+) -> proc_macro2::TokenStream {
     if !cratestack_core::model_verbs(model).contains(&ModelVerb::Subscribe) {
         return proc_macro2::TokenStream::new();
     }
@@ -97,6 +101,7 @@ pub(crate) fn model_subscribe_method(model: &Model, rpc: bool) -> proc_macro2::T
                 sse_path: #sse_path.to_owned(),
                 sse_query: input.to_query(),
                 socket_path: #socket_path,
+                cbor_only: #cbor_only,
                 #sealing
             };
             #runtime.subscribe(target).await #finish
@@ -108,6 +113,7 @@ pub(crate) fn model_subscribe_method(model: &Model, rpc: bool) -> proc_macro2::T
 pub(super) fn procedure_subscribe_method(
     procedure: &Procedure,
     rpc: bool,
+    cbor_only: bool,
 ) -> proc_macro2::TokenStream {
     let Surface {
         runtime,
@@ -149,6 +155,7 @@ pub(super) fn procedure_subscribe_method(
                 input,
                 sse_path: #sse_path.to_owned(),
                 socket_path: #socket_path,
+                cbor_only: #cbor_only,
                 #sealing
             };
             #runtime.subscribe(target).await #finish
