@@ -223,7 +223,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-client"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "cratestack-client-rust",
  "cratestack-core",
@@ -236,9 +236,10 @@ dependencies = [
 
 [[package]]
 name = "cratestack-client-rust"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "async-trait",
+ "base64 0.23.1",
  "bytes",
  "cratestack-codec-cbor",
  "cratestack-codec-json",
@@ -263,7 +264,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-codec-cbor"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "cratestack-core",
  "minicbor",
@@ -274,7 +275,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-codec-json"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "cratestack-core",
  "serde",
@@ -284,7 +285,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-core"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -307,7 +308,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-cose"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
@@ -328,7 +329,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-macros"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "cratestack-core",
  "cratestack-migrate",
@@ -342,7 +343,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-migrate"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "cratestack-core",
  "serde",
@@ -353,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-parser"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "ariadne",
  "chumsky",
@@ -364,7 +365,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-policy"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "cratestack-core",
  "serde",
@@ -372,7 +373,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-sql"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "cratestack-core",
  "cratestack-policy",
@@ -384,7 +385,7 @@ dependencies = [
 
 [[package]]
 name = "cratestack-webtransport"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "cratestack-codec-cbor",
  "cratestack-codec-json",

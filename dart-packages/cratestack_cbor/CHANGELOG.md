@@ -1,5 +1,78 @@
 ## Unreleased
 
+## 0.25.0 (2026-12-18)
+
+<!-- TODO: edit this section from the seed below -->
+<!-- seeded from v0.24.0..HEAD at e6f4bb0a2aa892d3357ffac2fa64f8047b88efeb -->
+
+This is an auto-generated seed. Please rewrite into narrative prose describing
+the changes in this release, grouped by concern. Refer to existing entries in
+this file for the house prose style. Do not commit with this placeholder text.
+
+### Changes
+
+#### Features
+
+- signed subscriptions over the cbor-seq binding in chain mode (refs #1020) (#1561)
+- fetch and pin the server COSE keys at enrolment from TypeScript (#1012) (#1568)
+- TypeScript client resumes a dropped signed stream (refs #1019) (#1567)
+- verify signed streams and pin server keys from TypeScript (#1010) (#1559)
+- signed offline queue, sealed at creation with the counter persisted atomically (Refs #1015) (#1550)
+- stream list-returning REST procedures as cbor-seq (refs #998) (#1544)
+- classify cbor-seq frames and run the shared vectors (refs #1009, #1024) (#1558)
+- fetch and pin the server's COSE keys at enrolment (#1012) (#1557)
+- verify signed @stream chains, Verified and Optimistic consumption (refs #1009) (#1553)
+- stream list-returning REST procedures as application/cbor-seq (#997) (#1548)
+- signed subscriptions as a verified chain (refs #1020) (#1562)
+- make field names in decode error details an opt-out feature (#1593)
+- FlutterRuntime::with_envelope seals and opens through the Rust client (refs #1011) (#1551)
+- NOT VALID then VALIDATE CONSTRAINT at postgres_min_version 18 (#1452 item 2) (#1578)
+- @@open enums decode an unknown ordinal as Unrecognized(n) in the Rust client (#1416) (#1573)
+- typed Postgres builders for composite primary keys (refs #1449) (#1565)
+- read policy string literals with one scanner and refuse ambiguous spellings (refs #1392) (#1572)
+- accept application/cbor-seq request bodies on /rpc/batch (#1000) (#1554)
+- composite primary keys (@@id) for embedded models (#1571)
+- null-safe row match on read builders, COLLATE "C" ordering, relation_none and partition-pruning pg tests (#1564)
+- 16- and 32-bit integer columns, `Int @db.SmallInt` / `@db.Integer` (refs #1448) (#1579)
+- array columns for list-valued scalar fields on Postgres (refs #1448, #1450) (#1569)
+- postgres_min_version datasource setting and @default(uuidv7()) (#1575)
+- resumable @stream producers and Rust client resume (refs #1019) (#1563)
+- resumable signed streams, @stream(resumable) and Cratestack-Resume (refs #1019) (#1556)
+
+#### Fixes
+
+- cratestack check refuses the policy string literals the macros refuse (#1576)
+- allow arc_with_non_send_sync on wasm32 in with_counter (just lint red on main) (#1570)
+
+#### Documentation
+
+- file the eight entries the v0.24.0 tag shipped under 0.24.0 (#1574)
+- bring ROADMAP.md up to 0.24.0 and the current open work (#1581)
+
+#### Chores
+
+- bump github/codeql-action/upload-sarif (#1587)
+- bump jsonschema from 0.64.1 to 0.65.0 (#1589)
+- bump the cargo-minor-patch group across 1 directory with 18 updates (#1594)
+- bump the npm-minor-patch group (#1586)
+- bump webpack-dev-server (#1583)
+- bump @modelcontextprotocol/inspector (#1584)
+- bump the npm-minor-patch group across 7 directories with 7 updates (#1590)
+- bump vite (#1585)
+
+#### Refactoring
+
+- tauri examples use the generated store bootstrap and delete (refs #1382) (#1552)
+
+#### Tests
+
+- seed and extend the cbor-seq chunk decoder fuzz target (#1560)
+- pin `cratestack check` as a reader of the policy attributes (fixes main) (#1580)
+- run the shared cbor-seq conformance vectors through the Dart scanner (#1549)
+- assert SQLSTATE 42501 in the insert_if_absent privilege test; cargo fmt after #1565 (#1566)
+- row-lock read tests skip without Postgres instead of failing (#1596)
+- browser tests for store bootstrap and opfs delete_store (#1555)
+
 ## 0.24.0 (2026-12-10)
 
 - No functional changes. Version kept in lockstep with the CrateStack

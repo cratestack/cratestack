@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.25.0 (2026-12-18)
+
 ### Test only: the row-lock read tests skip without a Postgres instead of failing (#1418)
 
 **No behaviour change; test code only.** `crates/cratestack-pg/tests/row_lock_read.rs` treated a skipped run as "the contender never waited", so three tests failed in `just release-check`, which runs without a database, and the "Prepare Release" workflow stopped at its validation step. `contend` now returns `None` when there is no Postgres and the tests end early, like every other PG test here.
