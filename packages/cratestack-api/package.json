@@ -74,7 +74,7 @@
   },
   "devDependencies": {
     "@reduxjs/toolkit": "^2.16.0",
-    "@tanstack/query-core": "^5.108.4",
+    "@tanstack/query-core": "^5.108.7",
     "axios": "^1.22.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2",
