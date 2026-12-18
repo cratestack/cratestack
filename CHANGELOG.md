@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Additive: `field-paths`, the CBOR codec's field names in error details, can be turned off
+
+**Additive; on by default, so nothing changes unless a consumer opts out.** `cratestack-codec-cbor` gains the default-on feature `field-paths`. It gates the `serde_path_to_error` wrapper around each decode, which exists only to name the failing field in `CratestackError::Codec`'s `detail()`. `cratestack-client-rust` forwards it as the default-on `cbor-field-paths`. A build that never shows error details, such as a browser client, sets `default-features = false` and re-selects the other defaults, and drops the wrapper's code from its wasm. Decoding, the unconsumed-bytes check and the error wording are the same; the detail loses only the path (`failed to decode CBOR body: <error>` instead of `failed to decode CBOR body: amountE8: <error>`). The server facades and the other crates keep `field-paths` on through their own dependency edge, since the workspace edge has `default-features = false`.
+
+- **Tests:** `crates/cratestack-codec-cbor/tests/field_paths_off.rs` (run with `--no-default-features`: decoding works, the detail has no path, trailing bytes are refused); `tests/bigint_codec.rs` asserts the path with the feature and its absence without. `.ci/feature-matrix.sh` step 9 checks `serde_path_to_error` is in the default graph of `cratestack-client-rust` and `cratestack-pg`, and out of `cratestack-client-rust`'s graph without `cbor-field-paths`.
+
 ### Fix: `cratestack check` refuses the policy string literals the macros refuse (#1392)
 
 **Fix; no behaviour change for a schema that compiles.** Refs #1392. Since #1572 a policy literal holding `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash or a quote of the other kind, or never closed, is a compile error in the macros, but `cratestack check` still printed `schema OK` for it. `check` now reads every model and view `@@allow`/`@@deny` and every procedure, subscription and query `@allow`/`@deny` with the macros' own reader (`cratestack_policy::parse_policy_ast`) and fails with the same message, in human and `--format json` output (exit 1), at the attribute's file and line. It lives in the CLI, not the parser, because `cratestack-parser` is L0 and `cratestack-policy` is L1 (`docs/adr/layers.toml`). `cratestack-parser` gains `LoadedSchema::error_at` so a check outside the parser reports through the same renderer. `cratestack contract ops` is unchanged: it still lists such a rule under `unanalysed`.

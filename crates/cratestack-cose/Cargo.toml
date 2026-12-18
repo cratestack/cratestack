@@ -119,7 +119,7 @@ allocation-counter.workspace = true
 coset.workspace = true
 # Encodes the payment fixture the shared vectors are built on, the way a
 # real service would.
-cratestack-codec-cbor.workspace = true
+cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
 # A randomized (non-RFC 6979) ES256 signature for the verify-only test.
 rand.workspace = true
 # `tests/auth_signer_provider.rs` (`auth` only) builds the `RequestContext`

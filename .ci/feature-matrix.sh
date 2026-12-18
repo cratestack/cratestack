@@ -419,6 +419,36 @@ else
   echo "$OUTPUT" | tail -20 >&2
 fi
 
+step "[9/9] field-paths: the CBOR codec's path tracking is opt-out"
+# `cratestack-client-rust`'s `cbor-field-paths` (default on) forwards
+# `cratestack-codec-cbor/field-paths`. A web build turns it off to leave
+# `serde_path_to_error` out of the binary; the server facades keep it on.
+# A `cargo tree` that fails is a failure, never an "ok".
+if ! tree=$(cargo tree -p cratestack-client-rust -e normal --prefix none 2>&1); then
+  fail "cargo tree -p cratestack-client-rust (default features) failed"
+  echo "$tree" | tail -20 >&2
+elif ! grep -q '^serde_path_to_error v' <<<"$tree"; then
+  fail "serde_path_to_error is missing from cratestack-client-rust's default graph"
+else
+  echo "ok: cratestack-client-rust keeps field paths by default"
+fi
+if ! tree=$(cargo tree -p cratestack-client-rust --no-default-features --features decimal-rust-decimal -e normal --prefix none 2>&1); then
+  fail "cargo tree -p cratestack-client-rust without cbor-field-paths failed"
+  echo "$tree" | tail -20 >&2
+elif grep -q '^serde_path_to_error v' <<<"$tree"; then
+  fail "serde_path_to_error is still in cratestack-client-rust's graph without cbor-field-paths"
+else
+  echo "ok: no serde_path_to_error in cratestack-client-rust without cbor-field-paths"
+fi
+if ! tree=$(cargo tree -p cratestack-pg -e normal --prefix none 2>&1); then
+  fail "cargo tree -p cratestack-pg failed"
+  echo "$tree" | tail -20 >&2
+elif ! grep -q '^serde_path_to_error v' <<<"$tree"; then
+  fail "the server facade cratestack-pg lost field paths"
+else
+  echo "ok: cratestack-pg keeps field paths"
+fi
+
 if [[ "$FAILED" -ne 0 ]]; then
   echo
   echo "feature-matrix: FAILED — see ::error:: lines above" >&2

@@ -49,7 +49,7 @@ pub fn decode_with_max_depth<T: for<'de> Deserialize<'de>>(
 ) -> Result<T, CratestackError> {
     check_depth(bytes, max_depth)?;
     let mut deserializer = minicbor_serde::Deserializer::new(bytes);
-    let value = serde_path_to_error::deserialize(&mut deserializer).map_err(decode_error)?;
+    let value = deserialize_value(&mut deserializer)?;
     let consumed = deserializer.decoder().position();
     if consumed != bytes.len() {
         let left = bytes.len() - consumed;
@@ -59,4 +59,20 @@ pub fn decode_with_max_depth<T: for<'de> Deserialize<'de>>(
         )));
     }
     Ok(value)
+}
+
+/// With `field-paths`, the error names the field that failed.
+#[cfg(feature = "field-paths")]
+fn deserialize_value<T: for<'de> Deserialize<'de>>(
+    deserializer: &mut minicbor_serde::Deserializer<'_>,
+) -> Result<T, CratestackError> {
+    serde_path_to_error::deserialize(deserializer).map_err(decode_error)
+}
+
+/// Without `field-paths`, the same wording minus the path.
+#[cfg(not(feature = "field-paths"))]
+fn deserialize_value<T: for<'de> Deserialize<'de>>(
+    deserializer: &mut minicbor_serde::Deserializer<'_>,
+) -> Result<T, CratestackError> {
+    T::deserialize(deserializer).map_err(decode_error)
 }

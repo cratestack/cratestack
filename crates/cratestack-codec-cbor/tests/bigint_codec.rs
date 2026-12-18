@@ -87,10 +87,18 @@ fn detail_of(result: Result<Amount, CratestackError>) -> String {
         .to_owned()
 }
 
+/// Refused, and with `field-paths` (default) the detail names the field. Without
+/// it the same wording minus the path: still refused, no `amountE8: ` prefix.
 fn assert_refused_naming_the_field(bytes: &[u8], what: &str) {
     let detail = detail_of(CborCodec.decode::<Amount>(bytes));
     assert!(
+        detail.starts_with("failed to decode CBOR body: "),
+        "{what} ({}): {detail}",
+        hex(bytes)
+    );
+    assert_eq!(
         detail.starts_with("failed to decode CBOR body: amountE8: "),
+        cfg!(feature = "field-paths"),
         "{what} ({}): {detail}",
         hex(bytes)
     );
@@ -211,6 +219,7 @@ fn every_non_canonical_text_string_is_refused_and_the_field_is_named() {
     }
 }
 
+#[cfg(feature = "field-paths")]
 #[test]
 fn the_path_reaches_optional_and_list_fields() {
     let detail = |frame: Value| {

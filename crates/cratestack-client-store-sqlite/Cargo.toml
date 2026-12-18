@@ -50,7 +50,7 @@ axum.workspace = true
 # Plain edges: see the `decimal-rust-decimal`/`decimal-bigdecimal` feature
 # forwards above.
 cratestack-client-rust = { workspace = true, features = ["cose"] }
-cratestack-codec-cbor.workspace = true
+cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
 cratestack-core.workspace = true
 serde.workspace = true
 tokio.workspace = true
