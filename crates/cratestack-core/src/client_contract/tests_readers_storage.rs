@@ -16,7 +16,6 @@ const STORAGE_READERS: &[(&str, &[&str])] = &[
     (
         "sql_table_name",
         &[
-            "cratestack-macros/src/include/embedded/store.rs",
             "cratestack-macros/src/model/descriptor.rs",
             "cratestack-macros/src/relation/types.rs",
             "cratestack-macros/src/view/descriptor.rs",
