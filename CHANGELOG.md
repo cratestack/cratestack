@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Test only: the row-lock read tests skip without a Postgres instead of failing (#1418)
+
+**No behaviour change; test code only.** `crates/cratestack-pg/tests/row_lock_read.rs` treated a skipped run as "the contender never waited", so three tests failed in `just release-check`, which runs without a database, and the "Prepare Release" workflow stopped at its validation step. `contend` now returns `None` when there is no Postgres and the tests end early, like every other PG test here.
+
 ### Additive: `field-paths`, the CBOR codec's field names in error details, can be turned off
 
 **Additive; on by default, so nothing changes unless a consumer opts out.** `cratestack-codec-cbor` gains the default-on feature `field-paths`. It gates the `serde_path_to_error` wrapper around each decode, which exists only to name the failing field in `CratestackError::Codec`'s `detail()`. `cratestack-client-rust` forwards it as the default-on `cbor-field-paths`, and the `cratestack-client` facade forwards that again under the same name. A build that never shows error details, such as a browser client, sets `default-features = false` and re-selects the other defaults, and drops the wrapper's code from its wasm. Decoding, the unconsumed-bytes check and the error wording are the same; the detail loses only the path (`failed to decode CBOR body: <error>` instead of `failed to decode CBOR body: amountE8: <error>`). The server facades, `cratestack-sqlite` and the other crates keep `field-paths` on through their own dependency edge, since the workspace edge has `default-features = false`.
