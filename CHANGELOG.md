@@ -4,6 +4,12 @@
 
 ## 0.25.0 (2026-12-18)
 
+### Fix: `cratestack-macros` no longer depends on the `cratestack-migrate` tool crate (ADR 0014)
+
+**Fix; no behaviour change.** The embedded `store` module's index statements came from `cratestack_migrate::project`, which put a layer-1 crate on a tool crate. `cratestack-core` gains `model_sql_indexes` (the names, columns and partial predicates of a model's `@unique`, `@@unique` and `@@index`), the macros use it, and the layer-direction check passes again. The ignore fence in `stream_cap.rs` becomes a text fence, and the CBOR fuzz workspace declares its own `unsafe_code` forbid (#523).
+
+- **Tests:** `crates/cratestack-migrate/tests/core_sql_indexes_parity.rs` asserts `model_sql_indexes` and `project` name and order every index alike.
+
 ### Test only: the row-lock read tests skip without a Postgres instead of failing (#1418)
 
 **No behaviour change; test code only.** `crates/cratestack-pg/tests/row_lock_read.rs` treated a skipped run as "the contender never waited", so three tests failed in `just release-check`, which runs without a database, and the "Prepare Release" workflow stopped at its validation step. `contend` now returns `None` when there is no Postgres and the tests end early, like every other PG test here.

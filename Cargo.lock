@@ -1603,7 +1603,6 @@ version = "0.25.0"
 dependencies = [
  "cratestack-api",
  "cratestack-core",
- "cratestack-migrate",
  "cratestack-parser",
  "cratestack-policy",
  "proc-macro2",

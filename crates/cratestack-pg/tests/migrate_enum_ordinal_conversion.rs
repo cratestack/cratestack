@@ -23,19 +23,24 @@ fn schema(variants: &str) -> cratestack_core::Schema {
     .expect("schema parses")
 }
 
-async fn apply(pool: &cratestack::sqlx::PgPool, id: &str, up: String) {
-    apply_pending(
-        pool,
-        &[Migration {
-            id: id.to_owned(),
-            description: "enum ordinal conversion probe".to_owned(),
-            up_pre: None,
-            up,
-            down: None,
-        }],
-    )
-    .await
-    .unwrap_or_else(|error| panic!("{id} must apply: {error:?}"));
+/// Ships `id` after every migration already in `shipped`, the way a binary
+/// does: the runner refuses a database that records an id the slice lacks.
+async fn apply(
+    pool: &cratestack::sqlx::PgPool,
+    shipped: &mut Vec<Migration>,
+    id: &str,
+    up: String,
+) {
+    shipped.push(Migration {
+        id: id.to_owned(),
+        description: "enum ordinal conversion probe".to_owned(),
+        up_pre: None,
+        up,
+        down: None,
+    });
+    apply_pending(pool, shipped)
+        .await
+        .unwrap_or_else(|error| panic!("{id} must apply: {error:?}"));
 }
 
 async fn rows(pool: &cratestack::sqlx::PgPool, cast: &str) -> Vec<(i64, String, Option<String>)> {
@@ -67,8 +72,10 @@ async fn a_populated_string_enum_converts_to_ordinals_and_back() {
     let names = schema("  Device\n  Person");
     let ordinals = schema("  Device = 1\n  Person = 2");
 
+    let mut shipped = Vec::new();
     apply(
         pool,
+        &mut shipped,
         "20261026000001_names",
         postgres::emit(&diff(&empty, &names).expect("diff")).up,
     )
@@ -84,7 +91,13 @@ async fn a_populated_string_enum_converts_to_ordinals_and_back() {
         "a type change is lossy: {}",
         to_ordinals.up
     );
-    apply(pool, "20261026000002_ordinals", to_ordinals.up).await;
+    apply(
+        pool,
+        &mut shipped,
+        "20261026000002_ordinals",
+        to_ordinals.up,
+    )
+    .await;
     assert_eq!(
         rows(pool, "text").await,
         [
@@ -116,7 +129,7 @@ async fn a_populated_string_enum_converts_to_ordinals_and_back() {
     );
 
     let back = postgres::emit(&diff(&ordinals, &names).expect("diff"));
-    apply(pool, "20261026000003_names_again", back.up).await;
+    apply(pool, &mut shipped, "20261026000003_names_again", back.up).await;
     assert_eq!(
         rows(pool, "text").await,
         [

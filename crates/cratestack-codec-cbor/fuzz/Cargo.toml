@@ -18,5 +18,12 @@ path = "fuzz_targets/cbor_seq_chunk_decoder.rs"
 test = false
 doc = false
 
-# Not a member of the CrateStack workspace.
+# Not a member of the CrateStack workspace, so it declares the workspace's
+# `unsafe_code` forbid itself and opts into it (cratestack#523).
 [workspace]
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[lints]
+workspace = true

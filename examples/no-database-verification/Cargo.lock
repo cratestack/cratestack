@@ -492,7 +492,6 @@ name = "cratestack-macros"
 version = "0.25.0"
 dependencies = [
  "cratestack-core",
- "cratestack-migrate",
  "cratestack-parser",
  "cratestack-policy",
  "proc-macro2",
@@ -521,17 +520,6 @@ dependencies = [
  "tokio",
  "tower",
  "tracing",
-]
-
-[[package]]
-name = "cratestack-migrate"
-version = "0.25.0"
-dependencies = [
- "cratestack-core",
- "serde",
- "serde_json",
- "sha2 0.11.0",
- "thiserror",
 ]
 
 [[package]]

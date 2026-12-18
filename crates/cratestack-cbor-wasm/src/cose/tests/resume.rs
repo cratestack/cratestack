@@ -57,10 +57,14 @@ fn the_opener_keeps_only_verified_checkpoints_and_the_resumed_stream_continues()
     let after = resume["first"]["resumable_after"].as_array().unwrap();
     for (frame, expected) in frames.iter().zip(after) {
         opener.frame(&unhex(frame.as_str().unwrap())).unwrap();
-        assert_eq!(
-            get(&opener.resume_checkpoint(), "seq").as_f64(),
-            expected.as_f64()
-        );
+        // No checkpoint is kept until one verifies: `undefined`, not an object.
+        let kept = opener.resume_checkpoint();
+        let seen = if kept.is_undefined() {
+            None
+        } else {
+            get(&kept, "seq").as_f64()
+        };
+        assert_eq!(seen, expected.as_f64());
     }
     let kept = opener.resume_checkpoint();
     assert_eq!(

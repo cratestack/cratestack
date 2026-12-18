@@ -8,7 +8,7 @@
 //! [`SubscribeStreamCap`] sees no change. To turn it on, apply it as a
 //! router extension, the way a `TrustedProxyConfig` is:
 //!
-//! ```ignore
+//! ```text
 //! let app = router.layer(axum::Extension(SubscribeStreamCap::new(4)));
 //! ```
 //!
