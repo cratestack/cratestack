@@ -1,5 +1,86 @@
 ## Unreleased
 
+## 0.25.0 (2026-12-18)
+
+This release is mostly workspace work: signed and resumable streams, composite
+keys, new Postgres column types, and a stricter policy reader. The Dart package's
+own code did not change; its version stays in lockstep with the CrateStack
+workspace, which every published CrateStack artifact shares. The notes below list
+what the workspace shipped, so a Dart app can see what its server and other clients
+may now do.
+
+### Breaking: policy string literals are read as one literal
+
+A policy string literal that holds `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash
+or a quote of the other kind, or that is never closed, is now a schema compile
+error (#1572, refs #1392). The macros read every literal with one scanner and
+refuse the ambiguous spellings. The change fails closed, so no policy changes
+meaning on upgrade; a schema that used such a literal stops compiling until it
+is reworded. `cratestack check` now refuses the same literals the macros refuse,
+so it no longer prints `schema OK` for them (#1576). A test pins `cratestack
+check` as a reader of the policy attributes (#1580).
+
+### Signed and resumable streams
+
+- Signed subscriptions run as a verified chain over the cbor-seq binding (#1562,
+  #1561, refs #1020), and signed `@stream` chains can be consumed Verified or
+  Optimistic (#1553, refs #1009).
+- Streams can resume after a drop: `@stream(resumable)` and the `Cratestack-Resume`
+  header (#1556), resumable `@stream` producers with Rust client resume (#1563),
+  and TypeScript client resume of a dropped signed stream (#1567, refs #1019).
+- The TypeScript client verifies signed streams and pins server keys (#1559,
+  #1010). Clients fetch and pin the server's COSE keys at enrolment, in Rust
+  (#1557) and in TypeScript (#1568, #1012).
+- A signed offline queue is sealed at creation, with the counter persisted
+  atomically (#1550, refs #1015). `FlutterRuntime::with_envelope` seals and
+  opens through the Rust client (#1551, refs #1011).
+- List-returning REST procedures stream as `application/cbor-seq` (#1544, #1548;
+  refs #997, #998). `/rpc/batch` accepts `application/cbor-seq` request bodies
+  (#1554, #1000). cbor-seq frames are classified and run against shared vectors
+  (#1558, refs #1009, #1024).
+
+### Schema and database
+
+- Composite primary keys: `@@id` for embedded models (#1571) and typed Postgres
+  builders for composite keys (#1565, refs #1449).
+- New column types: 16- and 32-bit integers, `Int @db.SmallInt` and
+  `Int @db.Integer` (#1579, refs #1448), and array columns for list-valued
+  scalar fields on Postgres (#1569, refs #1448, #1450).
+- A `postgres_min_version` datasource setting and `@default(uuidv7())` (#1575).
+  At `postgres_min_version` 18, migrations use `NOT VALID` then
+  `VALIDATE CONSTRAINT` (#1578, #1452 item 2).
+- `@@open` enums decode an unknown ordinal as `Unrecognized(n)` in the Rust
+  client (#1573, #1416).
+- Read builders match rows null-safely and order with `COLLATE "C"`; new tests
+  cover `relation_none` and partition pruning (#1564).
+- Field names in decode error details became an opt-out feature (#1593).
+
+### Fixes
+
+- `cratestack check` refuses the policy string literals the macros refuse
+  (#1576).
+- `arc_with_non_send_sync` is allowed on wasm32 in `with_counter`, which cleared
+  a red lint on main (#1570).
+
+### Documentation
+
+- The eight entries the v0.24.0 tag shipped are filed under 0.24.0 (#1574).
+- `ROADMAP.md` is brought up to 0.24.0 and the current open work (#1581).
+
+### Maintenance and tests
+
+- Dependency bumps: `github/codeql-action/upload-sarif` (#1587), `jsonschema`
+  0.64.1 to 0.65.0 (#1589), the cargo-minor-patch group with 18 updates (#1594),
+  the npm-minor-patch group (#1586, #1590), `webpack-dev-server` (#1583),
+  `@modelcontextprotocol/inspector` (#1584) and `vite` (#1585).
+- The Tauri examples use the generated store bootstrap and delete (#1552, refs
+  #1382), with browser tests for store bootstrap and OPFS `delete_store` (#1555).
+- Tests: the cbor-seq chunk decoder fuzz target is seeded and extended (#1560);
+  the shared cbor-seq conformance vectors run through the Dart scanner (#1549);
+  the insert-if-absent privilege test asserts SQLSTATE 42501, with `cargo fmt`
+  after #1565 (#1566); row-lock read tests skip without Postgres instead of
+  failing (#1596).
+
 ## 0.24.0 (2026-12-10)
 
 - No functional changes. Version kept in lockstep with the CrateStack

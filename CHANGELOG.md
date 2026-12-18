@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.25.0 (2026-12-18)
+
 ### Fix: `cratestack-macros` no longer depends on the `cratestack-migrate` tool crate (ADR 0014)
 
 **Fix; no behaviour change.** The embedded `store` module's index statements came from `cratestack_migrate::project`, which put a layer-1 crate on a tool crate. `cratestack-core` gains `model_sql_indexes` (the names, columns and partial predicates of a model's `@unique`, `@@unique` and `@@index`), the macros use it, and the layer-direction check passes again. The ignore fence in `stream_cap.rs` becomes a text fence, and the CBOR fuzz workspace declares its own `unsafe_code` forbid (#523).
