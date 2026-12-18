@@ -239,6 +239,7 @@ name = "cratestack-client-rust"
 version = "0.24.0"
 dependencies = [
  "async-trait",
+ "base64 0.23.1",
  "bytes",
  "cratestack-codec-cbor",
  "cratestack-codec-json",
@@ -331,24 +332,12 @@ name = "cratestack-macros"
 version = "0.24.0"
 dependencies = [
  "cratestack-core",
- "cratestack-migrate",
  "cratestack-parser",
  "cratestack-policy",
  "proc-macro2",
  "quote",
  "serde_json",
  "syn 3.0.4",
-]
-
-[[package]]
-name = "cratestack-migrate"
-version = "0.24.0"
-dependencies = [
- "cratestack-core",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
 ]
 
 [[package]]

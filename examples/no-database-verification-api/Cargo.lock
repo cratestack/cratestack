@@ -325,8 +325,10 @@ dependencies = [
  "futures-util",
  "http",
  "http-body",
+ "http-body-util",
  "ipnet",
  "minicbor",
+ "minicbor-serde",
  "serde",
  "serde_json",
  "sha2",
@@ -420,7 +422,6 @@ name = "cratestack-macros"
 version = "0.24.0"
 dependencies = [
  "cratestack-core",
- "cratestack-migrate",
  "cratestack-parser",
  "cratestack-policy",
  "proc-macro2",
@@ -449,17 +450,6 @@ dependencies = [
  "tokio",
  "tower",
  "tracing",
-]
-
-[[package]]
-name = "cratestack-migrate"
-version = "0.24.0"
-dependencies = [
- "cratestack-core",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
 ]
 
 [[package]]
