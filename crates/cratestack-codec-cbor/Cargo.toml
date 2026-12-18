@@ -23,7 +23,12 @@ workspace = true
 # `cratestack-core`'s dependency edge has `default-features = false` at the
 # workspace root, so without it this crate's build may get no decimal type
 # at all (cratestack#521).
-default = ["decimal-rust-decimal"]
+default = ["decimal-rust-decimal", "field-paths"]
+# Names the field that failed in a decode error's `detail()` by wrapping each
+# decode in `serde_path_to_error`. On by default. A build that never shows
+# error details (a web client) turns it off to drop the wrapper's code from
+# the binary; decoding and the error text minus the path are unchanged.
+field-paths = ["dep:serde_path_to_error"]
 decimal-rust-decimal = ["cratestack-core/decimal-rust-decimal"]
 decimal-bigdecimal = ["cratestack-core/decimal-bigdecimal"]
 
@@ -34,7 +39,7 @@ cratestack-core.workspace = true
 minicbor = { workspace = true, features = ["alloc"] }
 minicbor-serde.workspace = true
 serde.workspace = true
-serde_path_to_error.workspace = true
+serde_path_to_error = { workspace = true, optional = true }
 
 [dev-dependencies]
 # `tests/encode_into_alloc.rs` counts allocations to prove `encode_into`

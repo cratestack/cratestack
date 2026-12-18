@@ -84,11 +84,13 @@ impl CratestackCodec for CborCodec {
         })
     }
 
-    /// Decodes a CBOR value that must consume all of `bytes`, wrapped in
-    /// `serde_path_to_error` so the error's detail names the field that
-    /// failed (`failed to decode CBOR body: amountE8: ...`). The public
-    /// message of `CratestackError::Codec` stays generic; the path reaches
-    /// operators through `detail()` only.
+    /// Decodes a CBOR value that must consume all of `bytes`. With the
+    /// default `field-paths` feature the decode is wrapped in
+    /// `serde_path_to_error`, so the error's detail names the field that
+    /// failed (`failed to decode CBOR body: amountE8: ...`). Without it the
+    /// detail has the same wording minus the path (`failed to decode CBOR
+    /// body: ...`). The public message of `CratestackError::Codec` stays
+    /// generic; the path reaches operators through `detail()` only.
     ///
     /// Unconsumed bytes are an error (#1153), as with `JsonCodec::decode`'s
     /// trailing-characters check. `minicbor_serde::from_slice` would accept

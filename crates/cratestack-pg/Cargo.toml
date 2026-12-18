@@ -295,7 +295,7 @@ axum.workspace = true
 # conflict with `--features decimal-bigdecimal` under `cargo test`/`cargo
 # check --all-targets` (verified: it does, tripping the mutual-exclusion
 # `compile_error!`).
-cratestack-codec-cbor.workspace = true
+cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
 cratestack-codec-json.workspace = true
 cratestack-migrate.workspace = true
 # cratestack#1037: validates the generated JSON Schemas for models against
