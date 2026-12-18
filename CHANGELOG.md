@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Fix: `cratestack-macros` no longer depends on the `cratestack-migrate` tool crate (ADR 0014)
+
+**Fix; no behaviour change.** The embedded `store` module's index statements came from `cratestack_migrate::project`, which put a layer-1 crate on a tool crate. `cratestack-core` gains `model_sql_indexes` (the names, columns and partial predicates of a model's `@unique`, `@@unique` and `@@index`), the macros use it, and the layer-direction check passes again. The ignore fence in `stream_cap.rs` becomes a text fence, and the CBOR fuzz workspace declares its own `unsafe_code` forbid (#523).
+
+- **Tests:** `crates/cratestack-migrate/tests/core_sql_indexes_parity.rs` asserts `model_sql_indexes` and `project` name and order every index alike.
+
 ### Additive: `field-paths`, the CBOR codec's field names in error details, can be turned off
 
 **Additive; on by default, so nothing changes unless a consumer opts out.** `cratestack-codec-cbor` gains the default-on feature `field-paths`. It gates the `serde_path_to_error` wrapper around each decode, which exists only to name the failing field in `CratestackError::Codec`'s `detail()`. `cratestack-client-rust` forwards it as the default-on `cbor-field-paths`, and the `cratestack-client` facade forwards that again under the same name. A build that never shows error details, such as a browser client, sets `default-features = false` and re-selects the other defaults, and drops the wrapper's code from its wasm. Decoding, the unconsumed-bytes check and the error wording are the same; the detail loses only the path (`failed to decode CBOR body: <error>` instead of `failed to decode CBOR body: amountE8: <error>`). The server facades, `cratestack-sqlite` and the other crates keep `field-paths` on through their own dependency edge, since the workspace edge has `default-features = false`.

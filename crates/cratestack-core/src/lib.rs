@@ -165,11 +165,11 @@ pub use schema::{
     MCP_MAX_PAGE_SIZE, McpConfig, McpName, MixinDecl, Model, ModelMcpExposure, OwnedSchemaSummary,
     PRIMARY_KEY_ATTRIBUTE, ParsedCompositeUnique, ParsedIndexAttribute, Procedure, ProcedureArg,
     ProcedureKind, ProcedureMcpExposure, QUERY_SQL_ATTRIBUTE, Query, ReservedOrdinals, Schema,
-    SchemaSummary, SelectionQuery, SourceSpan, SubscriptionFrames, Topic, TransportStyle,
+    SchemaSummary, SelectionQuery, SourceSpan, SqlIndex, SubscriptionFrames, Topic, TransportStyle,
     TypeArity, TypeDecl, TypeRef, View, ViewSource, canonical_geometry_subtype,
     computed_params_type_name, field_attribute_name, geometry_subtype_names, is_computed_attribute,
     is_computed_field, is_frames_attribute, is_primary_key_attribute, is_relation_attribute,
-    model_internal_actions, parse_composite_id_attribute, parse_composite_unique_attribute,
+    model_internal_actions, model_sql_indexes, parse_composite_id_attribute, parse_composite_unique_attribute,
     parse_computed_params_arg, parse_frames_argument, parse_frames_attribute,
     parse_index_attribute, parse_internal_attribute, scan_sql_placeholders,
 };

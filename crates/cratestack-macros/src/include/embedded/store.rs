@@ -4,8 +4,9 @@
 //! digest check, is `cratestack_rusqlite::bootstrap`; this only supplies the
 //! statements and the digest.
 //!
-//! Indexes come from `cratestack_migrate::project`, the same projection
-//! `cratestack migrate` uses, so a field `@unique`, `@@unique` and `@@index`
+//! Indexes come from `cratestack_core::model_sql_indexes`, which names them as
+//! `cratestack migrate` does (a parity test in `cratestack-migrate` holds the
+//! two together; a macro may not depend on a tool crate, ADR 0014), so a field `@unique`, `@@unique` and `@@index`
 //! (partial `where:` included) get the names a migration would give them.
 //! `using:` and `opclass:` are Postgres-only and dropped, as the SQLite
 //! migration emitter drops them.
@@ -76,13 +77,9 @@ pub(super) fn generate_store_module(schema: &Schema) -> TokenStream {
 /// One `CREATE [UNIQUE] INDEX IF NOT EXISTS` per projected index, in model
 /// then declaration order.
 fn index_statements(schema: &Schema) -> Vec<String> {
-    let projection = cratestack_migrate::project(schema);
     let mut statements = Vec::new();
     for model in &schema.models {
-        let Some(table) = projection.tables.get(&model.sql_table_name()) else {
-            continue;
-        };
-        for index in &table.indexes {
+        for index in cratestack_core::model_sql_indexes(model) {
             let unique = if index.unique { "UNIQUE " } else { "" };
             let filter = index
                 .where_predicate
