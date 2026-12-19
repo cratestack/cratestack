@@ -142,6 +142,16 @@ fn named(cx: &mut Cx, v: &J) -> Result<Vec<(String, Node)>, ShapeError> {
     Ok(out)
 }
 
+/// An optional, also in `apart`. Inside another optional, an absent value and
+/// a present absent one would both read as null.
+fn is_opt(n: &Node) -> bool {
+    match n {
+        Node::Opt(_) => true,
+        Node::Apart(i) => is_opt(i),
+        _ => false,
+    }
+}
+
 fn relation_inside(n: &Node) -> bool {
     match n {
         Node::One(_) | Node::Many(_) => true,
@@ -202,6 +212,9 @@ fn node(cx: &mut Cx, v: &J, wrapped: usize) -> Result<Node, ShapeError> {
                 return form("too many wrappers inside each other");
             }
             let inner = Box::new(node(cx, arg, wrapped + 1)?);
+            if head == "opt" && is_opt(&inner) {
+                return form("an optional of an optional has two spellings of null");
+            }
             match head {
                 "opt" => Node::Opt(inner),
                 "list" => Node::List(inner),

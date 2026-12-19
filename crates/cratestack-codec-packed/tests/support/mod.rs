@@ -2,7 +2,10 @@
 //! and turning its JSON value into a `Value` by its shape.
 #![allow(dead_code)]
 
+pub mod build;
 pub mod json;
+pub mod rng;
+pub mod random;
 pub mod value;
 
 use std::collections::{BTreeSet, HashMap};
