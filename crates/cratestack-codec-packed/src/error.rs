@@ -8,6 +8,7 @@ use std::fmt;
 /// log only: the message for the caller stays "invalid request payload", so a
 /// peer cannot probe which rule it broke.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Refused {
     /// The HTTP status: 400, 401, 413, 422 or 426.
     pub status: u16,
@@ -68,6 +69,7 @@ impl std::error::Error for Refused {}
 /// A value that cannot be written in this shape. It names the field, never
 /// the content, so a log line cannot leak what the value held.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct WriteError {
     /// The names of the fields from the root to the value, joined by dots.
     pub path: String,
@@ -98,6 +100,7 @@ impl std::error::Error for WriteError {}
 
 /// A canonical shape text that cannot be used.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ShapeError {
     /// The text is no JSON, or too deep for the JSON reader.
     Json(String),
