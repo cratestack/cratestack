@@ -22,41 +22,39 @@ fn two_different_shapes_with_one_prefix_are_refused_when_the_set_is_built() {
     let c = twin(&a);
     assert_eq!(a.prefix(), c.prefix());
     assert_ne!(a.digest(), c.digest());
-    assert_eq!(check_served(&[&a, &b]), Ok(()));
-    assert_eq!(
-        check_served(&[&a, &a, &b]),
-        Ok(()),
+    assert!(Served::new(&[&a, &b]).is_ok());
+    assert!(
+        Served::new(&[&a, &a, &b]).is_ok(),
         "the same shape twice counts once"
     );
     assert!(matches!(
-        check_served(&[&a, &b, &c]),
+        Served::new(&[&a, &b, &c]),
         Err(ShapeError::SharedPrefix { .. })
     ));
     assert!(matches!(
-        check_served(&[&c, &a]),
+        Served::new(&[&c, &a]),
         Err(ShapeError::SharedPrefix { .. })
     ));
 }
 
 #[test]
-fn no_body_is_read_with_such_a_set() {
-    let a = shape("POST /$procs/a");
-    let c = twin(&a);
-    let header = header_value(a.prefix());
+fn a_set_that_was_built_serves_each_shape_by_its_prefix() {
+    let (a, b) = (shape("POST /$procs/a"), shape("POST /$procs/b"));
+    let served = Served::new(&[&a, &b]).expect("a set");
+    let header = header_value(b.prefix());
     assert_eq!(
-        select(Some(&header), &[&a, &c])
-            .expect_err("a wrong set")
-            .status,
-        500
+        select(Some(&header), &served).expect("served").key(),
+        b.key()
     );
     let body = [
         vec![2u8],
         a.prefix().to_vec(),
-        vec![1, 0],
-        a.prefix().to_vec(),
+        vec![1, 1, 0],
+        b.prefix().to_vec(),
+        vec![1, 1, 0],
     ]
     .concat();
-    let limits = crate::Limits::default();
-    let e = read_batch(&[&a, &c], &body, true, &|_| false, &limits).expect_err("a wrong set");
-    assert_eq!(e.status, 500);
+    let groups =
+        read_batch(&served, &body, true, &|_| false, &crate::Limits::default()).expect("a batch");
+    assert_eq!(groups.len(), 2);
 }

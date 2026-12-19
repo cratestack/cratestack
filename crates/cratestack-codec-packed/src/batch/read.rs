@@ -1,13 +1,12 @@
 //! A batch is read in two passes, the frame of all
 //! groups first, and then the groups one by one.
 
-use std::collections::HashMap;
-
 use super::{Call, is_text_key, is_uuid_text, uuid_text};
 use crate::check;
 use crate::error::Refused;
 use crate::limits::{Budget, Limits};
 use crate::read::{Cursor, Reader};
+use crate::served::Served;
 use crate::shape::Shape;
 use crate::value::Value;
 
@@ -36,19 +35,17 @@ struct Frame<'b> {
 /// the 401: a caller without a signature learns nothing about an operation
 /// that must be signed. Nothing runs when any group is broken.
 pub fn read_batch<'a>(
-    served: &[&'a Shape],
+    served: &Served<'a>,
     body: &[u8],
     signed: bool,
     must_sign: &dyn Fn(&Shape) -> bool,
     limits: &Limits,
 ) -> Result<Vec<Group<'a>>, Refused> {
-    crate::served::ensure(served)?;
-    let table: HashMap<[u8; 8], &'a Shape> = served.iter().map(|s| (s.prefix(), *s)).collect();
     let frame = frame(body, limits)?;
     if !signed
         && frame
             .iter()
-            .any(|f| table.get(&f.prefix).is_some_and(|s| must_sign(s)))
+            .any(|f| served.get(&f.prefix).is_some_and(|s| must_sign(s)))
     {
         return Err(Refused::unauthenticated());
     }
@@ -58,7 +55,7 @@ pub fn read_batch<'a>(
         budget.spend(f.calls)?;
         let n = usize::try_from(f.calls)
             .map_err(|_| Refused::unprocessable("more calls than this machine can hold"))?;
-        let shape = table.get(&f.prefix).copied().filter(|s| !s.is_streamed());
+        let shape = served.get(&f.prefix).filter(|s| !s.is_streamed());
         let calls = match shape {
             None => unknown(n),
             Some(s) => group(s, f, n, &mut budget, limits)?,

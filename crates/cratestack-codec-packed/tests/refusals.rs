@@ -4,7 +4,7 @@
 mod support;
 
 use cratestack_codec_packed::{
-    Limits, Refused, Shape, check_batch_header, read_answer, read_batch, read_batch_answer,
+    Limits, Refused, Served, Shape, check_batch_header, read_answer, read_batch, read_batch_answer,
     read_request, select,
 };
 use serde_json::Value as J;
@@ -22,11 +22,12 @@ fn status_of(entry: &J) -> Result<(), Refused> {
         limits.answer_values = get("answer_values", limits.answer_values);
         limits.calls = get("calls", limits.calls);
     }
-    let served = || -> Vec<&Shape> {
-        array(entry, "served")
+    let served = || -> Served<'_> {
+        let shapes: Vec<&Shape> = array(entry, "served")
             .iter()
             .map(|k| table[k.as_str().expect("a key")])
-            .collect()
+            .collect();
+        Served::new(&shapes).expect("a set")
     };
     match text(entry, "side") {
         "request" => {

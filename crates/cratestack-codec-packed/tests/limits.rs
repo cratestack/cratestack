@@ -346,8 +346,14 @@ fn a_count_beyond_32_bits_is_a_413_or_a_422_whatever_the_width_of_usize() {
     b.extend(s.prefix());
     b.extend(varint(1 << 33));
     b.extend([1, 0]);
-    let e = cratestack_codec_packed::read_batch(&[&s], &b, true, &|_| false, &l)
-        .expect_err("too many calls");
+    let e = cratestack_codec_packed::read_batch(
+        &cratestack_codec_packed::Served::new(&[&s]).expect("a set"),
+        &b,
+        true,
+        &|_| false,
+        &l,
+    )
+    .expect_err("too many calls");
     assert_eq!(e.status, 422);
 }
 

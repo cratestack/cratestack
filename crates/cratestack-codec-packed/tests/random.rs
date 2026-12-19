@@ -10,8 +10,8 @@
 mod support;
 
 use cratestack_codec_packed::{
-    Call, Limits, Outcome, Shape, Value, read_batch, read_batch_answer, read_request, write_batch,
-    write_batch_answer, write_request,
+    Call, Limits, Outcome, Served, Shape, Value, read_batch, read_batch_answer, read_request,
+    write_batch, write_batch_answer, write_request,
 };
 use serde_json::json;
 use support::random::{random_shape, value};
@@ -230,6 +230,7 @@ fn batches_are_written_read_back_and_written_again() {
             continue;
         };
         let served: Vec<&Shape> = shapes.iter().collect();
+        let served = Served::new(&served).expect("a set");
         let read = read_batch(&served, &bytes, true, &|_| false, &small())
             .unwrap_or_else(|e| panic!("case {n}: {e}"));
         for (g, (_, calls)) in read.iter().zip(&groups) {

@@ -5,8 +5,8 @@
 mod support;
 
 use cratestack_codec_packed::{
-    Call, Limits, Shape, Value, read_answer, read_batch, read_request, write_answer, write_batch,
-    write_request,
+    Call, Limits, Served, Shape, Value, read_answer, read_batch, read_request, write_answer,
+    write_batch, write_request,
 };
 use support::random::{random_shape, random_shape_answer, value};
 use support::rng::Rng;
@@ -107,6 +107,7 @@ fn a_batch_needs_the_same_budget_to_be_written_and_to_be_read() {
             continue;
         };
         let served: Vec<&Shape> = shapes.iter().collect();
+        let served = Served::new(&served).expect("a set");
         let with = |b: u64| Limits {
             request_values: b,
             ..Limits::default()

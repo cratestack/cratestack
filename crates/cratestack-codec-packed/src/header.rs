@@ -6,6 +6,7 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 
 use crate::digest;
 use crate::error::Refused;
+use crate::served::Served;
 use crate::shape::Shape;
 
 /// The header value for a prefix.
@@ -31,13 +32,10 @@ fn parse(header: Option<&str>) -> Result<[u8; 8], Refused> {
 /// The shape a header names among those a server serves: 400 for a header
 /// that is missing or malformed, 426 for a prefix that no served shape has.
 /// There is no fallback to names.
-pub fn select<'a>(header: Option<&str>, served: &[&'a Shape]) -> Result<&'a Shape, Refused> {
-    crate::served::ensure(served)?;
+pub fn select<'a>(header: Option<&str>, served: &Served<'a>) -> Result<&'a Shape, Refused> {
     let prefix = parse(header)?;
     served
-        .iter()
-        .find(|s| s.prefix() == prefix)
-        .copied()
+        .get(&prefix)
         .ok_or_else(|| Refused::unsupported("no operation of this shape is served"))
 }
 

@@ -34,7 +34,7 @@ pub use error::{Refused, ShapeError, WriteError};
 pub use header::{check_batch_header, header_value, select};
 pub use limits::Limits;
 pub use read::{read_answer, read_block, read_request};
-pub use served::check_served;
+pub use served::Served;
 pub use shape::{Kind, Labels, Node, Scalar, Shape, StructDef};
 pub use value::{Decimal, Selection, Value};
 pub use write::{write_answer, write_block, write_request};
