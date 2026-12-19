@@ -26,7 +26,7 @@ pub struct Group<'a> {
 
 struct Frame<'b> {
     prefix: [u8; 8],
-    calls: usize,
+    calls: u64,
     body: &'b [u8],
 }
 
@@ -54,11 +54,13 @@ pub fn read_batch<'a>(
     let mut budget = Budget::new(limits.request_values);
     let mut out = Vec::with_capacity(frame.len());
     for f in &frame {
-        budget.spend(f.calls as u64)?;
+        budget.spend(f.calls)?;
+        let n = usize::try_from(f.calls)
+            .map_err(|_| Refused::unprocessable("more calls than this machine can hold"))?;
         let shape = table.get(&f.prefix).copied().filter(|s| !s.is_streamed());
         let calls = match shape {
-            None => unknown(f.calls),
-            Some(s) => group(s, f, &mut budget, limits)?,
+            None => unknown(n),
+            Some(s) => group(s, f, n, &mut budget, limits)?,
         };
         out.push(Group {
             prefix: f.prefix,
@@ -92,8 +94,9 @@ fn frame<'b>(body: &'b [u8], limits: &Limits) -> Result<Vec<Frame<'b>>, Refused>
             return Err(Refused::invalid("a group without calls"));
         }
         let n = r.count()?;
-        let calls =
-            usize::try_from(calls).map_err(|_| Refused::invalid("a group has too many calls"))?;
+        // Compared as numbers, and made a length only after the limit was looked at,
+        // so that the status does not depend on the width of `usize`.
+        let calls = u64::try_from(calls).unwrap_or(u64::MAX);
         frames.push(Frame {
             prefix,
             calls,
@@ -101,7 +104,9 @@ fn frame<'b>(body: &'b [u8], limits: &Limits) -> Result<Vec<Frame<'b>>, Refused>
         });
     }
     r.end()?;
-    let calls: u64 = frames.iter().map(|f| f.calls as u64).sum();
+    let calls = frames
+        .iter()
+        .fold(0u64, |sum, f| sum.saturating_add(f.calls));
     if calls < 2 {
         return Err(Refused::invalid("a batch holds at least two calls"));
     }
@@ -115,15 +120,16 @@ fn frame<'b>(body: &'b [u8], limits: &Limits) -> Result<Vec<Frame<'b>>, Refused>
 fn group(
     shape: &Shape,
     f: &Frame<'_>,
+    n: usize,
     budget: &mut Budget,
     limits: &Limits,
 ) -> Result<Vec<Result<Call, Refused>>, Refused> {
     let mut cursor = Cursor::new(f.body);
     let mut r = Reader::new(shape, &mut cursor, budget, limits);
-    let keys = keys(&mut r, f.calls)?;
+    let keys = keys(&mut r, n)?;
     let inputs = match shape.request() {
-        Some(node) => r.run(node, f.calls, None, true)?,
-        None => vec![Value::Null; f.calls],
+        Some(node) => r.run(node, n, None, true)?,
+        None => vec![Value::Null; n],
     };
     r.end()?;
     Ok(inputs

@@ -297,3 +297,20 @@ fn shared_nulls_of_many_rows_are_counted_for_every_row() {
         assert_eq!((e.status, e.code), (413, "invalid_argument"), "{rows} rows");
     }
 }
+
+/// The status of a count must not depend on the width of `usize`: these gave
+/// 400 for a count of 2^33 on a 32-bit target (checked there with node).
+#[test]
+fn a_count_beyond_32_bits_is_a_413_or_a_422_whatever_the_width_of_usize() {
+    let s = one_arg(json!(["list", "Int"]), vec![]);
+    let l = Limits::default();
+    let body = [vec![1], varint(1 << 33)].concat();
+    assert_eq!(refused(read_request(&s, &body, &l)).status, 413);
+    let mut b = vec![1];
+    b.extend(s.prefix());
+    b.extend(varint(1 << 33));
+    b.extend([1, 0]);
+    let e = cratestack_codec_packed::read_batch(&[&s], &b, true, &|_| false, &l)
+        .expect_err("too many calls");
+    assert_eq!(e.status, 422);
+}

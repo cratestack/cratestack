@@ -44,17 +44,21 @@ impl Reader<'_, '_> {
 
     /// The rows of a block, taken from the budget.
     pub(crate) fn block_count(&mut self) -> Result<usize, Refused> {
-        let n = self.items()?;
-        self.budget.spend(n as u64)?;
-        Ok(n)
+        self.counted_items()
     }
 
-    /// The items of one list: their count, which is never 0.
-    fn items(&mut self) -> Result<usize, Refused> {
-        match usize::try_from(self.varint(5)?) {
-            Ok(0) | Err(_) => Err(Refused::invalid("a list that says it has items has none")),
-            Ok(n) => Ok(n),
-        }
+    /// The items of one list: their count, which is never 0, taken from the
+    /// budget as a number and made a length only after that, so that the status
+    /// does not depend on the width of `usize`.
+    fn counted_items(&mut self) -> Result<usize, Refused> {
+        let n = match u64::try_from(self.varint(5)?) {
+            Ok(0) | Err(_) => {
+                return Err(Refused::invalid("a list that says it has items has none"));
+            }
+            Ok(n) => n,
+        };
+        self.budget.spend(n)?;
+        usize::try_from(n).map_err(|_| Refused::too_large("more items than this machine can hold"))
     }
 
     pub(crate) fn run(
@@ -131,8 +135,7 @@ impl Reader<'_, '_> {
             .filter(|(p, _)| matches!(inner, Node::Struct(i) if i == p));
         let mut out = Vec::with_capacity(n);
         for h in has {
-            let k = if h { self.items()? } else { 0 };
-            self.budget.spend(k as u64)?;
+            let k = if h { self.counted_items()? } else { 0 };
             let items = self.run(inner, k, sel, share)?;
             if let Some((_, at)) = pair {
                 in_order(&items, at)?;
