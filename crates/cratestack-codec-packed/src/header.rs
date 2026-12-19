@@ -32,6 +32,7 @@ fn parse(header: Option<&str>) -> Result<[u8; 8], Refused> {
 /// that is missing or malformed, 426 for a prefix that no served shape has.
 /// There is no fallback to names.
 pub fn select<'a>(header: Option<&str>, served: &[&'a Shape]) -> Result<&'a Shape, Refused> {
+    crate::served::ensure(served)?;
     let prefix = parse(header)?;
     served
         .iter()

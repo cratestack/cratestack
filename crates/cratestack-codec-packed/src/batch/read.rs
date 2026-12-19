@@ -42,6 +42,7 @@ pub fn read_batch<'a>(
     must_sign: &dyn Fn(&Shape) -> bool,
     limits: &Limits,
 ) -> Result<Vec<Group<'a>>, Refused> {
+    crate::served::ensure(served)?;
     let table: HashMap<[u8; 8], &'a Shape> = served.iter().map(|s| (s.prefix(), *s)).collect();
     let frame = frame(body, limits)?;
     if !signed
