@@ -13,10 +13,10 @@ use support::value::{answer_node, item_node, root_selection, to_value};
 use support::{array, find, shapes, text};
 
 #[test]
-fn the_nineteen_refused_texts_are_refused() {
+fn the_refused_texts_are_refused() {
     let data = support::load();
     let all = array(&data, "refused_shapes");
-    assert_eq!(all.len(), 19);
+    assert_eq!(all.len(), 23);
     for entry in all {
         let refused = Shape::from_canonical(text(entry, "canonical"));
         assert!(
@@ -204,5 +204,29 @@ fn an_apart_stands_only_outermost_around_a_whole_field() {
     assert!(
         !parses(json!(["opt", ["apart", "Json"]])),
         "a Json that may be null is never apart inside"
+    );
+}
+
+#[test]
+fn an_apart_around_a_whole_request_is_refused() {
+    let text = |request: J, response: J| {
+        json!({
+            "key": "POST /$procs/f", "kind": "unary", "request": request, "response": response,
+            "selectable": false, "structs": [[[["x", "Int"]], []]]
+        })
+        .to_string()
+    };
+    // A request is neither a field nor an answer.
+    assert!(
+        Shape::from_canonical(&text(json!(["apart", ["struct", 0]]), json!("Boolean"))).is_err()
+    );
+    assert!(Shape::from_canonical(&text(json!(["struct", 0]), json!("Boolean"))).is_ok());
+    // The whole answer may be apart.
+    assert!(
+        Shape::from_canonical(&text(
+            json!(["struct", 0]),
+            json!(["apart", ["list", ["struct", 0]]])
+        ))
+        .is_ok()
     );
 }

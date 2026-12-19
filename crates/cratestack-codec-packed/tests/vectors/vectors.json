@@ -3719,7 +3719,7 @@
    "id": "R11",
    "title": "The same with `apart` between them",
    "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",[\"apart\",[\"opt\",\"Int\"]]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
-   "reason": "opt directly inside opt"
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
   },
   {
    "id": "R12",
@@ -3731,7 +3731,7 @@
    "id": "R13",
    "title": "An optional `Json` that is `apart` inside",
    "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",[\"apart\",\"Json\"]]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
-   "reason": "a Json that may be null is never apart inside its opt"
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
   },
   {
    "id": "R14",
@@ -3768,6 +3768,30 @@
    "title": "An empty list of attributes",
    "canonical": "{\"key\":\"model.Job.create\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",1],\"selectable\":false,\"structs\":[[[[\"id\",\"Uuid\"],[\"ownerId\",\"Uuid\"],[\"title\",\"String\"]],[]],[[[\"id\",\"Uuid\"],[\"ownerId\",\"Uuid\"],[\"title\",\"String\"],[\"tries\",\"Int\"]],[]]],\"unreviewed\":[]}",
    "reason": "unreviewed is empty or not in ascending order"
+  },
+  {
+   "id": "R20",
+   "title": "An `apart` inside an `apart`",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"apart\",[\"apart\",[\"opt\",\"Int\"]]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
+  },
+  {
+   "id": "R21",
+   "title": "An `apart` inside an `opt`",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",[\"apart\",\"Int\"]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
+  },
+  {
+   "id": "R22",
+   "title": "An `apart` inside a `list`",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",[\"list\",[\"apart\",\"String\"]]]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
+  },
+  {
+   "id": "R23",
+   "title": "One around the field and one inside",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"apart\",[\"opt\",[\"apart\",\"Int\"]]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
   }
  ],
  "unwritable": [

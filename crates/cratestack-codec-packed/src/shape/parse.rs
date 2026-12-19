@@ -50,6 +50,10 @@ pub(super) fn shape(text: &str) -> Result<Shape, ShapeError> {
         J::Null => None,
         v => Some(node(&mut cx, v, 0)?),
     };
+    if matches!(request, Some(Node::Apart(_))) {
+        // A request is neither a field nor an answer.
+        return form("an apart stands only outermost, around a whole field or the whole answer");
+    }
     let response = node(&mut cx, get("response")?, 0)?;
     let mut structs = Vec::with_capacity(raw_structs.len());
     for s in raw_structs {
