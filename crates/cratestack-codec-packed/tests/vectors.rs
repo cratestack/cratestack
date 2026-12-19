@@ -6,8 +6,8 @@ mod support;
 
 use cratestack_codec_packed::{
     Call, Limits, Outcome, Served, Shape, Signature, Value, check_batch_header, header_value,
-    read_answer, read_batch, read_batch_answer, read_block, read_request, select, write_answer,
-    write_batch, write_batch_answer, write_block, write_request,
+    read_answer, read_batch, read_batch_answer, read_block, read_request, select_shape,
+    write_answer, write_batch, write_batch_answer, write_block, write_request,
 };
 use serde_json::Value as J;
 use support::value::{answer_node, item_node, root_selection, to_value};
@@ -26,7 +26,7 @@ fn check_names(entry: &J, shapes: &[(String, Shape)]) {
     if let Some(h) = header {
         assert_eq!(header_value(s.prefix()), h, "{}: header", entry["id"]);
         assert_eq!(
-            select(Some(h), &Served::new([s.clone()]).expect("a set"))
+            select_shape(Some(h), &Served::new([s.clone()]).expect("a set"))
                 .expect("selected")
                 .key(),
             op

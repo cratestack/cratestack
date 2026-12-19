@@ -62,8 +62,8 @@ impl Shape {
     }
 
     /// The canonical text: the bytes that are hashed.
-    pub fn canonical(&self) -> String {
-        self.canonical.clone()
+    pub fn canonical(&self) -> &str {
+        &self.canonical
     }
 
     /// The whole digest, SHA-256 over the domain and the canonical text.

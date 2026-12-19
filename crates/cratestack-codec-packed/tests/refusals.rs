@@ -5,7 +5,7 @@ mod support;
 
 use cratestack_codec_packed::{
     Limits, Refused, Served, Shape, Signature, check_batch_header, read_answer, read_batch,
-    read_batch_answer, read_request, select,
+    read_batch_answer, read_request, select_shape,
 };
 use serde_json::Value as J;
 use support::{array, body, by_key, shapes, text};
@@ -33,7 +33,7 @@ fn status_of(entry: &J) -> Result<(), Refused> {
     match text(entry, "side") {
         "request" => {
             let set = served();
-            let shape = select(header, &set)?;
+            let shape = select_shape(header, &set)?;
             read_request(shape, &bytes, &limits).map(|_| ())
         }
         "answer" => read_answer(table[text(entry, "op")], &bytes, &limits).map(|_| ()),

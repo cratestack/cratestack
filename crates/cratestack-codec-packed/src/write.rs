@@ -117,7 +117,7 @@ pub fn write_block(
     rows: &[Value],
     limits: &Limits,
 ) -> Result<Vec<u8>, WriteError> {
-    let mut w = Writer::new(shape, limits, limits.request_values());
+    let mut w = Writer::new(shape, limits, limits.block_values());
     if rows.is_empty() {
         return w.fail("a block holds at least one item");
     }

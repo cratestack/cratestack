@@ -514,3 +514,25 @@ mod run {
         );
     }
 }
+
+#[test]
+fn a_block_has_its_own_limit_and_not_the_one_of_requests() {
+    let block = shape(
+        "POST /$procs/f",
+        "sequence",
+        json!(["struct", 0]),
+        json!(["list", "Int"]),
+        false,
+        json!([[[], []]]),
+    );
+    let rows = vec![Value::Int(0); 100];
+    let few = Limits::default().with_block_values(99);
+    assert_eq!(Limits::default().block_values(), 1 << 20);
+    assert!(cratestack_codec_packed::write_block(&block, None, &rows, &few).is_err());
+    let enough = Limits::default().with_block_values(100);
+    let bytes = cratestack_codec_packed::write_block(&block, None, &rows, &enough).expect("100");
+    assert!(cratestack_codec_packed::read_block(&block, &bytes, &few).is_err());
+    // The limit for requests does not touch a block, and the limit for blocks not a request.
+    let tight = Limits::default().with_request_values(1);
+    assert!(cratestack_codec_packed::read_block(&block, &bytes, &tight).is_ok());
+}

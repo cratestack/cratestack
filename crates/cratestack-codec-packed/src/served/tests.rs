@@ -1,5 +1,5 @@
 use super::*;
-use crate::{ShapeError, header_value, read_batch, select};
+use crate::{ShapeError, header_value, read_batch, select_shape};
 
 fn shape(key: &str) -> Shape {
     let text = format!(
@@ -43,7 +43,7 @@ fn a_set_that_was_built_serves_each_shape_by_its_prefix() {
     let served = Served::new([a.clone(), b.clone()]).expect("a set");
     let header = header_value(b.prefix());
     assert_eq!(
-        select(Some(&header), &served).expect("served").key(),
+        select_shape(Some(&header), &served).expect("served").key(),
         b.key()
     );
     let body = [

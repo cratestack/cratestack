@@ -2,8 +2,10 @@
 
 use crate::error::Refused;
 
-/// Values one request message, or one stream block, may stand for.
+/// Values one request message may stand for.
 pub const REQUEST_VALUES: u64 = 1 << 20;
+/// Values one block of a stream may stand for.
+pub const BLOCK_VALUES: u64 = 1 << 20;
 /// Values one answer message may stand for.
 pub const ANSWER_VALUES: u64 = 1 << 22;
 /// Structs inside each other, selections inside each other, and arrays and
@@ -36,6 +38,7 @@ pub const MAX_DIGITS: u128 = (1 << 96) - 1;
 pub struct Limits {
     request_values: u64,
     answer_values: u64,
+    block_values: u64,
     depth: u32,
     calls: u64,
 }
@@ -45,6 +48,7 @@ impl Default for Limits {
         Self {
             request_values: REQUEST_VALUES,
             answer_values: ANSWER_VALUES,
+            block_values: BLOCK_VALUES,
             depth: MAX_DEPTH,
             calls: MAX_CALLS,
         }
@@ -52,7 +56,7 @@ impl Default for Limits {
 }
 
 impl Limits {
-    /// Values a request, a batch with all its groups, or a block may stand for.
+    /// Values a request, or a batch with all its groups, may stand for.
     pub fn request_values(&self) -> u64 {
         self.request_values
     }
@@ -60,6 +64,13 @@ impl Limits {
     /// Values an answer, alone or for a batch, may stand for.
     pub fn answer_values(&self) -> u64 {
         self.answer_values
+    }
+
+    /// Values one block of a stream may stand for. A block carries answers, but
+    /// its default is that of a request: each block can be read alone, and a
+    /// stream is many of them.
+    pub fn block_values(&self) -> u64 {
+        self.block_values
     }
 
     /// Structs, selections and `Json` levels inside each other: at most 128.
@@ -79,6 +90,11 @@ impl Limits {
 
     pub fn with_answer_values(mut self, values: u64) -> Self {
         self.answer_values = values;
+        self
+    }
+
+    pub fn with_block_values(mut self, values: u64) -> Self {
+        self.block_values = values;
         self
     }
 

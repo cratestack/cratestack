@@ -86,7 +86,7 @@ pub fn read_block(
     body: &[u8],
     limits: &Limits,
 ) -> Result<(Option<Selection>, Vec<Value>), Refused> {
-    let mut budget = Budget::new(limits.request_values());
+    let mut budget = Budget::new(limits.block_values());
     let mut cursor = Cursor::new(body);
     let mut r = Reader::new(shape, &mut cursor, &mut budget, limits);
     let sel = r.mark()?;
