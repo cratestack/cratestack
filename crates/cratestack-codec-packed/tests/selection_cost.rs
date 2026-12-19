@@ -140,3 +140,21 @@ fn a_selection_is_worked_out_once_for_each_node_and_not_once_for_each_list() {
         bytes.len()
     );
 }
+
+#[test]
+fn the_writer_pays_for_a_selection_as_the_reader_does() {
+    let s = cats();
+    let sel = tree(3); // 15 nodes of 3 values each
+    let empty_list = Value::List(vec![]);
+    let with = |b: u64| Limits {
+        answer_values: b,
+        ..Limits::default()
+    };
+    let bytes = write_answer(&s, Some(&sel), &empty_list, &with(45)).expect("45 values");
+    assert_eq!(
+        read_answer(&s, &bytes, &with(45)).map(|r| r.1),
+        Ok(empty_list.clone())
+    );
+    assert!(write_answer(&s, Some(&sel), &empty_list, &with(44)).is_err());
+    assert!(read_answer(&s, &bytes, &with(44)).is_err());
+}

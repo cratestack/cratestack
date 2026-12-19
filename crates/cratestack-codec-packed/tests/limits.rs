@@ -369,7 +369,7 @@ fn the_writer_refuses_what_the_reader_would_refuse() {
         &cratestack_codec_packed::Limits::default(),
     )
     .expect_err("one value too many for a request");
-    assert!(e.reason.contains("reader"), "{e}");
+    assert!(e.reason.contains("limit"), "{e}");
     let block = shape(
         "POST /$procs/f",
         "sequence",

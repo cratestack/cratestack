@@ -30,7 +30,7 @@ impl Writer<'_> {
     }
 
     fn selection(
-        &self,
+        &mut self,
         out: &mut Out,
         row: usize,
         sel: &Selection,
@@ -39,12 +39,14 @@ impl Writer<'_> {
         if level > self.limits.depth {
             return self.fail("a selection nests deeper than 128");
         }
-        let Some(def) = self.shape.def(row) else {
+        let shape = self.shape;
+        let Some(def) = shape.def(row) else {
             return self.fail("a struct that is not there");
         };
         if sel.fields.len() != def.fields.len() || sel.include.len() != def.relations.len() {
             return self.fail("a selection that does not fit the model");
         }
+        self.spend((def.fields.len() + def.relations.len()) as u64)?;
         for chosen in &sel.fields {
             out.bit(*chosen);
         }

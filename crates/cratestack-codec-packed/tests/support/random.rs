@@ -27,6 +27,15 @@ const SCALARS: [&str; 13] = [
 /// A shape of one to four structs. A struct refers to a later one, or to
 /// itself inside a list or an optional, so every value is finite.
 pub fn random_shape(rng: &mut Rng) -> Shape {
+    shape_with(rng, json!("Boolean"))
+}
+
+/// The same kind of shape, answering with its root struct.
+pub fn random_shape_answer(rng: &mut Rng) -> Shape {
+    shape_with(rng, json!(["struct", 0]))
+}
+
+fn shape_with(rng: &mut Rng, response: J) -> Shape {
     let count = 1 + rng.below(4);
     let mut structs = Vec::new();
     for me in 0..count {
@@ -39,7 +48,7 @@ pub fn random_shape(rng: &mut Rng) -> Shape {
         "POST /$procs/f",
         "unary",
         json!(["struct", 0]),
-        json!("Boolean"),
+        response,
         false,
         J::Array(renumbered(structs)),
     )

@@ -37,7 +37,13 @@ impl<'s> Writer<'s> {
             Node::List(inner) => self.lists(out, inner, vs, sel, share),
             Node::Many(i) => self.lists(out, &Node::Model(*i), vs, sel, share),
             Node::Struct(_) | Node::Model(_) => self.rows(out, node, vs, sel, share),
-            _ => vs.iter().try_for_each(|v| self.put_scalar(out, node, v)),
+            _ => {
+                if matches!(node, Node::Scalar(crate::shape::Scalar::Decimal)) {
+                    // Its text has up to 31 characters, and two bytes can stand for it.
+                    self.spend(2 * vs.len() as u64)?;
+                }
+                vs.iter().try_for_each(|v| self.put_scalar(out, node, v))
+            }
         }
     }
 
@@ -64,6 +70,7 @@ impl<'s> Writer<'s> {
             .filter(|(p, _)| matches!(inner, Node::Struct(i) if i == p));
         for items in lists.into_iter().filter(|l| !l.is_empty()) {
             self.length(out, items.len())?;
+            self.spend(items.len() as u64)?;
             if let Some((_, at)) = pair {
                 self.in_order(items, at)?;
             }
@@ -106,9 +113,12 @@ impl<'s> Writer<'s> {
         }
         self.depth += 1;
         if self.depth > self.limits.depth {
-            return self.fail("the value nests deeper than 128 structs");
+            return self.fail("the value nests deeper than the limit");
         }
+        // Rows times fields, also when a value is shared.
+        self.spend((vs.len() as u64).saturating_mul(inside.len() as u64))?;
         for (at, m) in inside.iter().enumerate() {
+            let mut copies = 0;
             self.path.push(m.name);
             let mut column: Vec<&Value> = rows.iter().map(|f| &f[at]).collect();
             if column.len() > 1 && share && !apart::holds(shape, m.node, m.sel, &mut self.holds) {
@@ -122,10 +132,16 @@ impl<'s> Writer<'s> {
                 }
                 out.bit(same);
                 if same {
+                    copies = column.len() as u64 - 1;
                     column.truncate(1);
                 }
             }
+            // What the one copy cost, in values and in bytes after its bit, is paid again
+            // for every other row, as the reader pays it.
+            let (left, at) = (self.left, out.len());
             self.run(out, m.node, &column, m.sel, share)?;
+            let each = left - self.left + ((out.len() - at) as u64).div_ceil(16);
+            self.spend(copies.saturating_mul(each))?;
             self.path.pop();
         }
         self.depth -= 1;
@@ -150,7 +166,11 @@ impl<'s> Writer<'s> {
             return Ok(Rc::clone(bytes));
         }
         let mut one = Out::new();
-        self.run(&mut one, node, &[v], sel, true)?;
+        // Written to compare only: it is charged when it goes into the body.
+        let left = std::mem::replace(&mut self.left, u64::MAX);
+        let done = self.run(&mut one, node, &[v], sel, true);
+        self.left = left;
+        done?;
         let bytes = Rc::new(one.into_bytes());
         self.memo.insert(key, Rc::clone(&bytes));
         Ok(bytes)

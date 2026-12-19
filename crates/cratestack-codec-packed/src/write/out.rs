@@ -22,6 +22,10 @@ impl Out {
         self.buf
     }
 
+    pub(crate) fn len(&self) -> usize {
+        self.buf.len()
+    }
+
     pub(crate) fn bit(&mut self, v: bool) {
         if self.used == 8 {
             self.at = self.buf.len();

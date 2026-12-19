@@ -7,7 +7,7 @@ use crate::limits::{Budget, Limits};
 use crate::read::{Cursor, Reader};
 use crate::shape::Shape;
 use crate::value::{Selection, Value};
-use crate::write::{Out, Writer, readable};
+use crate::write::{Out, Writer};
 
 /// What one call of a batch gave.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -52,6 +52,8 @@ pub fn write_batch_answer(
     limits: &Limits,
 ) -> Result<Vec<u8>, WriteError> {
     let mut out = Out::new();
+    // One budget for every group of the message, as the reader has it.
+    let mut left = limits.answer_values;
     for (shape, outcomes) in groups {
         if outcomes.is_empty() {
             return Err(WriteError {
@@ -59,6 +61,12 @@ pub fn write_batch_answer(
                 reason: "a group without calls".into(),
             });
         }
+        left = left
+            .checked_sub(outcomes.len() as u64)
+            .ok_or_else(|| WriteError {
+                path: String::new(),
+                reason: "the message stands for more values than the limit allows".into(),
+            })?;
         let failed = |o: &Outcome| matches!(o, Outcome::Failed(_));
         out.bit(outcomes.iter().any(failed));
         if outcomes.iter().any(failed) {
@@ -76,7 +84,9 @@ pub fn write_batch_answer(
                 Outcome::Ok(value) => (None, value),
                 Outcome::Failed(_) => continue,
             };
-            Writer::new(shape, limits).answer(&mut out, sel, value)?;
+            let mut w = Writer::new(shape, limits, left);
+            w.answer(&mut out, sel, value)?;
+            left = w.left;
         }
         for o in outcomes.iter() {
             if let Outcome::Failed(b) = o {
@@ -89,10 +99,7 @@ pub fn write_batch_answer(
             }
         }
     }
-    let bytes = out.into_bytes();
-    let asked: Vec<(Option<&Shape>, usize)> = groups.iter().map(|(s, o)| (*s, o.len())).collect();
-    readable(read_batch_answer(&asked, &bytes, limits).map(|_| ()))?;
-    Ok(bytes)
+    Ok(out.into_bytes())
 }
 
 /// What the client asked: for each group its shape (`None` when the digest was

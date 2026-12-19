@@ -3,8 +3,8 @@
 //! The writer refuses what a reader with the same `Limits` would refuse: a
 //! value outside its type, a struct deeper than the limit, a selection of
 //! everything, and a body that stands for more values than the limits allow
-//! (it reads what it wrote back to know, so the two cannot drift). Whatever it
-//! returns reads back as the same value. A server that raised its limits for an
+//! (it charges the same budget as it writes; a test reads what it wrote back, so
+//! the two cannot drift). Whatever it returns reads back as the same value. A server that raised its limits for an
 //! operation passes the same limits to its writer, so it can write what it reads.
 
 mod out;
@@ -18,11 +18,10 @@ use std::rc::Rc;
 
 pub(crate) use out::Out;
 
-use crate::error::Refused;
 use crate::limits::Limits;
 
 use crate::error::WriteError;
-use crate::read::{answer_node, item_node, read_answer, read_block, read_request};
+use crate::read::{answer_node, item_node};
 use crate::shape::{Node, Shape};
 use crate::value::{Selection, Value};
 
@@ -33,20 +32,34 @@ pub(crate) struct Writer<'s> {
     pub(crate) shape: &'s Shape,
     pub(crate) path: Vec<&'s str>,
     pub(crate) limits: Limits,
+    /// The values the message may still stand for, charged as the reader charges
+    /// them, so that the writer refuses where the reader would, without reading back.
+    pub(crate) left: u64,
     depth: u32,
     pub(crate) holds: crate::apart::Cache,
     memo: HashMap<(usize, usize, usize), Rc<Vec<u8>>>,
 }
 
 impl<'s> Writer<'s> {
-    pub(crate) fn new(shape: &'s Shape, limits: &Limits) -> Self {
+    pub(crate) fn new(shape: &'s Shape, limits: &Limits, left: u64) -> Self {
         Self {
             shape,
             limits: *limits,
+            left,
             path: Vec::new(),
             depth: 0,
             holds: HashMap::new(),
             memo: HashMap::new(),
+        }
+    }
+
+    pub(crate) fn spend(&mut self, n: u64) -> Result<(), WriteError> {
+        match self.left.checked_sub(n) {
+            Some(left) => {
+                self.left = left;
+                Ok(())
+            }
+            None => self.fail("the message stands for more values than the limit allows"),
         }
     }
 
@@ -66,30 +79,22 @@ impl<'s> Writer<'s> {
     }
 }
 
-/// Reads back what was written, with the default limits. A number of an open
-/// enum that the shape's own list does not hold is refused here too.
-pub(crate) fn readable(read: Result<(), Refused>) -> Result<(), WriteError> {
-    match read {
-        Err(e) => Err(WriteError {
-            path: String::new(),
-            reason: format!("the reader would refuse it: {}", e.reason),
-        }),
-        _ => Ok(()),
-    }
-}
-
 /// A request, alone. A request that is `null` in the shape has no body.
 pub fn write_request(shape: &Shape, value: &Value, limits: &Limits) -> Result<Vec<u8>, WriteError> {
-    let mut w = Writer::new(shape, limits);
+    let mut w = Writer::new(shape, limits, limits.request_values);
     let mut out = Out::new();
     match shape.request() {
         None if *value == Value::Null => {}
         None => return w.fail("this operation takes no request"),
-        Some(node) => w.run(&mut out, node, &[value], None, true)?,
+        Some(node) => {
+            // The server's own list of numbers of an open enum, if the shape has it.
+            if let Err(e) = crate::check::open_numbers(shape, Some(node), value) {
+                return w.fail(e.reason);
+            }
+            w.run(&mut out, node, &[value], None, true)?
+        }
     }
-    let bytes = out.into_bytes();
-    readable(read_request(shape, &bytes, limits).map(|_| ()))?;
-    Ok(bytes)
+    Ok(out.into_bytes())
 }
 
 /// An answer, alone, cut down to `selection` when the shape allows it.
@@ -100,10 +105,8 @@ pub fn write_answer(
     limits: &Limits,
 ) -> Result<Vec<u8>, WriteError> {
     let mut out = Out::new();
-    Writer::new(shape, limits).answer(&mut out, selection, value)?;
-    let bytes = out.into_bytes();
-    readable(read_answer(shape, &bytes, limits).map(|_| ()))?;
-    Ok(bytes)
+    Writer::new(shape, limits, limits.answer_values).answer(&mut out, selection, value)?;
+    Ok(out.into_bytes())
 }
 
 /// One block of a stream: the mark of a selectable answer, how many items,
@@ -114,17 +117,16 @@ pub fn write_block(
     rows: &[Value],
     limits: &Limits,
 ) -> Result<Vec<u8>, WriteError> {
-    let mut w = Writer::new(shape, limits);
+    let mut w = Writer::new(shape, limits, limits.request_values);
     if rows.is_empty() {
         return w.fail("a block holds at least one item");
     }
     let mut out = Out::new();
     w.mark(&mut out, selection)?;
     out.varint(rows.len() as u128);
+    w.spend(rows.len() as u64)?;
     let refs: Vec<&Value> = rows.iter().collect();
     let node: Node = item_node(shape);
     w.run(&mut out, &node, &refs, selection, true)?;
-    let bytes = out.into_bytes();
-    readable(read_block(shape, &bytes, limits).map(|_| ()))?;
-    Ok(bytes)
+    Ok(out.into_bytes())
 }

@@ -1,12 +1,11 @@
 //! The request of a batch.
 
-use super::read::read_batch;
 use super::{Call, is_text_key, is_uuid_text, uuid_bytes};
 use crate::error::WriteError;
 use crate::limits::Limits;
 use crate::shape::Shape;
 use crate::value::Value;
-use crate::write::{Out, Writer, readable};
+use crate::write::{Out, Writer};
 
 fn fail<T>(reason: &str) -> Result<T, WriteError> {
     Err(WriteError {
@@ -31,24 +30,32 @@ pub fn write_batch(groups: &[(&Shape, &[Call])], limits: &Limits) -> Result<Vec<
     }
     let mut out = Out::new();
     out.varint(groups.len() as u128);
+    // One budget for every group of the message, as the reader has it.
+    let mut left = limits.request_values;
     for (shape, calls) in groups {
         if calls.is_empty() || shape.is_streamed() {
             return fail("a group without calls, or of a stream");
         }
-        let body = group(shape, calls, limits)?;
+        left = left.checked_sub(calls.len() as u64).map_or_else(
+            || fail("the message stands for more values than the limit allows"),
+            Ok,
+        )?;
+        let body = group(shape, calls, limits, &mut left)?;
         out.raw(&shape.prefix());
         out.varint(calls.len() as u128);
         out.varint(body.len() as u128);
         out.raw(&body);
     }
-    let bytes = out.into_bytes();
-    let served: Vec<&Shape> = groups.iter().map(|(s, _)| *s).collect();
-    readable(read_batch(&served, &bytes, true, &|_| false, limits).map(|_| ()))?;
-    Ok(bytes)
+    Ok(out.into_bytes())
 }
 
-fn group(shape: &Shape, calls: &[Call], limits: &Limits) -> Result<Vec<u8>, WriteError> {
-    let mut w = Writer::new(shape, limits);
+fn group(
+    shape: &Shape,
+    calls: &[Call],
+    limits: &Limits,
+    left: &mut u64,
+) -> Result<Vec<u8>, WriteError> {
+    let mut w = Writer::new(shape, limits, *left);
     let mut out = Out::new();
     let keyed = calls.iter().any(|c| c.key.is_some());
     out.bit(keyed);
@@ -66,6 +73,7 @@ fn group(shape: &Shape, calls: &[Call], limits: &Limits) -> Result<Vec<u8>, Writ
         None if inputs.iter().all(|v| **v == Value::Null) => {}
         None => return fail("this operation takes no request"),
     }
+    *left = w.left;
     Ok(out.into_bytes())
 }
 
