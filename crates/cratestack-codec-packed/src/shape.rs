@@ -10,6 +10,7 @@ mod emit;
 mod node;
 mod nodes;
 mod parse;
+mod rules;
 
 pub use node::{Kind, Labels, Node, Scalar, StructDef};
 
@@ -118,6 +119,14 @@ impl Shape {
     /// Streams and subscriptions cannot run in a batch.
     pub fn is_streamed(&self) -> bool {
         !matches!(self.kind, Kind::Unary | Kind::Sequence)
+    }
+
+    /// A shape with another digest, for tests of what two shapes with one prefix do:
+    /// no real text has one.
+    #[cfg(test)]
+    pub(crate) fn with_digest(mut self, digest: [u8; 32]) -> Shape {
+        self.digest = digest;
+        self
     }
 
     pub(crate) fn def(&self, i: usize) -> Option<&StructDef> {

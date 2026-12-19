@@ -41,8 +41,74 @@ pub fn random_shape(rng: &mut Rng) -> Shape {
         json!(["struct", 0]),
         json!("Boolean"),
         false,
-        J::Array(structs),
+        J::Array(renumbered(structs)),
     )
+}
+
+/// Keeps the structs that the walk from the root meets, numbered in the
+/// order it meets them: the one numbering that a canonical text may have.
+fn renumbered(structs: Vec<J>) -> Vec<J> {
+    fn heads(n: &J, out: &mut Vec<usize>) {
+        if let Some([h, a]) = n.as_array().map(Vec::as_slice) {
+            match (h.as_str(), a) {
+                (Some("struct"), J::Number(i)) => out.push(i.as_u64().unwrap_or(0) as usize),
+                (Some("opt" | "list" | "patch" | "apart"), inner) => heads(inner, out),
+                _ => {}
+            }
+        }
+    }
+    let mut order = vec![0usize];
+    // Depth first and by first meeting is the walk; a queue would number by breadth.
+    fn visit(i: usize, structs: &[J], order: &mut Vec<usize>) {
+        let mut found = Vec::new();
+        for part in structs[i].as_array().into_iter().flatten() {
+            for f in part.as_array().into_iter().flatten() {
+                heads(&f[1], &mut found);
+            }
+        }
+        for j in found {
+            if !order.contains(&j) {
+                order.push(j);
+                visit(j, structs, order);
+            }
+        }
+    }
+    visit(0, &structs, &mut order);
+    fn remap(n: &J, order: &[usize]) -> J {
+        match n.as_array().map(Vec::as_slice) {
+            Some([h, a]) if h == "struct" => json!([
+                "struct",
+                order
+                    .iter()
+                    .position(|x| Some(*x as u64) == a.as_u64())
+                    .unwrap_or(0)
+            ]),
+            Some([h, inner]) if matches!(h.as_str(), Some("opt" | "list" | "patch" | "apart")) => {
+                json!([h, remap(inner, order)])
+            }
+            _ => n.clone(),
+        }
+    }
+    order
+        .iter()
+        .map(|i| {
+            let parts: Vec<J> = structs[*i]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|part| {
+                    J::Array(
+                        part.as_array()
+                            .into_iter()
+                            .flatten()
+                            .map(|f| json!([f[0], remap(&f[1], &order)]))
+                            .collect(),
+                    )
+                })
+                .collect();
+            J::Array(parts)
+        })
+        .collect()
 }
 
 /// `in_opt`: an optional may not stand directly inside an optional.
@@ -52,7 +118,8 @@ fn node(rng: &mut Rng, me: usize, count: usize, depth: usize, in_opt: bool) -> J
         4 if !in_opt => json!(["opt", node(rng, me, count, depth + 1, true)]),
         4 => leaf(rng),
         5 => json!(["list", node(rng, me, count, depth + 1, false)]),
-        6 => json!(["apart", node(rng, me, count, depth + 1, in_opt)]),
+        6 if !in_opt => json!(["apart", node(rng, me, count, depth + 1, false)]),
+        6 => leaf(rng),
         7 if me + 1 < count => json!(["struct", me + 1 + rng.below(count - me - 1)]),
         7 => json!(["list", ["struct", me]]),
         8 if !in_opt => json!(["opt", ["struct", me]]),

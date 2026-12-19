@@ -6,10 +6,17 @@ use crate::error::Refused;
 use crate::shape::{Node, Scalar};
 use crate::value::{Selection, Value};
 
+fn bare(n: &Node) -> &Node {
+    match n {
+        Node::Apart(i) => bare(i),
+        other => other,
+    }
+}
+
 /// `Json?` has one null. A CBOR null in it reads as absent, so a present one
 /// is refused: a value has one spelling.
 fn no_nulls(inner: &Node, values: &[Value]) -> Result<(), Refused> {
-    let json = matches!(inner, Node::Scalar(Scalar::Json));
+    let json = matches!(bare(inner), Node::Scalar(Scalar::Json));
     if json
         && values
             .iter()

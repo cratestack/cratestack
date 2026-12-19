@@ -18,6 +18,7 @@ pub(super) fn run(
     response: &Node,
     structs: &[StructDef],
 ) -> Result<Derived, ShapeError> {
+    super::rules::check(key, request, response, structs)?;
     let model_row = find_row(response, structs);
     if selectable && model_row.is_none() {
         return Err(ShapeError::Form(

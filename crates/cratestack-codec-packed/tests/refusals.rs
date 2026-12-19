@@ -15,7 +15,13 @@ fn status_of(entry: &J) -> Result<(), Refused> {
     let table = by_key(&shapes);
     let bytes = body(entry);
     let header = entry["contract_header"].as_str();
-    let limits = Limits::default();
+    let mut limits = Limits::default();
+    if let Some(l) = entry.get("limits") {
+        let get = |k: &str, d: u64| l.get(k).and_then(J::as_u64).unwrap_or(d);
+        limits.request_values = get("request_values", limits.request_values);
+        limits.answer_values = get("answer_values", limits.answer_values);
+        limits.calls = get("calls", limits.calls);
+    }
     let served = || -> Vec<&Shape> {
         array(entry, "served")
             .iter()
@@ -71,7 +77,7 @@ fn status_of(entry: &J) -> Result<(), Refused> {
 fn every_counterexample_is_refused_with_its_status() {
     let data = support::load();
     let all = array(&data, "counterexamples");
-    assert_eq!(all.len(), 62);
+    assert_eq!(all.len(), 66);
     let (mut done, mut skipped) = (0, Vec::new());
     for entry in all {
         if text(entry, "side") == "stream" {
@@ -97,5 +103,5 @@ fn every_counterexample_is_refused_with_its_status() {
         ["C60", "C61", "C62"],
         "the three signed streams are skipped by name"
     );
-    assert_eq!(done, 59);
+    assert_eq!(done, 63);
 }

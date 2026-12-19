@@ -52,7 +52,7 @@ fn every_shape_that_an_entry_carries_is_read_and_written_again() {
     }
     assert_eq!(
         seen.len(),
-        68,
+        70,
         "the distinct shapes of the examples and the refusals"
     );
 }

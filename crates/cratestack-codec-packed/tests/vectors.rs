@@ -154,13 +154,19 @@ fn batch_request(entry: &J, shapes: &[(String, Shape)]) {
 }
 
 fn outcome(s: &Shape, j: &J) -> Outcome {
-    match j.get("failed") {
-        Some(f) => Outcome::failed(
+    if let Some(f) = j.get("failed") {
+        return Outcome::failed(
             f["code"].as_str().expect("code"),
             f["message"].as_str().expect("message"),
-        ),
-        None => Outcome::Ok(to_value(s, &answer_node(s), j, None)),
+        );
     }
+    if let Some(sel) = j.get("selected") {
+        let row = s.selection_root().expect("a selectable shape");
+        let sel = support::value::selection(s, row, sel);
+        let value = to_value(s, &answer_node(s), &j["value"], Some(&sel));
+        return Outcome::Selected(sel, value);
+    }
+    Outcome::Ok(to_value(s, &answer_node(s), j, None))
 }
 
 fn batch_answer(entry: &J, shapes: &[(String, Shape)]) {
@@ -221,15 +227,15 @@ fn every_example_is_written_to_its_bytes_and_read_back() {
         *sides.entry(side.to_owned()).or_insert(0) += 1;
         done += 1;
     }
-    assert_eq!(array(&data, "vectors").len(), 58);
+    assert_eq!(array(&data, "vectors").len(), 61);
     assert_eq!(skipped, ["V53"], "the one signed stream is skipped by name");
-    assert_eq!(done, 57);
+    assert_eq!(done, 60);
     assert_eq!(
         sides["request"]
             + sides["answer"]
             + sides["block"]
             + sides["batch request"]
             + sides["batch answer"],
-        57
+        60
     );
 }

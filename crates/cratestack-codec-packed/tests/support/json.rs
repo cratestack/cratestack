@@ -64,7 +64,7 @@ pub fn decimal(t: &str) -> (i128, u8) {
     let power: i64 = power.parse().expect("an exponent");
     let frac = number.split_once('.').map_or(0, |(_, f)| f.len()) as i64;
     let scale = frac - power;
-    let mut digits: i128 = number.replace('.', "").parse().expect("digits");
+    let mut digits: i128 = number.replace('.', "").parse().unwrap_or(i128::MAX);
     if scale < 0 {
         digits *= 10i128.pow((-scale) as u32);
     }

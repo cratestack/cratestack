@@ -1,4 +1,4 @@
-//! Section 6: an optional, a patch, and what they take out of a run.
+//! An optional, a patch, and what they take out of a run.
 
 use super::{Out, Writer};
 use crate::error::WriteError;
@@ -6,7 +6,10 @@ use crate::shape::{Node, Scalar};
 use crate::value::{Selection, Value};
 
 fn is_null_json(inner: &Node, v: &Value) -> bool {
-    matches!((inner, v), (Node::Scalar(Scalar::Json), Value::Json(b)) if b == &[0xf6])
+    match inner {
+        Node::Apart(i) => is_null_json(i, v),
+        _ => matches!((inner, v), (Node::Scalar(Scalar::Json), Value::Json(b)) if b == &[0xf6]),
+    }
 }
 
 impl Writer<'_> {

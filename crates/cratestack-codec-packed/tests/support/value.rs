@@ -154,13 +154,13 @@ fn scalar(node: &Node, j: &J) -> Value {
             names
                 .iter()
                 .position(|n| Some(n.as_str()) == j.as_str())
-                .expect("a name") as u16,
+                .map_or(u16::MAX, |p| p as u16),
         ),
         Node::Enum(Labels::Numbered(items)) => Value::Place(
             items
                 .iter()
                 .position(|(n, _)| Some(*n) == j.as_i64())
-                .expect("a number") as u16,
+                .map_or(u16::MAX, |p| p as u16),
         ),
         Node::Vector(_) => Value::Vector(
             j.as_array()

@@ -46,6 +46,11 @@ impl Refused {
         Self::with(426, "contract_unsupported", reason)
     }
 
+    /// 500: the set of served shapes is wrong, which no body can mend.
+    pub fn internal(reason: impl Into<String>) -> Self {
+        Self::with(500, "internal", reason)
+    }
+
     /// 401: a call that must be signed arrived without a signature.
     pub fn unauthenticated() -> Self {
         Self::with(401, "unauthenticated", "request could not be authenticated")
@@ -103,6 +108,9 @@ pub enum ShapeError {
     /// `with_open_numbers` got a different number of sets than the shape has
     /// open enums.
     OpenSets { expected: usize, got: usize },
+    /// Two different shapes of one set of served shapes have one prefix, so a
+    /// header could not tell them apart.
+    SharedPrefix { first: String, second: String },
 }
 
 impl fmt::Display for ShapeError {
@@ -111,6 +119,9 @@ impl fmt::Display for ShapeError {
             Self::Json(e) => write!(f, "the shape is not JSON: {e}"),
             Self::Form(e) => write!(f, "the shape has a wrong form: {e}"),
             Self::NotCanonical => f.write_str("the shape is not in its canonical spelling"),
+            Self::SharedPrefix { first, second } => {
+                write!(f, "the shapes {first} and {second} share a prefix")
+            }
             Self::OpenSets { expected, got } => {
                 write!(
                     f,

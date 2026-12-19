@@ -64,11 +64,11 @@ impl<'s> Writer<'s> {
     }
 }
 
-/// Reads back what was written, with the default limits. A 422 is the
-/// server's own list of numbers and no fault of the bytes, so it does not count.
+/// Reads back what was written, with the default limits. A number of an open
+/// enum that the shape's own list does not hold is refused here too.
 pub(crate) fn readable(read: Result<(), Refused>) -> Result<(), WriteError> {
     match read {
-        Err(e) if e.status != 422 => Err(WriteError {
+        Err(e) => Err(WriteError {
             path: String::new(),
             reason: format!("the reader would refuse it: {}", e.reason),
         }),

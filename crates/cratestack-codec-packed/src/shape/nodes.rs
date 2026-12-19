@@ -18,13 +18,12 @@ pub(super) struct Cx {
     pub(super) open: usize,
 }
 
-/// An optional, also in `apart`. Inside another optional, an absent value and
-/// a present absent one would both read as null.
-fn is_opt(n: &Node) -> bool {
+/// Without the `apart` around it: with only `apart` between two wrappers, they
+/// stand directly in each other.
+fn bare(n: &Node) -> &Node {
     match n {
-        Node::Opt(_) => true,
-        Node::Apart(i) => is_opt(i),
-        _ => false,
+        Node::Apart(i) => bare(i),
+        other => other,
     }
 }
 
@@ -92,8 +91,17 @@ pub(super) fn node(cx: &mut Cx, v: &J, wrapped: usize) -> Result<Node, ShapeErro
                 return form("too many wrappers inside each other");
             }
             let inner = Box::new(node(cx, arg, wrapped + 1)?);
-            if head == "opt" && is_opt(&inner) {
-                return form("an optional of an optional has two spellings of null");
+            match (head, bare(&inner)) {
+                ("opt", Node::Opt(_)) => return form("opt directly inside opt"),
+                ("patch", Node::Patch(_)) => return form("patch directly inside patch"),
+                _ => {}
+            }
+            // The `apart` stands around the `opt`, so that the rule about a present
+            // `Json?` that holds null sees the `Json`.
+            if head == "opt"
+                && matches!(&*inner, Node::Apart(i) if matches!(**i, Node::Scalar(Scalar::Json)))
+            {
+                return form("a Json that may be null is never apart inside its opt");
             }
             match head {
                 "opt" => Node::Opt(inner),
