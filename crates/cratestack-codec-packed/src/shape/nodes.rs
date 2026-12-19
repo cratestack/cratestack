@@ -91,6 +91,9 @@ pub(super) fn node(cx: &mut Cx, v: &J, wrapped: usize) -> Result<Node, ShapeErro
                 return form("too many wrappers inside each other");
             }
             let inner = Box::new(node(cx, arg, wrapped + 1)?);
+            if head == "apart" && matches!(*inner, Node::Apart(_)) {
+                return form("apart directly inside apart");
+            }
             match (head, bare(&inner)) {
                 ("opt", Node::Opt(_)) => return form("opt directly inside opt"),
                 ("patch", Node::Patch(_)) => return form("patch directly inside patch"),

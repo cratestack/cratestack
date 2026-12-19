@@ -164,3 +164,21 @@ fn write_batch_refuses_what_write_request_refuses_for_an_open_enum() {
     let e = write_batch(&[(&s, &bad[..])], &limits).expect_err("3 is unknown");
     assert!(e.reason.contains("no number"), "{e}");
 }
+
+#[test]
+fn an_apart_never_stands_directly_in_an_apart() {
+    let text = |node: J| {
+        json!({
+            "key": "POST /$procs/f", "kind": "unary", "request": ["struct", 0], "response": "Boolean",
+            "selectable": false, "structs": [[[["x", node]], []]]
+        })
+        .to_string()
+    };
+    assert!(Shape::from_canonical(&text(json!(["apart", "String"]))).is_ok());
+    assert!(Shape::from_canonical(&text(json!(["apart", ["list", ["apart", "String"]]]))).is_ok());
+    let twice = Shape::from_canonical(&text(json!(["apart", ["apart", "String"]])));
+    assert!(
+        twice.is_err(),
+        "one shape would have two texts and two digests"
+    );
+}
