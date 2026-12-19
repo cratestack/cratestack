@@ -16,31 +16,28 @@ fn peak() -> Option<u64> {
 }
 
 /// Bodies that would take gigabytes if each count were believed.
-fn hostile(shape_kind: usize, limits: &Limits) -> Vec<Vec<u8>> {
+fn hostile(limits: &Limits) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
-    let big = varint((1 << 35) - 1);
     // A list that claims 2^35 - 1 items.
-    out.push([vec![1], big.clone()].concat());
-    // 300,000 rows of a struct whose eight optionals are all absent: a few bytes.
-    for rows in [10_000u64, 100_000, 300_000, 1_000_000] {
-        let mut b = vec![1];
-        b.extend(varint(rows));
-        b.extend([0xaa, 0xaa, 0xaa]);
-        out.push(b);
+    out.push([vec![1], varint((1 << 35) - 1)].concat());
+    // Rows of a struct with eight optionals, every column shared and absent: a few
+    // bytes for each claim (the bits of 9 values, then the count, then 17 bits).
+    for rows in [
+        10_000u64,
+        100_000,
+        300_000,
+        1_000_000,
+        limits.request_values,
+    ] {
+        out.push([vec![0xab], varint(rows), vec![0xaa, 0x00]].concat());
     }
-    // The same, with every byte a bit byte that says "present".
-    let mut b = vec![1];
-    b.extend(varint(limits.request_values));
-    b.extend(vec![0xff; 4096]);
-    out.push(b);
-    // Rows that share one long text.
-    let mut b = vec![1];
-    b.extend(varint(5_000));
-    b.push(3);
-    b.extend(varint(60_000));
-    b.extend(vec![b'a'; 60_000]);
-    out.push(b);
-    let _ = shape_kind;
+    // Bytes that are all bit bytes saying "present", after a huge count.
+    out.push([vec![0xff], varint(limits.request_values), vec![0xff; 4096]].concat());
+    // Rows that share one long text: the first bit byte holds the mark of the
+    // list and the bit of the column, and the text stands once.
+    for rows in [5_000u64, 50_000] {
+        out.push([vec![3], varint(rows), varint(60_000), vec![b'a'; 60_000]].concat());
+    }
     out
 }
 
@@ -77,7 +74,7 @@ fn hostile_bodies_cost_no_more_memory_than_the_budget_allows() {
     let before = peak().expect("measured");
     let (mut refused, mut accepted) = (0, 0);
     for shape in &shapes {
-        for body in hostile(0, &limits) {
+        for body in hostile(&limits) {
             match read_request(shape, &body, &limits) {
                 Ok(_) => accepted += 1,
                 Err(_) => refused += 1,

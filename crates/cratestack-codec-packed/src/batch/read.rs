@@ -92,9 +92,11 @@ fn frame<'b>(body: &'b [u8], limits: &Limits) -> Result<Vec<Frame<'b>>, Refused>
             return Err(Refused::invalid("a group without calls"));
         }
         let n = r.count()?;
+        let calls =
+            usize::try_from(calls).map_err(|_| Refused::invalid("a group has too many calls"))?;
         frames.push(Frame {
             prefix,
-            calls: calls as usize,
+            calls,
             body: r.take(n)?,
         });
     }

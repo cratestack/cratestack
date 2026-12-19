@@ -278,3 +278,22 @@ fn a_closed_enum_with_one_place_takes_no_bit_and_a_byte_after_it_is_refused() {
     assert_eq!(write_request(&s, &v).expect("write"), Vec::<u8>::new());
     assert_eq!(refused(read_request(&s, &[0], &l)).status, 400);
 }
+
+/// `type W { f0 Int? ... f7 Int? }`, `procedure f(x: W[]): Boolean`: every column of
+/// every row absent, which costs seven bytes for any number of rows.
+#[test]
+fn shared_nulls_of_many_rows_are_counted_for_every_row() {
+    let eight: Vec<_> = (0..8)
+        .map(|i| json!([format!("f{i}"), ["opt", "Int"]]))
+        .collect();
+    let s = one_arg(json!(["list", ["struct", 1]]), vec![json!([eight, []])]);
+    let nulls = |rows: u64| [vec![0xab], varint(rows), vec![0xaa, 0x00]].concat();
+    let l = Limits::default();
+    let v = read_request(&s, &nulls(100), &l).expect("a hundred rows");
+    assert_eq!(write_request(&s, &v).expect("write"), nulls(100));
+    // Rows times fields (8) and the rows themselves: 9n + 1 values, and each column pays for its copies.
+    for rows in [131_000, 1_000_000, 1 << 30] {
+        let e = refused(read_request(&s, &nulls(rows), &l));
+        assert_eq!((e.status, e.code), (413, "invalid_argument"), "{rows} rows");
+    }
+}
