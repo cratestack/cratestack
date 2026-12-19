@@ -1,4 +1,4 @@
-//! Section 4: what the bytes cannot show. The digest leaves the numbers of an
+//! What the bytes cannot show. The digest leaves the numbers of an
 //! open enum out, so a server looks them up after it read the whole body.
 //! `@length` and `@items` belong here too; this codec does not keep them.
 

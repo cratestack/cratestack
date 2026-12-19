@@ -1,4 +1,4 @@
-//! The budget and the limits of section 11.
+//! The budget and the limits.
 
 use crate::error::Refused;
 
@@ -16,7 +16,12 @@ pub const MAX_SCALE: u8 = 28;
 /// The largest digits of a `Decimal`: 2^96 - 1.
 pub const MAX_DIGITS: u128 = (1 << 96) - 1;
 
-/// What a reader allows. The default is section 11.
+/// What a reader allows. The defaults are those of the format.
+///
+/// Every read function takes its own `Limits`, so each operation can have its
+/// own: a server that lets one operation carry a long list passes a larger
+/// `request_values` for that operation alone. A batch is one message, so one
+/// `Limits` holds for all its groups.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Limits {
     /// Values a request, a batch with all its groups, or a block may stand for.

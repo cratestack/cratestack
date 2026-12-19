@@ -1,4 +1,4 @@
-//! The wire shape of one operation, as the canonical text of section 3 holds it.
+//! The wire shape of one operation, as its canonical text holds it.
 //!
 //! This crate starts from that text and never from `.cstack`: the parser
 //! refuses an attribute it does not know, so the shape must be readable
@@ -99,7 +99,7 @@ impl Shape {
         self.selectable
     }
 
-    /// Attributes that no list of section 3 names, as text, sorted. A shape
+    /// Attributes that no list of the format names, as text, sorted. A shape
     /// that has some moves its digest until a person has looked at them.
     pub fn unreviewed(&self) -> &[String] {
         &self.unreviewed

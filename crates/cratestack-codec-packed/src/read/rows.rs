@@ -1,4 +1,4 @@
-//! Section 6: a run of structs is written by columns, and a column that is the
+//! A run of structs is written by columns, and a column that is the
 //! same in every row is written once.
 
 use super::cursor::Reader;

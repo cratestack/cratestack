@@ -1,4 +1,4 @@
-//! One row of bytes, written the way section 5 says: a bit goes into the
+//! One row of bytes, written the way the format says: a bit goes into the
 //! lowest free place of the open bit byte, and a byte of 0 is opened when
 //! there is none.
 

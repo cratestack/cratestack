@@ -1,4 +1,4 @@
-//! Section 7: the selection that a cut-down answer starts with.
+//! The selection that a cut-down answer starts with.
 
 use super::cursor::Reader;
 use crate::error::Refused;

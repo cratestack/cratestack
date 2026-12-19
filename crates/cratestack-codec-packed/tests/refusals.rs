@@ -81,7 +81,7 @@ fn every_counterexample_is_refused_with_its_status() {
     let (mut done, mut skipped) = (0, Vec::new());
     for entry in all {
         if text(entry, "side") == "stream" {
-            // A signed stream is judged by the chain, not by the reader: slices 6 and 7.
+            // A signed stream is judged by the chain, not by the reader: the signature and the chain.
             skipped.push(text(entry, "id").to_owned());
             continue;
         }

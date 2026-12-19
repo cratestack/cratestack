@@ -1,4 +1,4 @@
-//! Section 6: every type, written. One spelling for each value.
+//! Every type, written. One spelling for each value.
 
 use super::{Out, Writer};
 use crate::cbor;

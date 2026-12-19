@@ -1,4 +1,4 @@
-//! Section 8: the request of a batch.
+//! The request of a batch.
 
 use super::read::read_batch;
 use super::{Call, is_text_key, is_uuid_text, uuid_bytes};

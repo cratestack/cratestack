@@ -101,7 +101,7 @@ impl std::error::Error for WriteError {}
 pub enum ShapeError {
     /// The text is no JSON, or too deep for the JSON reader.
     Json(String),
-    /// The JSON does not have the form of section 3.
+    /// The JSON does not have the form of a shape.
     Form(String),
     /// The text is well formed, but is not the one spelling the writer makes.
     NotCanonical,

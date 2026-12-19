@@ -1,4 +1,4 @@
-//! Section 6: every type, read.
+//! Every type, read.
 
 use super::cursor::Reader;
 use crate::cbor;

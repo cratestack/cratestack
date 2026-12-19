@@ -1,4 +1,4 @@
-//! Section 6: runs, written. One comparison of each value with the first row
+//! Runs, written. One comparison of each value with the first row
 //! decides the bit for equal values.
 
 use std::rc::Rc;

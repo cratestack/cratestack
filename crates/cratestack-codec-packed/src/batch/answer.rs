@@ -1,4 +1,4 @@
-//! Section 8: the answer of a batch. It repeats no digest and no count,
+//! The answer of a batch. It repeats no digest and no count,
 //! because the client knows what it asked.
 
 use crate::cbor;
@@ -14,8 +14,8 @@ use crate::write::{Out, Writer, readable};
 pub enum Outcome {
     /// The answer, whole rows when the shape can be cut down.
     Ok(Value),
-    /// The answer of a shape that was cut down to a selection. Section 16
-    /// names no place for it: without this a batch answer could neither be
+    /// The answer of a shape that was cut down to a selection. A batch answer
+    /// needs a place for it: without this a batch answer could neither be
     /// written with a selection nor give one back.
     Selected(Selection, Value),
     /// The `RpcErrorBody` of a failed call, as the checked bytes of

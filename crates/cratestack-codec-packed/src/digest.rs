@@ -4,8 +4,8 @@ use sha2::{Digest, Sha256};
 
 use crate::shape::Shape;
 
-/// `v1` is the version of the encoding. A change to any rule of sections 3 to
-/// 9 is `v2`, and every digest moves with it.
+/// `v1` is the version of the encoding. A change to any rule of the format is
+/// `v2`, and every digest moves with it.
 pub(crate) const SHAPE_DOMAIN: &[u8] = b"cratestack/wire-shape/v1\0";
 /// Names the version of a batch, not an operation.
 pub(crate) const BATCH_DOMAIN: &[u8] = b"cratestack/wire-batch/v1\0";

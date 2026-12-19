@@ -1,4 +1,4 @@
-//! Section 8: many calls in one body.
+//! Many calls in one body.
 //!
 //! ```text
 //! batch = number of groups | group*

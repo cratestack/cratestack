@@ -45,39 +45,8 @@ def load_reference(directory):
 
 
 def build_shape(P, entry):
-    """A shape from its canonical text alone, as the Rust crate reads it."""
-    form, known = json.loads(entry["canonical"]), iter(entry["open"])
-    s = object.__new__(P.Shape)
-    s.key, s.kind, s.selectable = form["key"], form["kind"], form["selectable"]
-
-    def node(n):
-        if n == ["enum", "open"]:
-            n = P.Open(n)
-            n.names = dict.fromkeys(next(known))
-        elif isinstance(n, list) and n[0] in P.WRAPPERS:
-            n = [n[0], node(n[1])]
-        return n
-
-    s.request = None if form["request"] is None else node(form["request"])
-    s.response = node(form["response"])
-    s.structs = [[[[name, node(n)] for name, n in part] for part in both] for both in form["structs"]]
-    s.streamed = s.kind not in ("unary", "sequence")
-    s.digest = hashlib.sha256(P.SHAPE_DOMAIN + entry["canonical"].encode()).digest()
-    s.prefix, s.pair, s.model, s.index = s.digest[:8], None, None, {}
-    if s.key.startswith("model.") and s.request:
-        fields = dict((name, n) for name, n in s.structs[s.request[1]][0])
-        s.pair = fields.get("include_fields", [0, [0, None]])[1][1]
-
-    def row(n):
-        if n[0] in P.WRAPPERS:
-            return row(n[1])
-        if n[0] == "model":
-            return n[1]
-        return next(x[1] for _, f in s.structs[n[1]][0] for x in [f[1] if f[0] == "list" else f] if x[0] == "model")
-
-    if s.selectable:
-        s.index[s.key.split(".")[1]] = row(s.response)
-    return s
+    """A shape from its canonical text alone, with the numbers of its open enums."""
+    return P.from_canonical(entry["canonical"], entry["open"])
 
 
 # ---------------------------------------------------------------- values for the reference writer
@@ -155,39 +124,49 @@ def scalar(P, rng, kind, node):
     return rng.choice([x[0] if isinstance(x, list) else x for x in node[1]]) if node[1] else None
 
 
-def value(P, s, node, rng, depth=0):
+def value(P, s, node, rng, depth=0, sel=None):
     kind = node if isinstance(node, str) else node[0]
     if kind == "opt" or kind == "one":
-        return None if depth > 6 or rng.random() < 0.4 else value(P, s, node[1] if kind == "opt" else ["model", node[1]], rng, depth + 1)
+        return None if depth > 6 or rng.random() < 0.4 else value(P, s, node[1] if kind == "opt" else ["model", node[1]], rng, depth + 1, sel)
     if kind == "apart":
-        return value(P, s, node[1], rng, depth)
+        return value(P, s, node[1], rng, depth, sel)
     if kind == "patch":
         if rng.random() < 0.3:
             return P.UNTOUCHED
         if node[1][0] == "opt":
-            return None if rng.random() < 0.3 else value(P, s, node[1][1], rng, depth + 1)
-        return value(P, s, node[1], rng, depth + 1)
+            return None if rng.random() < 0.3 else value(P, s, node[1][1], rng, depth + 1, sel)
+        return value(P, s, node[1], rng, depth + 1, sel)
     if kind in ("list", "many"):
         inner = node[1] if kind == "list" else ["model", node[1]]
-        return items(P, s, inner, rng, depth)
+        return items(P, s, inner, rng, depth, sel=sel)
     if kind in ("struct", "model"):
-        return {n: value(P, s, t, rng, depth + 1) for n, t in s.structs[node[1]][0]}
+        return {n: value(P, s, t, rng, depth + 1, inner) for n, t, inner in P.members(s, node if kind == "struct" else ["model", node[1]], sel)}
     return scalar(P, rng, kind, node)
 
 
-def items(P, s, inner, rng, depth, n=None):
+def selection(P, s, i, rng, level=0):
+    """A random selection of the model that is struct i: some fields, some relations, a few levels down."""
+    fields, relations = s.structs[i]
+    sel = {"fields": [n for n, _ in fields if rng.random() < 0.5], "include": {}}
+    for n, t in relations:
+        if level < 3 and rng.random() < 0.5:
+            sel["include"][n] = selection(P, s, P.relation(t), rng, level + 1)
+    return sel
+
+
+def items(P, s, inner, rng, depth, n=None, sel=None):
     n = rng.choice([0, 1, 2, 3, 5, 9]) if n is None else n
     if depth > 5:
         n = min(n, 1)
     out = []
     for i in range(n):
         if i == 0:
-            out.append(value(P, s, inner, rng, depth + 1))
+            out.append(value(P, s, inner, rng, depth + 1, sel))
         elif inner[0] in ("struct", "model") and isinstance(out[0], dict):
             base = out[0]
-            out.append({name: value(P, s, t, rng, depth + 1) if rng.random() < 0.25 else base[name] for name, t in s.structs[inner[1]][0]})
+            out.append({name: value(P, s, t, rng, depth + 1, sub) if rng.random() < 0.25 else base[name] for name, t, sub in P.members(s, inner, sel)})
         else:
-            out.append(out[0] if rng.random() < 0.5 else value(P, s, inner, rng, depth + 1))
+            out.append(out[0] if rng.random() < 0.5 else value(P, s, inner, rng, depth + 1, sel))
     return out
 
 
@@ -222,11 +201,64 @@ def noise(rng):
 def valid_body(P, s, side, rng):
     if side == "request":
         return P.body_of(P.write_request(s, value(P, s, s.request, rng)))
+    sel = chosen(P, s, rng)
     if side == "answer":
-        return P.body_of(P.write_answer(s, value(P, s, P.answer_node(s), rng), None))
+        return P.body_of(P.write_answer(s, value(P, s, P.answer_node(s), rng, 0, sel), sel))
     inner = P.item_node(s)
-    rows = items(P, s, inner, rng, 0, n=1 + rng.randrange(5))
-    return P.body_of(P.write_block(s, rows, None))
+    rows = items(P, s, inner, rng, 0, n=1 + rng.randrange(5), sel=sel)
+    return P.body_of(P.write_block(s, rows, sel))
+
+
+def chosen(P, s, rng):
+    """A selection for an answer that can be cut down, now and then; never one of everything."""
+    if not s.selectable or rng.random() < 0.4:
+        return None
+    sel = selection(P, s, s.model, rng)
+    return None if not sel["include"] and len(sel["fields"]) == len(s.structs[s.model][0]) else sel
+
+
+def batch_case(P, shapes, rng):
+    """A batch request that the reference writes: two to four groups of calls, now and then with keys."""
+    pool = [i for i, x in enumerate(shapes) if x.request is not None and not x.streamed]
+    ids = []
+    for _ in range(1 + rng.randrange(4)):
+        ids.append(rng.choice([i for i in pool if not ids or i != ids[-1]] or pool))
+    groups, total = [], 0
+    for i in ids:
+        x = shapes[i]
+        calls = []
+        for _ in range(1 + rng.randrange(3)):
+            key = rng.choice([None, None, str(uuid.UUID(bytes=rng.randbytes(16))), "order-%d" % rng.randrange(99), "x y"])
+            calls.append((value(P, x, x.request, rng), key))
+        groups.append((x, calls))
+        total += len(calls)
+    if total < 2:
+        raise ValueError("a batch holds two calls")
+    served = sorted(set(ids) | ({rng.choice(range(len(shapes)))} if rng.random() < 0.3 else set()))
+    must = [rng.choice(ids)] if rng.random() < 0.2 else []
+    case = {"side": "batch request", "served": served, "signed": not must or rng.random() < 0.5, "must_sign": must}
+    return case, P.write_batch(groups)[0]
+
+
+def batch_answer_case(P, shapes, rng):
+    """A batch answer: each call a value, a value with its own selection, or a failure."""
+    pool = [i for i, x in enumerate(shapes) if not x.streamed]
+    groups, asked = [], []
+    for _ in range(1 + rng.randrange(3)):
+        i = rng.choice(pool)
+        x = shapes[i]
+        row = []
+        for _ in range(1 + rng.randrange(3)):
+            r = rng.random()
+            if r < 0.25:
+                row.append(P.Failed("internal", text(rng) or "boom"))
+                continue
+            sel = chosen(P, x, rng)
+            v = value(P, x, P.answer_node(x), rng, 0, sel)
+            row.append(v if sel is None else P.Selected(sel, v))
+        groups.append((x, row))
+        asked.append([i, len(row)])
+    return {"side": "batch answer", "asked": asked}, P.body_of(P.write_batch_answer(groups))
 
 
 # ---------------------------------------------------------------- the two verdicts
@@ -239,18 +271,12 @@ def reference_verdict(P, shapes, case, body):
             must = {shapes[i].key for i in case["must_sign"]}
             groups = P.read_batch(served, body, case["signed"], must)
             status = []
-            by_prefix = {s.prefix: s for s in served}
+            by_prefix = {x.prefix: x for x in served}
             for prefix, n, calls in groups:
                 if calls is None:
                     status += ["426"] * n
                     continue
-                s = by_prefix[prefix]
-                for v, _ in calls:
-                    try:
-                        P.check_values(s, s.request, v)
-                        status.append("ok")
-                    except P.Refused as e:
-                        status.append(str(e.status))
+                status += [str(c.status) if isinstance(c, P.Refused) else "ok" for c in calls]
             if any(x != "ok" for x in status):
                 return "calls " + ",".join(status)
             again = P.write_batch([(by_prefix[p], c) for p, _, c in groups])[0]
@@ -320,9 +346,16 @@ def main():
               if not (side == "request" and not s.request) and not (side == "block" and s.kind in ("unary",) and False)]
 
     cases = []
-    for n in range(args.count):
+    while len(cases) < args.count:
         r = rng.random()
-        if r < 0.45:
+        if r < 0.08:
+            try:
+                case, body = batch_case(P, shapes, rng) if rng.random() < 0.6 else batch_answer_case(P, shapes, rng)
+            except (P.Refused, ValueError, KeyError, IndexError, TypeError, AttributeError):
+                continue
+            if rng.random() < 0.7:
+                body = mutate(rng, body)
+        elif r < 0.5:
             i, side = rng.choice(makers)
             try:
                 body = valid_body(P, shapes[i], side, rng)
@@ -331,7 +364,7 @@ def main():
             case = {"side": side, "shape": i}
             if rng.random() < 0.8:
                 body = mutate(rng, body)
-        elif r < 0.75:
+        elif r < 0.78:
             case, body = rng.choice(seeds)
             case = dict(case)
             body = mutate(rng, body) if rng.random() < 0.9 else body
@@ -358,7 +391,7 @@ def main():
         if ref.startswith("reference crashed"):
             crashed += 1
             continue
-        kind = ref if ref in ("ok", "unstable") else ref.split(" ")[0] + (" " + ref.split(" ")[1] if ref.startswith("refused") else "")
+        kind = "ok, " + case["side"] if ref == "ok" else "unstable" if ref == "unstable" else ref.split(" ")[0] + (" " + ref.split(" ")[1] if ref.startswith("refused") else "")
         tally[kind] = tally.get(kind, 0) + 1
         if ref != rust:
             wrong.append((case, ref, rust))

@@ -1,4 +1,4 @@
-//! Section 8 and section 11: a batch is read in two passes, the frame of all
+//! A batch is read in two passes, the frame of all
 //! groups first, and then the groups one by one.
 
 use std::collections::HashMap;

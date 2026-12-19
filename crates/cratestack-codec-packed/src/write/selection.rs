@@ -1,4 +1,4 @@
-//! Section 7: the selection that a cut-down answer starts with, written.
+//! The selection that a cut-down answer starts with, written.
 
 use super::{Out, Writer};
 use crate::error::WriteError;

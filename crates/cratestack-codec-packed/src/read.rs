@@ -50,7 +50,7 @@ impl Reader<'_, '_> {
     }
 }
 
-/// A request, alone. The values of section 4 that the bytes cannot show come
+/// A request, alone. The checks that need the server's own lists come
 /// last: a 422 never hides a 400.
 pub fn read_request(shape: &Shape, body: &[u8], limits: &Limits) -> Result<Value, Refused> {
     let mut budget = Budget::new(limits.request_values);

@@ -210,7 +210,7 @@ fn every_example_is_written_to_its_bytes_and_read_back() {
     for entry in array(&data, "vectors") {
         let side = text(entry, "side");
         if side == "stream" {
-            // Signed streams belong to the signature and the chain: slices 6 and 7.
+            // Signed streams belong to the signature and the chain: the signature and the chain.
             skipped.push(text(entry, "id").to_owned());
             continue;
         }

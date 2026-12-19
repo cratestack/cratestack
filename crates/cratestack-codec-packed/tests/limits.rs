@@ -1,4 +1,4 @@
-//! Section 11: the limits, at their last value and one above.
+//! The limits, at their last value and one above.
 
 mod support;
 

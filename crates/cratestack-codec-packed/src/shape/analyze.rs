@@ -87,7 +87,7 @@ fn node_holds(n: &Node, apart_in: &[bool]) -> bool {
 
 /// For each struct: whether something `apart` stands anywhere in the fields
 /// it writes, at any depth. A type that holds itself is looked at once, so
-/// this is reachability, and it is the answer of section 6 for a run
+/// this is reachability; it is the answer for a run
 /// without a selection.
 fn apart_closure(structs: &[StructDef]) -> Vec<bool> {
     let mut holds = vec![false; structs.len()];

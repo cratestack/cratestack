@@ -1,5 +1,5 @@
 //! Writes the canonical text: one JSON object in UTF-8, without spaces, with
-//! its keys in the order of section 3 (which is also their byte order).
+//! its keys in their order (which is also their byte order).
 
 use super::{Kind, Labels, Node, Scalar, StructDef};
 

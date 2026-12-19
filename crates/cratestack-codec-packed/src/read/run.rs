@@ -1,4 +1,4 @@
-//! Section 6: runs. A run is n values of one node; a single value is a run of
+//! Runs. A run is n values of one node; a single value is a run of
 //! one, a list is a run of its items, and a struct is written by columns.
 
 use super::cursor::Reader;

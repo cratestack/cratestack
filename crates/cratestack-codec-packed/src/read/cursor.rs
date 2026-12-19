@@ -1,4 +1,4 @@
-//! One row of bytes, read the way section 5 says: a bit byte is taken where
+//! One row of bytes, read the way the format says: a bit byte is taken where
 //! its first bit is needed, bytes are taken from the front.
 
 use std::ops::{Deref, DerefMut};

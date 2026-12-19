@@ -61,7 +61,7 @@ pub enum Value {
 }
 
 /// Two values are equal when they are the same bits: `0.0` is not `-0.0`, and
-/// a NaN equals itself. This is the "same" of the columns in section 6, so a
+/// a NaN equals itself. This is the "same" of the columns, so a
 /// test that compares two values asks what the format asks.
 impl PartialEq for Value {
     fn eq(&self, other: &Self) -> bool {
