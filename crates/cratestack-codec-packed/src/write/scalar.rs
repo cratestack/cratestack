@@ -10,7 +10,7 @@ use crate::time;
 use crate::value::Value;
 
 /// The most a length or a count can say: 5 bytes of LEB128.
-const MAX_COUNT: usize = (1 << 35) - 1;
+const MAX_COUNT: u64 = (1 << 35) - 1;
 
 fn zigzag(v: i128) -> u128 {
     if v >= 0 {
@@ -22,7 +22,7 @@ fn zigzag(v: i128) -> u128 {
 
 impl Writer<'_> {
     pub(crate) fn length(&self, out: &mut Out, n: usize) -> Result<(), WriteError> {
-        if n > MAX_COUNT {
+        if n as u64 > MAX_COUNT {
             return self.fail("a length does not fit in 5 bytes");
         }
         out.varint(n as u128);
