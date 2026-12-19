@@ -1,10 +1,4 @@
-//! The packed wire format: bodies that hold values and no names.
-//!
-//! The contract says which value comes where, so no name and no type mark
-//! travels. A wire-shape digest says which contract a body was written for.
-//! This crate is the codec: the canonical shape and its digest, a reader, a
-//! writer, and batches. It reads no `.cstack` and no HTTP, and nothing uses it
-//! yet.
+#![doc = include_str!("../README.md")]
 
 mod apart;
 mod batch;
