@@ -137,6 +137,11 @@ impl Shape {
         self.known.as_ref().and_then(|k| k.get(open))
     }
 
+    /// Whether two copies of one shape know the same numbers of their open enums.
+    pub(crate) fn same_open_numbers(&self, other: &Shape) -> bool {
+        self.known == other.known
+    }
+
     pub(crate) fn has_known_numbers(&self) -> bool {
         self.known.is_some()
     }

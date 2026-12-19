@@ -111,6 +111,9 @@ pub enum ShapeError {
     /// Two different shapes of one set of served shapes have one prefix, so a
     /// header could not tell them apart.
     SharedPrefix { first: String, second: String },
+    /// The same shape was given twice with other numbers of its open enums, so
+    /// the order of the two would decide between a 422 and an answer.
+    ConflictingOpenNumbers { key: String },
 }
 
 impl fmt::Display for ShapeError {
@@ -119,6 +122,9 @@ impl fmt::Display for ShapeError {
             Self::Json(e) => write!(f, "the shape is not JSON: {e}"),
             Self::Form(e) => write!(f, "the shape has a wrong form: {e}"),
             Self::NotCanonical => f.write_str("the shape is not in its canonical spelling"),
+            Self::ConflictingOpenNumbers { key } => {
+                write!(f, "the shape {key} is served twice with other open numbers")
+            }
             Self::SharedPrefix { first, second } => {
                 write!(f, "the shapes {first} and {second} share a prefix")
             }

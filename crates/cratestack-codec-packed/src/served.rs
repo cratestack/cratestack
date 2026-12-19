@@ -18,12 +18,18 @@ pub struct Served<'a> {
 
 impl<'a> Served<'a> {
     /// Refuses two different shapes with one prefix. The same shape twice counts
-    /// once. By chance a pair comes up once in about 3.7 * 10^11 servers with
+    /// once, if it knows the same numbers of its open enums both times: the
+    /// digest never sees them, and the last copy would silently win. By chance a pair comes up once in about 3.7 * 10^11 servers with
     /// 10,000 shapes each.
     pub fn new(shapes: &[&'a Shape]) -> Result<Served<'a>, ShapeError> {
         let mut table: HashMap<[u8; 8], &'a Shape> = HashMap::with_capacity(shapes.len());
         for s in shapes {
             match table.insert(s.prefix(), s) {
+                Some(other) if other.digest() == s.digest() && !other.same_open_numbers(s) => {
+                    return Err(ShapeError::ConflictingOpenNumbers {
+                        key: s.key().to_owned(),
+                    });
+                }
                 Some(other) if other.digest() != s.digest() => {
                     return Err(ShapeError::SharedPrefix {
                         first: other.key().to_owned(),
