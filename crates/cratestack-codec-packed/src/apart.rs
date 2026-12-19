@@ -1,41 +1,71 @@
-//! Section 6: whether something that is never shared stands anywhere in what
-//! a node writes. A column that holds one has no bit for equal values, and
-//! neither has any column around it, so the size of an answer cannot say
-//! whether two values are equal.
+//! Whether something that is never shared stands anywhere in what a node
+//! writes. A column that holds one has no bit for equal values, and neither
+//! has any column around it, so the size of an answer cannot say whether two
+//! values are equal.
+
+use std::collections::HashMap;
 
 use crate::members::members;
 use crate::shape::{Node, Shape};
 use crate::value::Selection;
 
+/// What was worked out for the nodes of one selection. The key is where the
+/// node of the shape and the node of the selection stand, which stay put
+/// while one answer is read or written; clear it between two answers.
+pub(crate) type Cache = HashMap<(usize, usize), bool>;
+
 /// Whether something `apart` stands in what `node` writes, cut down to `sel`.
-pub(crate) fn holds(shape: &Shape, node: &Node, sel: Option<&Selection>) -> bool {
-    holds_in(shape, node, sel, &mut Vec::new())
+pub(crate) fn holds(
+    shape: &Shape,
+    node: &Node,
+    sel: Option<&Selection>,
+    cache: &mut Cache,
+) -> bool {
+    holds_in(shape, node, sel, &mut Vec::new(), cache)
 }
 
 /// `path` holds the structs that are being looked at, so a type that holds
 /// itself is looked at once. Without a selection the answer is precomputed.
-fn holds_in(shape: &Shape, node: &Node, sel: Option<&Selection>, path: &mut Vec<usize>) -> bool {
+/// With one, the answer for a model row does not depend on what stands above
+/// it, so it is kept: each node of a selection is walked once, however many
+/// lists of rows come to ask.
+fn holds_in(
+    shape: &Shape,
+    node: &Node,
+    sel: Option<&Selection>,
+    path: &mut Vec<usize>,
+    cache: &mut Cache,
+) -> bool {
     match node {
         Node::Apart(_) => true,
-        Node::Opt(i) | Node::List(i) | Node::Patch(i) => holds_in(shape, i, sel, path),
+        Node::Opt(i) | Node::List(i) | Node::Patch(i) => holds_in(shape, i, sel, path, cache),
         Node::Struct(i) | Node::Model(i) | Node::One(i) | Node::Many(i) => {
             let Some(sel) = sel else {
                 return shape.apart_in(*i);
             };
-            let plain = matches!(node, Node::Struct(_));
-            if plain && path.contains(i) {
-                return false;
-            }
-            let row = members(shape, node, Some(sel));
-            if !plain {
-                // A model row starts a selection of its own: nothing above it is on the path.
-                return row
+            if matches!(node, Node::Struct(_)) {
+                if path.contains(i) {
+                    return false;
+                }
+                path.push(*i);
+                let found = members(shape, node, Some(sel))
                     .iter()
-                    .any(|m| holds_in(shape, m.node, m.sel, &mut Vec::new()));
+                    .any(|m| holds_in(shape, m.node, m.sel, path, cache));
+                path.pop();
+                return found;
             }
-            path.push(*i);
-            let found = row.iter().any(|m| holds_in(shape, m.node, m.sel, path));
-            path.pop();
+            let key = (
+                std::ptr::from_ref(node) as usize,
+                std::ptr::from_ref(sel) as usize,
+            );
+            if let Some(known) = cache.get(&key) {
+                return *known;
+            }
+            // A model row starts a selection of its own: nothing above it is on the path.
+            let found = members(shape, node, Some(sel))
+                .iter()
+                .any(|m| holds_in(shape, m.node, m.sel, &mut Vec::new(), cache));
+            cache.insert(key, found);
             found
         }
         _ => false,

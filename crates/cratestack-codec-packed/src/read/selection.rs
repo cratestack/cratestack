@@ -35,6 +35,10 @@ impl Reader<'_, '_> {
                 "a selection of a struct that is not there",
             ));
         };
+        // Each field and each relation of the model is a value of the message,
+        // paid for before its bit is read: a selection is part of the body.
+        self.budget
+            .spend((def.fields.len() + def.relations.len()) as u64)?;
         let fields = (0..def.fields.len())
             .map(|_| self.bit())
             .collect::<Result<Vec<_>, _>>()?;

@@ -28,6 +28,7 @@ pub(crate) struct Writer<'s> {
     pub(crate) shape: &'s Shape,
     pub(crate) path: Vec<&'s str>,
     depth: u32,
+    pub(crate) holds: crate::apart::Cache,
     memo: HashMap<(usize, usize, usize), Rc<Vec<u8>>>,
 }
 
@@ -37,6 +38,7 @@ impl<'s> Writer<'s> {
             shape,
             path: Vec::new(),
             depth: 0,
+            holds: HashMap::new(),
             memo: HashMap::new(),
         }
     }

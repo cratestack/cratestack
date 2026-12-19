@@ -16,6 +16,7 @@ pub(crate) struct Reader<'d, 'r> {
     pub(super) limits: &'r Limits,
     pub(super) budget: &'r mut Budget,
     pub(super) depth: u32,
+    pub(super) holds: crate::apart::Cache,
     cursor: &'r mut Cursor<'d>,
 }
 
@@ -31,6 +32,7 @@ impl<'d, 'r> Reader<'d, 'r> {
             limits,
             budget,
             depth: 0,
+            holds: Default::default(),
             cursor,
         }
     }

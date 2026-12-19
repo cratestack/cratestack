@@ -112,7 +112,7 @@ impl<'s> Writer<'s> {
         for (at, m) in inside.iter().enumerate() {
             self.path.push(m.name);
             let mut column: Vec<&Value> = rows.iter().map(|f| &f[at]).collect();
-            if column.len() > 1 && share && !apart::holds(shape, m.node, m.sel) {
+            if column.len() > 1 && share && !apart::holds(shape, m.node, m.sel, &mut self.holds) {
                 let first = self.alone(m.node, column[0], m.sel)?;
                 let mut same = true;
                 for v in &column[1..] {

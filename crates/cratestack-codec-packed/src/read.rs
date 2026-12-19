@@ -42,7 +42,10 @@ impl Reader<'_, '_> {
     pub(crate) fn answer(&mut self) -> Result<(Option<Selection>, Value), Refused> {
         let sel = self.mark()?;
         let node = answer_node(self.shape);
-        let mut values = self.run(&node, 1, sel.as_ref(), true)?;
+        let values = self.run(&node, 1, sel.as_ref(), true);
+        // What was worked out for this selection is of no use for the next one.
+        self.holds.clear();
+        let mut values = values?;
         Ok((sel, values.pop().unwrap_or(Value::Null)))
     }
 }

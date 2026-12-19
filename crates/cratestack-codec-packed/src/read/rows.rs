@@ -29,7 +29,8 @@ impl Reader<'_, '_> {
         self.budget.spend(cost.unwrap_or(u64::MAX))?;
         let mut out: Vec<Vec<Value>> = (0..n).map(|_| Vec::with_capacity(inside.len())).collect();
         for m in &inside {
-            let shareable = n > 1 && share && !apart::holds(self.shape, m.node, m.sel);
+            let shareable =
+                n > 1 && share && !apart::holds(self.shape, m.node, m.sel, &mut self.holds);
             let column = if shareable && self.bit()? {
                 let (left, at) = (self.budget.left(), self.position());
                 let mut one = self.run(m.node, 1, m.sel, share)?;
