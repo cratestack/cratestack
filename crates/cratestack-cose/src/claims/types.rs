@@ -5,6 +5,10 @@ use std::fmt;
 use crate::alg::CoseAlg;
 use crate::thumbprint::KID_LEN;
 
+/// The longest `iss` (bytes of UTF-8) a claim object carries.
+pub const MAX_ISS_LEN: usize = 256;
+/// The longest `sub` (bytes of UTF-8) a claim object carries.
+pub const MAX_SUB_LEN: usize = 256;
 /// The longest `aud` (bytes of UTF-8) a claim object carries.
 pub const MAX_AUD_LEN: usize = 256;
 /// The longest `typ` (bytes of UTF-8) a claim object carries.
@@ -15,11 +19,12 @@ pub const MAX_CTI_LEN: usize = 64;
 /// The CWT claims (RFC 8392 §3.1) a claim object may carry in protected
 /// label `15` (RFC 9597). Only the claims that are `Some` are written.
 ///
-/// All four are optional and none is interpreted by this crate: neither
+/// All seven are optional and none is interpreted by this crate: neither
 /// [`sign_claims`](crate::sign_claims) nor [`open_claims`](crate::open_claims)
-/// compares `exp` or `iat` with a clock, or remembers a `cti`. `exp` and
-/// `iat` are whole seconds since the Unix epoch (`NumericDate`; fractional
-/// and negative dates are not written and are refused when read).
+/// compares `exp`, `nbf` or `iat` with a clock, checks `iss`, `sub` or
+/// `aud`, or remembers a `cti`. `exp`, `nbf` and `iat` are whole seconds
+/// since the Unix epoch (`NumericDate`; fractional and negative dates are
+/// not written and are refused when read).
 ///
 /// ```
 /// use cratestack_cose::CwtClaims;
@@ -29,12 +34,21 @@ pub const MAX_CTI_LEN: usize = 64;
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct CwtClaims {
+    /// `iss` (1): who issued the object, a single non-empty string of at most
+    /// [`MAX_ISS_LEN`] bytes.
+    pub iss: Option<String>,
+    /// `sub` (2): who the object is about, a single non-empty string of at most
+    /// [`MAX_SUB_LEN`] bytes.
+    pub sub: Option<String>,
     /// `aud` (3): who the object is for, a single non-empty string of at most
     /// [`MAX_AUD_LEN`] bytes. The array form of RFC 8392 is not accepted.
     pub aud: Option<String>,
     /// `exp` (4): the last second the object is meant to be honoured. The
     /// consumer enforces it.
     pub exp: Option<u64>,
+    /// `nbf` (5): the first second the object is meant to be honoured. The
+    /// consumer enforces it.
+    pub nbf: Option<u64>,
     /// `iat` (6): when it was issued, by the issuer's clock.
     pub iat: Option<u64>,
     /// `cti` (7): a unique id of 1 to [`MAX_CTI_LEN`] bytes, for a consumer

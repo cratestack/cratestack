@@ -61,29 +61,42 @@ async fn open(message: &[u8]) -> Result<cratestack_cose::OpenedClaims, ClaimsErr
 #[tokio::test]
 async fn positive_controls_open() {
     let k = kid();
-    let all = claims(&[
+    let all_four = claims(&[
         &[0x03, 0x61, b'a'],
         &[0x04, 0x01],
+        &[0x06, 0x02],
+        &[0x07, 0x41, 0x03],
+    ]);
+    let all_seven = claims(&[
+        &[0x01, 0x61, b'i'],
+        &[0x02, 0x61, b's'],
+        &[0x03, 0x61, b'a'],
+        &[0x04, 0x01],
+        &[0x05, 0x04],
         &[0x06, 0x02],
         &[0x07, 0x41, 0x03],
     ]);
     for protected in [
         map(&[ALG, &k, TYP_PART]),
         map(&[ALG, &k, &claims(&[&[0x04, 0x18, 0x18]]), TYP_PART]),
-        map(&[ALG, &k, &all, TYP_PART]),
+        map(&[ALG, &k, &all_four, TYP_PART]),
+        map(&[ALG, &k, &all_seven, TYP_PART]),
     ] {
         open(&signed(&protected))
             .await
             .expect("hand-encoded header opens");
     }
-    let opened = open(&signed(&map(&[ALG, &k, &all, TYP_PART])))
+    let opened = open(&signed(&map(&[ALG, &k, &all_four, TYP_PART])))
         .await
         .unwrap();
     assert_eq!(
         opened.claims,
         CwtClaims {
+            iss: None,
+            sub: None,
             aud: Some("a".into()),
             exp: Some(1),
+            nbf: None,
             iat: Some(2),
             cti: Some(vec![3]),
         }
@@ -92,7 +105,27 @@ async fn positive_controls_open() {
     let ours = sign_claims(&common::ed25519(), TYP, &opened.claims, PAYLOAD, AAD)
         .await
         .unwrap();
-    assert_eq!(ours, signed(&map(&[ALG, &k, &all, TYP_PART])));
+    assert_eq!(ours, signed(&map(&[ALG, &k, &all_four, TYP_PART])));
+
+    let opened_seven = open(&signed(&map(&[ALG, &k, &all_seven, TYP_PART])))
+        .await
+        .unwrap();
+    assert_eq!(
+        opened_seven.claims,
+        CwtClaims {
+            iss: Some("i".into()),
+            sub: Some("s".into()),
+            aud: Some("a".into()),
+            exp: Some(1),
+            nbf: Some(4),
+            iat: Some(2),
+            cti: Some(vec![3]),
+        }
+    );
+    let ours_seven = sign_claims(&common::ed25519(), TYP, &opened_seven.claims, PAYLOAD, AAD)
+        .await
+        .unwrap();
+    assert_eq!(ours_seven, signed(&map(&[ALG, &k, &all_seven, TYP_PART])));
 }
 
 #[tokio::test]
@@ -101,6 +134,8 @@ async fn malformed_headers_are_refused() {
     let ok_claims = claims(&[&[0x04, 0x01]]);
     let long_typ = [&[0x10, 0x78, 129][..], &[b't'; 129]].concat();
     let long_cti = [&[0x0f, 0xa1, 0x07, 0x58, 65][..], &[1; 65]].concat();
+    let long_iss = [&[0x0f, 0xa1, 0x01, 0x79, 0x01, 0x01][..], &[b'i'; 257]].concat();
+    let long_sub = [&[0x0f, 0xa1, 0x02, 0x79, 0x01, 0x01][..], &[b's'; 257]].concat();
     let long_aud = [&[0x0f, 0xa1, 0x03, 0x79, 0x01, 0x01][..], &[b'a'; 257]].concat();
     let cases: Vec<(&str, Vec<u8>)> = vec![
         ("empty header", map(&[])),
@@ -142,12 +177,30 @@ async fn malformed_headers_are_refused() {
             map(&[ALG, &k, &[0x0f, 0xb8, 0x01, 0x04, 0x01], TYP_PART]),
         ),
         (
-            "claim iss (1)",
-            map(&[ALG, &k, &claims(&[&[0x01, 0x61, b'x']]), TYP_PART]),
+            "claim label 0",
+            map(&[ALG, &k, &claims(&[&[0x00, 0x01]]), TYP_PART]),
         ),
         (
-            "claim nbf (5)",
-            map(&[ALG, &k, &claims(&[&[0x05, 0x01]]), TYP_PART]),
+            "claim unknown label 8",
+            map(&[ALG, &k, &claims(&[&[0x08, 0x01]]), TYP_PART]),
+        ),
+        (
+            "claims > 7 entries",
+            map(&[
+                ALG,
+                &k,
+                &claims(&[
+                    &[0x01, 0x61, b'i'],
+                    &[0x02, 0x61, b's'],
+                    &[0x03, 0x61, b'a'],
+                    &[0x04, 0x01],
+                    &[0x05, 0x04],
+                    &[0x06, 0x02],
+                    &[0x07, 0x41, 0x03],
+                    &[0x08, 0x01],
+                ]),
+                TYP_PART,
+            ]),
         ),
         (
             "claims out of order",
@@ -159,9 +212,53 @@ async fn malformed_headers_are_refused() {
             ]),
         ),
         (
+            "claims out of order (sub before iss)",
+            map(&[
+                ALG,
+                &k,
+                &claims(&[&[0x02, 0x61, b's'], &[0x01, 0x61, b'i']]),
+                TYP_PART,
+            ]),
+        ),
+        (
+            "claims out of order (iat before nbf)",
+            map(&[ALG, &k, &claims(&[&[0x06, 0x02], &[0x05, 0x01]]), TYP_PART]),
+        ),
+        (
             "claims duplicate",
             map(&[ALG, &k, &claims(&[&[0x04, 0x01], &[0x04, 0x02]]), TYP_PART]),
         ),
+        (
+            "claims duplicate iss",
+            map(&[
+                ALG,
+                &k,
+                &claims(&[&[0x01, 0x61, b'a'], &[0x01, 0x61, b'b']]),
+                TYP_PART,
+            ]),
+        ),
+        (
+            "iss is empty",
+            map(&[ALG, &k, &claims(&[&[0x01, 0x60]]), TYP_PART]),
+        ),
+        (
+            "iss is a bstr",
+            map(&[ALG, &k, &claims(&[&[0x01, 0x41, b'i']]), TYP_PART]),
+        ),
+        (
+            "iss is not UTF-8",
+            map(&[ALG, &k, &claims(&[&[0x01, 0x61, 0xff]]), TYP_PART]),
+        ),
+        ("iss too long", map(&[ALG, &k, &long_iss, TYP_PART])),
+        (
+            "sub is empty",
+            map(&[ALG, &k, &claims(&[&[0x02, 0x60]]), TYP_PART]),
+        ),
+        (
+            "sub is a bstr",
+            map(&[ALG, &k, &claims(&[&[0x02, 0x41, b's']]), TYP_PART]),
+        ),
+        ("sub too long", map(&[ALG, &k, &long_sub, TYP_PART])),
         (
             "aud is an array",
             map(&[ALG, &k, &claims(&[&[0x03, 0x81, 0x61, b'a']]), TYP_PART]),
@@ -190,6 +287,26 @@ async fn malformed_headers_are_refused() {
         (
             "exp is text",
             map(&[ALG, &k, &claims(&[&[0x04, 0x61, b'1']]), TYP_PART]),
+        ),
+        (
+            "nbf is a float",
+            map(&[ALG, &k, &claims(&[&[0x05, 0xf9, 0x3c, 0x00]]), TYP_PART]),
+        ),
+        (
+            "nbf is negative",
+            map(&[ALG, &k, &claims(&[&[0x05, 0x20]]), TYP_PART]),
+        ),
+        (
+            "nbf not minimal",
+            map(&[ALG, &k, &claims(&[&[0x05, 0x18, 0x01]]), TYP_PART]),
+        ),
+        (
+            "nbf is text",
+            map(&[ALG, &k, &claims(&[&[0x05, 0x61, b'1']]), TYP_PART]),
+        ),
+        (
+            "nbf is tagged",
+            map(&[ALG, &k, &claims(&[&[0x05, 0xc1, 0x01]]), TYP_PART]),
         ),
         (
             "iat is tagged",
@@ -405,8 +522,11 @@ async fn malformed_outer_structures_are_refused() {
 #[tokio::test]
 async fn no_prefix_and_no_single_byte_change_opens_or_panics() {
     let claims = CwtClaims {
+        iss: Some("iss".into()),
+        sub: Some("sub".into()),
         aud: Some("aud".into()),
         exp: Some(70_000),
+        nbf: Some(10),
         iat: Some(3),
         cti: Some(vec![1, 2, 3]),
     };

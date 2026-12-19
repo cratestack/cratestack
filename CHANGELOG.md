@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### CWT claims: `CwtClaims` gains `iss`, `sub` and `nbf` (RFC 8392 claims 1, 2 and 5)
+
+**Additive; no breaking change.** `CwtClaims` now carries `iss` (1), `sub` (2) and `nbf` (5) next to `aud`, `exp`, `iat` and `cti`. The protected CWT-claims map (label 15) is still written and read in ascending label order; the strict header parser now accepts from one up to seven claims, where it accepted at most four before, and refuses any duplicate or out-of-order label. `MAX_ISS_LEN` and `MAX_SUB_LEN` (256 bytes of UTF-8 each) are new public constants, with the same non-empty and length checks `aud` already had. As before, no claim is interpreted here: `exp`/`nbf`/`iat` are not compared with a clock and `iss`/`sub`/`aud`/`cti` are not checked against expectations — that stays with the caller of `open_claims`.
+
+- **Tests:** `crates/cratestack-cose/tests/claims.rs`, `claims_interop_coset.rs` and `claims_malformed.rs` (RFC 8392 round-trip, interop and malformed/duplicate/out-of-order cases).
+
 ## 0.25.0 (2026-12-18)
 
 ### Fix: `cratestack-macros` no longer depends on the `cratestack-migrate` tool crate (ADR 0014)
