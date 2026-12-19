@@ -110,7 +110,7 @@ fn batch(shapes: &[Shape], case: &J, body: &[u8]) -> String {
             .collect()
     };
     let served: Vec<&Shape> = index("served").iter().map(|i| &shapes[*i]).collect();
-    let served = Served::new(&served).expect("a set");
+    let served = Served::new(served.iter().map(|s| (*s).clone())).expect("a set");
     let must: Vec<&str> = index("must_sign")
         .iter()
         .map(|i| shapes[*i].key())

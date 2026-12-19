@@ -101,7 +101,7 @@ fn a_batch_needs_the_same_budget_to_be_written_and_to_be_read() {
             continue;
         };
         let served: Vec<&Shape> = shapes.iter().collect();
-        let served = Served::new(&served).expect("a set");
+        let served = Served::new(served.iter().map(|s| (*s).clone())).expect("a set");
         let with = |b: u64| Limits::default().with_request_values(b);
         let b = least(1 << 20, |b| {
             read_batch(&served, &bytes, Signature::Verified, &|_| false, &with(b)).is_ok()

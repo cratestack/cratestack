@@ -46,7 +46,7 @@ struct Frame<'b> {
 /// the 401: a caller without a signature learns nothing about an operation
 /// that must be signed. Nothing runs when any group is broken.
 pub fn read_batch<'a>(
-    served: &Served<'a>,
+    served: &'a Served,
     body: &[u8],
     signature: Signature,
     must_sign: &dyn Fn(&Shape) -> bool,

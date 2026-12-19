@@ -222,7 +222,7 @@ fn batches_are_written_read_back_and_written_again() {
             continue;
         };
         let served: Vec<&Shape> = shapes.iter().collect();
-        let served = Served::new(&served).expect("a set");
+        let served = Served::new(served.iter().map(|s| (*s).clone())).expect("a set");
         let read = read_batch(&served, &bytes, Signature::Verified, &|_| false, &small())
             .unwrap_or_else(|e| panic!("case {n}: {e}"));
         for (g, (_, calls)) in read.iter().zip(&groups) {

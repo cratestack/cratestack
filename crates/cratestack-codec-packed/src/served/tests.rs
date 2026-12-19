@@ -22,17 +22,17 @@ fn two_different_shapes_with_one_prefix_are_refused_when_the_set_is_built() {
     let c = twin(&a);
     assert_eq!(a.prefix(), c.prefix());
     assert_ne!(a.digest(), c.digest());
-    assert!(Served::new(&[&a, &b]).is_ok());
+    assert!(Served::new([a.clone(), b.clone()]).is_ok());
     assert!(
-        Served::new(&[&a, &a, &b]).is_ok(),
+        Served::new([a.clone(), a.clone(), b.clone()]).is_ok(),
         "the same shape twice counts once"
     );
     assert!(matches!(
-        Served::new(&[&a, &b, &c]),
+        Served::new([a.clone(), b.clone(), c.clone()]),
         Err(ShapeError::SharedPrefix { .. })
     ));
     assert!(matches!(
-        Served::new(&[&c, &a]),
+        Served::new([c.clone(), a.clone()]),
         Err(ShapeError::SharedPrefix { .. })
     ));
 }
@@ -40,7 +40,7 @@ fn two_different_shapes_with_one_prefix_are_refused_when_the_set_is_built() {
 #[test]
 fn a_set_that_was_built_serves_each_shape_by_its_prefix() {
     let (a, b) = (shape("POST /$procs/a"), shape("POST /$procs/b"));
-    let served = Served::new(&[&a, &b]).expect("a set");
+    let served = Served::new([a.clone(), b.clone()]).expect("a set");
     let header = header_value(b.prefix());
     assert_eq!(
         select(Some(&header), &served).expect("served").key(),

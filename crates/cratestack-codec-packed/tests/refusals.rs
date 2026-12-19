@@ -23,16 +23,17 @@ fn status_of(entry: &J) -> Result<(), Refused> {
             .with_answer_values(get("answer_values", limits.answer_values()))
             .with_calls(get("calls", limits.calls()));
     }
-    let served = || -> Served<'_> {
+    let served = || -> Served {
         let shapes: Vec<&Shape> = array(entry, "served")
             .iter()
             .map(|k| table[k.as_str().expect("a key")])
             .collect();
-        Served::new(&shapes).expect("a set")
+        Served::new(shapes.iter().map(|s| (*s).clone())).expect("a set")
     };
     match text(entry, "side") {
         "request" => {
-            let shape = select(header, &served())?;
+            let set = served();
+            let shape = select(header, &set)?;
             read_request(shape, &bytes, &limits).map(|_| ())
         }
         "answer" => read_answer(table[text(entry, "op")], &bytes, &limits).map(|_| ()),
@@ -47,13 +48,8 @@ fn status_of(entry: &J) -> Result<(), Refused> {
             } else {
                 Signature::Missing
             };
-            let groups = read_batch(
-                &served(),
-                &bytes,
-                signed,
-                &|s| must.contains(&s.key()),
-                &limits,
-            )?;
+            let set = served();
+            let groups = read_batch(&set, &bytes, signed, &|s| must.contains(&s.key()), &limits)?;
             match groups
                 .iter()
                 .flat_map(|g| &g.calls)

@@ -26,7 +26,7 @@ fn check_names(entry: &J, shapes: &[(String, Shape)]) {
     if let Some(h) = header {
         assert_eq!(header_value(s.prefix()), h, "{}: header", entry["id"]);
         assert_eq!(
-            select(Some(h), &Served::new(&[s]).expect("a set"))
+            select(Some(h), &Served::new([s.clone()]).expect("a set"))
                 .expect("selected")
                 .key(),
             op
@@ -161,7 +161,7 @@ fn batch_request(entry: &J, shapes: &[(String, Shape)]) {
     let bytes = write_batch(&view, &cratestack_codec_packed::Limits::default()).expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let served: Vec<&Shape> = shapes.iter().map(|(_, s)| s).collect();
-    let served = Served::new(&served).expect("a set");
+    let served = Served::new(served.iter().map(|s| (*s).clone())).expect("a set");
     let read = read_batch(
         &served,
         &bytes,

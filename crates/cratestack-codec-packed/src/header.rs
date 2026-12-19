@@ -38,7 +38,7 @@ fn parse(header: Option<&str>) -> Result<[u8; 8], Refused> {
 /// The shape a header names among those a server serves: 400 for a header
 /// that is missing or malformed, 426 for a prefix that no served shape has.
 /// There is no fallback to names.
-pub fn select<'a>(header: Option<&str>, served: &Served<'a>) -> Result<&'a Shape, Refused> {
+pub fn select<'a>(header: Option<&str>, served: &'a Served) -> Result<&'a Shape, Refused> {
     let prefix = parse(header)?;
     served
         .get(&prefix)
