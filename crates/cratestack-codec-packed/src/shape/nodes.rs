@@ -18,12 +18,12 @@ pub(super) struct Cx {
     pub(super) open: usize,
 }
 
-/// Without the `apart` around it: with only `apart` between two wrappers, they
-/// stand directly in each other.
-fn bare(n: &Node) -> &Node {
+/// Whether an `apart` stands anywhere in a chain of wrappers.
+fn holds_apart(n: &Node) -> bool {
     match n {
-        Node::Apart(i) => bare(i),
-        other => other,
+        Node::Apart(_) => true,
+        Node::Opt(i) | Node::List(i) | Node::Patch(i) => holds_apart(i),
+        _ => false,
     }
 }
 
@@ -91,20 +91,15 @@ pub(super) fn node(cx: &mut Cx, v: &J, wrapped: usize) -> Result<Node, ShapeErro
                 return form("too many wrappers inside each other");
             }
             let inner = Box::new(node(cx, arg, wrapped + 1)?);
-            if head == "apart" && matches!(*inner, Node::Apart(_)) {
-                return form("apart directly inside apart");
+            // An `apart` stands only outermost, around a whole field or the whole
+            // answer. Below another wrapper it gives the same bytes and another digest.
+            if holds_apart(&inner) {
+                return form("an apart stands only outermost, around a whole field");
             }
-            match (head, bare(&inner)) {
+            match (head, &*inner) {
                 ("opt", Node::Opt(_)) => return form("opt directly inside opt"),
                 ("patch", Node::Patch(_)) => return form("patch directly inside patch"),
                 _ => {}
-            }
-            // The `apart` stands around the `opt`, so that the rule about a present
-            // `Json?` that holds null sees the `Json`.
-            if head == "opt"
-                && matches!(&*inner, Node::Apart(i) if matches!(**i, Node::Scalar(Scalar::Json)))
-            {
-                return form("a Json that may be null is never apart inside its opt");
             }
             match head {
                 "opt" => Node::Opt(inner),

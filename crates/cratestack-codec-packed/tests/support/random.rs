@@ -127,14 +127,8 @@ fn node(rng: &mut Rng, me: usize, count: usize, depth: usize, in_opt: bool) -> J
         4 if !in_opt => json!(["opt", node(rng, me, count, depth + 1, true)]),
         4 => leaf(rng),
         5 => json!(["list", node(rng, me, count, depth + 1, false)]),
-        6 if !in_opt => {
-            let inner = node(rng, me, count, depth + 1, false);
-            if inner[0] == "apart" {
-                inner
-            } else {
-                json!(["apart", inner])
-            }
-        }
+        // Only outermost, around a whole field: nothing below a wrapper is `apart`.
+        6 if depth == 0 => json!(["apart", node(rng, me, count, 1, in_opt)]),
         6 => leaf(rng),
         7 if me + 1 < count => json!(["struct", me + 1 + rng.below(count - me - 1)]),
         7 => json!(["list", ["struct", me]]),

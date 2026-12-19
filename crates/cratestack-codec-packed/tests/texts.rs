@@ -166,7 +166,7 @@ fn write_batch_refuses_what_write_request_refuses_for_an_open_enum() {
 }
 
 #[test]
-fn an_apart_never_stands_directly_in_an_apart() {
+fn an_apart_stands_only_outermost_around_a_whole_field() {
     let text = |node: J| {
         json!({
             "key": "POST /$procs/f", "kind": "unary", "request": ["struct", 0], "response": "Boolean",
@@ -174,11 +174,35 @@ fn an_apart_never_stands_directly_in_an_apart() {
         })
         .to_string()
     };
-    assert!(Shape::from_canonical(&text(json!(["apart", "String"]))).is_ok());
-    assert!(Shape::from_canonical(&text(json!(["apart", ["list", ["apart", "String"]]]))).is_ok());
-    let twice = Shape::from_canonical(&text(json!(["apart", ["apart", "String"]])));
+    let parses = |node: J| Shape::from_canonical(&text(node)).is_ok();
+    // Around the whole field: the bytes and the digest say that nothing in it is shared.
+    assert!(parses(json!(["apart", "String"])));
+    assert!(parses(json!(["apart", ["opt", "Int"]])));
+    assert!(parses(json!(["apart", ["list", "String"]])));
+    assert!(parses(json!(["apart", ["opt", "Json"]])));
+    // Below another wrapper it gives the same bytes and another digest.
     assert!(
-        twice.is_err(),
-        "one shape would have two texts and two digests"
+        !parses(json!(["opt", ["apart", "Int"]])),
+        "opt around apart"
+    );
+    assert!(
+        !parses(json!(["list", ["apart", "String"]])),
+        "list around apart"
+    );
+    assert!(
+        !parses(json!(["apart", ["opt", ["apart", "Int"]]])),
+        "apart around opt around apart"
+    );
+    assert!(
+        !parses(json!(["apart", ["apart", "String"]])),
+        "apart around apart"
+    );
+    assert!(
+        !parses(json!(["patch", ["apart", "Int"]])),
+        "patch around apart"
+    );
+    assert!(
+        !parses(json!(["opt", ["apart", "Json"]])),
+        "a Json that may be null is never apart inside"
     );
 }
