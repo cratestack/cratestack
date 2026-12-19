@@ -1516,6 +1516,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "cratestack-codec-packed"
+version = "0.25.0"
+dependencies = [
+ "base64 0.23.1",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "cratestack-core"
 version = "0.25.0"
 dependencies = [

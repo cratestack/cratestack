@@ -19,6 +19,7 @@ members = [
     "crates/cratestack-client-store-sqlite",
     "crates/cratestack-codec-cbor",
     "crates/cratestack-codec-json",
+    "crates/cratestack-codec-packed",
     "crates/cratestack-core",
     "crates/cratestack-cose",
     "crates/cratestack-exec",
