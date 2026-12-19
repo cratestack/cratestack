@@ -3,7 +3,7 @@
 use super::{Out, Writer};
 use crate::cbor;
 use crate::error::WriteError;
-use crate::limits::{MAX_DEPTH, MAX_DIGITS, MAX_SCALE};
+use crate::limits::{MAX_DIGITS, MAX_SCALE};
 use crate::read::{is_cuid, width};
 use crate::shape::{Node, Scalar};
 use crate::time;
@@ -104,7 +104,7 @@ impl Writer<'_> {
                 out.raw(b);
             }
             (Node::Scalar(Scalar::Json), Value::Json(b)) => {
-                if let Err(e) = cbor::check_json(b, MAX_DEPTH) {
+                if let Err(e) = cbor::check_json(b, self.limits.depth) {
                     return self.fail(e.reason);
                 }
                 self.length(out, b.len())?;

@@ -4,7 +4,6 @@ use super::read::read_batch;
 use super::{Call, is_text_key, is_uuid_text, uuid_bytes};
 use crate::error::WriteError;
 use crate::limits::Limits;
-use crate::limits::MAX_CALLS;
 use crate::shape::Shape;
 use crate::value::Value;
 use crate::write::{Out, Writer, readable};
@@ -19,10 +18,10 @@ fn fail<T>(reason: &str) -> Result<T, WriteError> {
 /// The groups in the order to run. Neighbouring groups of one operation are
 /// one group, so a batch has one spelling; a batch holds at least two calls,
 /// and no stream or subscription, because they cannot run in one.
-pub fn write_batch(groups: &[(&Shape, &[Call])]) -> Result<Vec<u8>, WriteError> {
+pub fn write_batch(groups: &[(&Shape, &[Call])], limits: &Limits) -> Result<Vec<u8>, WriteError> {
     let calls: usize = groups.iter().map(|(_, c)| c.len()).sum();
-    if calls < 2 || calls as u64 > MAX_CALLS {
-        return fail("a batch holds 2 to 1000 calls");
+    if calls < 2 || calls as u64 > limits.calls {
+        return fail("a batch holds at least 2 calls, and no more than the limit");
     }
     if groups
         .windows(2)
@@ -36,7 +35,7 @@ pub fn write_batch(groups: &[(&Shape, &[Call])]) -> Result<Vec<u8>, WriteError> 
         if calls.is_empty() || shape.is_streamed() {
             return fail("a group without calls, or of a stream");
         }
-        let body = group(shape, calls)?;
+        let body = group(shape, calls, limits)?;
         out.raw(&shape.prefix());
         out.varint(calls.len() as u128);
         out.varint(body.len() as u128);
@@ -44,12 +43,12 @@ pub fn write_batch(groups: &[(&Shape, &[Call])]) -> Result<Vec<u8>, WriteError> 
     }
     let bytes = out.into_bytes();
     let served: Vec<&Shape> = groups.iter().map(|(s, _)| *s).collect();
-    readable(read_batch(&served, &bytes, true, &|_| false, &Limits::default()).map(|_| ()))?;
+    readable(read_batch(&served, &bytes, true, &|_| false, limits).map(|_| ()))?;
     Ok(bytes)
 }
 
-fn group(shape: &Shape, calls: &[Call]) -> Result<Vec<u8>, WriteError> {
-    let mut w = Writer::new(shape);
+fn group(shape: &Shape, calls: &[Call], limits: &Limits) -> Result<Vec<u8>, WriteError> {
+    let mut w = Writer::new(shape, limits);
     let mut out = Out::new();
     let keyed = calls.iter().any(|c| c.key.is_some());
     out.bit(keyed);

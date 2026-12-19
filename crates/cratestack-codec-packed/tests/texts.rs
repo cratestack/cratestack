@@ -56,7 +56,11 @@ fn the_twelve_values_that_no_writer_sends_are_refused() {
         let written = match text(entry, "side") {
             "request" => {
                 let s = find(&shapes, text(entry, "op"));
-                write_request(s, &to_value(s, s.request().expect("request"), value, None))
+                write_request(
+                    s,
+                    &to_value(s, s.request().expect("request"), value, None),
+                    &cratestack_codec_packed::Limits::default(),
+                )
             }
             "answer" => {
                 let s = find(&shapes, text(entry, "op"));
@@ -65,6 +69,7 @@ fn the_twelve_values_that_no_writer_sends_are_refused() {
                     s,
                     sel.as_ref(),
                     &to_value(s, &answer_node(s), value, sel.as_ref()),
+                    &cratestack_codec_packed::Limits::default(),
                 )
             }
             "block" => {
@@ -75,7 +80,7 @@ fn the_twelve_values_that_no_writer_sends_are_refused() {
                     .iter()
                     .map(|r| to_value(s, &item_node(s), r, None))
                     .collect();
-                write_block(s, None, &rows)
+                write_block(s, None, &rows, &cratestack_codec_packed::Limits::default())
             }
             "batch request" => {
                 let groups: Vec<(&Shape, Vec<Call>)> = array(entry, "value")
@@ -99,7 +104,7 @@ fn the_twelve_values_that_no_writer_sends_are_refused() {
                     .collect();
                 let view: Vec<(&Shape, &[Call])> =
                     groups.iter().map(|(s, c)| (*s, c.as_slice())).collect();
-                write_batch(&view)
+                write_batch(&view, &cratestack_codec_packed::Limits::default())
             }
             other => panic!("a side nobody handles: {other}"),
         };
@@ -127,7 +132,8 @@ fn a_closed_enum_has_at_most_65536_values() {
     let s = enum_shape(65_536).expect("65,536 values");
     // The last place is 65,535: 16 bits.
     let v = Value::Struct(vec![Value::Place(65_535)]);
-    let bytes = write_request(&s, &v).expect("the last place");
+    let bytes =
+        write_request(&s, &v, &cratestack_codec_packed::Limits::default()).expect("the last place");
     assert_eq!(bytes, vec![0xff, 0xff]);
     assert_eq!(
         cratestack_codec_packed::read_request(&s, &bytes, &Default::default()),

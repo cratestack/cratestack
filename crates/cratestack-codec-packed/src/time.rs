@@ -1,4 +1,4 @@
-//! The range of `DateTime` and the choice between its two forms .
+//! The range of `DateTime` and the choice between its two forms.
 
 /// Days from 1970-01-01 to a date of the proleptic Gregorian calendar, for any
 /// year.

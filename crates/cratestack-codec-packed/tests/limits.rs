@@ -63,12 +63,20 @@ fn a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are
     let body = nested(127);
     let v = read_request(&s, &body, &l).expect("128 structs");
     assert_eq!(v, nested_value(127));
-    assert_eq!(write_request(&s, &v).expect("write"), body);
+    assert_eq!(
+        write_request(&s, &v, &cratestack_codec_packed::Limits::default()).expect("write"),
+        body
+    );
     let e = refused(read_request(&s, &nested(128), &l));
     assert_eq!((e.status, e.code), (400, "invalid_argument"));
     assert!(e.reason.contains("deeper"), "{e}");
     assert!(
-        write_request(&s, &nested_value(128)).is_err(),
+        write_request(
+            &s,
+            &nested_value(128),
+            &cratestack_codec_packed::Limits::default()
+        )
+        .is_err(),
         "the writer refuses 129 structs too"
     );
 }
@@ -151,7 +159,13 @@ fn a_hundred_and_twenty_eight_selections_are_read_and_a_hundred_and_twenty_nine_
     let l = Limits::default();
     let body = chain_bits(128);
     assert_eq!(
-        write_answer(&s, Some(&chain(128)), &chain_value(128)).expect("write"),
+        write_answer(
+            &s,
+            Some(&chain(128)),
+            &chain_value(128),
+            &cratestack_codec_packed::Limits::default()
+        )
+        .expect("write"),
         body
     );
     let (sel, v) = read_answer(&s, &body, &l).expect("128 selections");
@@ -159,7 +173,15 @@ fn a_hundred_and_twenty_eight_selections_are_read_and_a_hundred_and_twenty_nine_
     let e = refused(read_answer(&s, &chain_bits(129), &l).map(|r| r.1));
     assert_eq!(e.status, 400);
     assert!(e.reason.contains("selection"), "{e}");
-    assert!(write_answer(&s, Some(&chain(129)), &chain_value(129)).is_err());
+    assert!(
+        write_answer(
+            &s,
+            Some(&chain(129)),
+            &chain_value(129),
+            &cratestack_codec_packed::Limits::default()
+        )
+        .is_err()
+    );
 }
 
 #[test]
@@ -169,7 +191,15 @@ fn a_selection_of_everything_is_refused_and_not_written() {
         fields: vec![true],
         include: vec![None],
     };
-    assert!(write_answer(&s, Some(&all), &Value::Struct(vec![Value::Int(1)])).is_err());
+    assert!(
+        write_answer(
+            &s,
+            Some(&all),
+            &Value::Struct(vec![Value::Int(1)]),
+            &cratestack_codec_packed::Limits::default()
+        )
+        .is_err()
+    );
     let mut b = Bits::default();
     [true, true, false].into_iter().for_each(|x| b.push(x));
     assert_eq!(
@@ -275,7 +305,10 @@ fn a_closed_enum_with_one_place_takes_no_bit_and_a_byte_after_it_is_refused() {
     let l = Limits::default();
     let v = read_request(&s, &[], &l).expect("an empty body");
     assert_eq!(v, Value::Struct(vec![Value::Place(0)]));
-    assert_eq!(write_request(&s, &v).expect("write"), Vec::<u8>::new());
+    assert_eq!(
+        write_request(&s, &v, &cratestack_codec_packed::Limits::default()).expect("write"),
+        Vec::<u8>::new()
+    );
     assert_eq!(refused(read_request(&s, &[0], &l)).status, 400);
 }
 
@@ -290,7 +323,10 @@ fn shared_nulls_of_many_rows_are_counted_for_every_row() {
     let nulls = |rows: u64| [vec![0xab], varint(rows), vec![0xaa, 0x00]].concat();
     let l = Limits::default();
     let v = read_request(&s, &nulls(100), &l).expect("a hundred rows");
-    assert_eq!(write_request(&s, &v).expect("write"), nulls(100));
+    assert_eq!(
+        write_request(&s, &v, &cratestack_codec_packed::Limits::default()).expect("write"),
+        nulls(100)
+    );
     // Rows times fields (8) and the rows themselves: 9n + 1 values, and each column pays for its copies.
     for rows in [131_000, 1_000_000, 1 << 30] {
         let e = refused(read_request(&s, &nulls(rows), &l));
@@ -319,8 +355,20 @@ fn a_count_beyond_32_bits_is_a_413_or_a_422_whatever_the_width_of_usize() {
 fn the_writer_refuses_what_the_reader_would_refuse() {
     let s = one_arg(json!(["list", "Int"]), vec![]);
     let items = |n: usize| Value::Struct(vec![Value::List(vec![Value::Int(0); n])]);
-    assert!(write_request(&s, &items((1 << 20) - 1)).is_ok());
-    let e = write_request(&s, &items(1 << 20)).expect_err("one value too many for a request");
+    assert!(
+        write_request(
+            &s,
+            &items((1 << 20) - 1),
+            &cratestack_codec_packed::Limits::default()
+        )
+        .is_ok()
+    );
+    let e = write_request(
+        &s,
+        &items(1 << 20),
+        &cratestack_codec_packed::Limits::default(),
+    )
+    .expect_err("one value too many for a request");
     assert!(e.reason.contains("reader"), "{e}");
     let block = shape(
         "POST /$procs/f",
@@ -331,5 +379,35 @@ fn the_writer_refuses_what_the_reader_would_refuse() {
         json!([[[], []]]),
     );
     let rows = vec![Value::Int(0); (1 << 20) + 1];
-    assert!(cratestack_codec_packed::write_block(&block, None, &rows).is_err());
+    assert!(
+        cratestack_codec_packed::write_block(
+            &block,
+            None,
+            &rows,
+            &cratestack_codec_packed::Limits::default()
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn a_writer_takes_the_limits_of_its_reader() {
+    let s = one_arg(json!(["list", "Int"]), vec![]);
+    let long = Value::Struct(vec![Value::List(vec![Value::Int(0); (1 << 20) + 5])]);
+    let big = Limits {
+        request_values: 1 << 21,
+        ..Limits::default()
+    };
+    let bytes = write_request(&s, &long, &big).expect("a server that allows 2^21 values");
+    assert_eq!(read_request(&s, &bytes, &big), Ok(long.clone()));
+    assert!(
+        write_request(&s, &long, &Limits::default()).is_err(),
+        "the default limits refuse it"
+    );
+    let small = Limits {
+        depth: 3,
+        ..Limits::default()
+    };
+    let deep = Value::Struct(vec![Value::List(vec![Value::Int(0); 3])]);
+    assert!(write_request(&s, &deep, &small).is_ok());
 }

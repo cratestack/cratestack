@@ -28,7 +28,7 @@ fn small() -> Limits {
 fn case(rng: &mut Rng) -> (Shape, Value, Vec<u8>) {
     let shape = random_shape(rng);
     let v = value(rng, &shape, shape.request().expect("a request"), 0);
-    let bytes = write_request(&shape, &v)
+    let bytes = write_request(&shape, &v, &cratestack_codec_packed::Limits::default())
         .unwrap_or_else(|e| panic!("{e}: {v:?} for {}", shape.canonical()));
     (shape, v, bytes)
 }
@@ -42,7 +42,11 @@ fn what_is_written_is_read_back_and_written_again() {
         let read = read_request(&shape, &bytes, &Limits::default())
             .unwrap_or_else(|e| panic!("case {n}: {e}: {v:?} {} {bytes:02x?}", shape.canonical()));
         assert_eq!(read, v, "case {n}: {}", shape.canonical());
-        assert_eq!(write_request(&shape, &read).expect("write again"), bytes);
+        assert_eq!(
+            write_request(&shape, &read, &cratestack_codec_packed::Limits::default())
+                .expect("write again"),
+            bytes
+        );
         bytes_total += bytes.len();
     }
     assert!(
@@ -88,7 +92,8 @@ fn same_bytes(shape: &Shape, body: &[u8]) -> bool {
     match read_request(shape, body, &small()) {
         Ok(v) => {
             assert_eq!(
-                write_request(shape, &v).expect("what was read can be written"),
+                write_request(shape, &v, &cratestack_codec_packed::Limits::default())
+                    .expect("what was read can be written"),
                 body,
                 "{}",
                 shape.canonical()
@@ -221,7 +226,7 @@ fn batches_are_written_read_back_and_written_again() {
             groups.push((s, calls.collect()));
         }
         let view: Vec<(&Shape, &[Call])> = groups.iter().map(|(s, c)| (*s, c.as_slice())).collect();
-        let Ok(bytes) = write_batch(&view) else {
+        let Ok(bytes) = write_batch(&view, &cratestack_codec_packed::Limits::default()) else {
             continue;
         };
         let served: Vec<&Shape> = shapes.iter().collect();
@@ -251,7 +256,10 @@ fn batches_are_written_read_back_and_written_again() {
             if again.len() == groups.len() {
                 let view: Vec<(&Shape, &[Call])> =
                     again.iter().map(|(s, c)| (*s, c.as_slice())).collect();
-                assert_eq!(write_batch(&view).expect("write"), other);
+                assert_eq!(
+                    write_batch(&view, &cratestack_codec_packed::Limits::default()).expect("write"),
+                    other
+                );
             }
         }
     }
@@ -279,7 +287,11 @@ fn batch_answers_are_written_read_back_and_never_panic_when_mutated() {
                 }
             })
             .collect();
-        let bytes = write_batch_answer(&[(Some(&shape), &outcomes)]).expect("write");
+        let bytes = write_batch_answer(
+            &[(Some(&shape), &outcomes)],
+            &cratestack_codec_packed::Limits::default(),
+        )
+        .expect("write");
         let read = read_batch_answer(&[(Some(&shape), n)], &bytes, &small()).expect("read");
         assert_eq!(read, vec![outcomes.clone()]);
         for _ in 0..10 {
@@ -287,7 +299,11 @@ fn batch_answers_are_written_read_back_and_never_panic_when_mutated() {
             if let Ok(got) = read_batch_answer(&[(Some(&shape), n)], &other, &small()) {
                 let view: Vec<(Option<&Shape>, &[Outcome])> =
                     vec![(Some(&shape), got[0].as_slice())];
-                assert_eq!(write_batch_answer(&view).expect("write"), other);
+                assert_eq!(
+                    write_batch_answer(&view, &cratestack_codec_packed::Limits::default())
+                        .expect("write"),
+                    other
+                );
             }
         }
     }
@@ -339,7 +355,11 @@ fn a_guess_of_a_field_that_is_never_shared_does_not_show_in_the_size() {
         let equal: Vec<String> = (0..n).map(|_| guess.clone()).collect();
         let mut differs = equal.clone();
         differs[n - 1] = wrong;
-        let size = |s: &Shape, m: &[String]| write_request(s, &rows(m)).expect("write").len();
+        let size = |s: &Shape, m: &[String]| {
+            write_request(s, &rows(m), &cratestack_codec_packed::Limits::default())
+                .expect("write")
+                .len()
+        };
         assert_eq!(
             size(&never, &equal),
             size(&never, &differs),

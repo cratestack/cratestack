@@ -1,11 +1,11 @@
 //! The writer: a [`Value`] and a shape to the one spelling of its bytes.
 //!
-//! The writer refuses what the reader would refuse: a value outside its type,
-//! a struct deeper than 128, a selection of everything, and a body that stands
-//! for more values than the default limits allow (it reads what it wrote
-//! back to know, so the two cannot drift). Whatever it returns reads back as
-//! the same value. A server that raised its own limits still reads what a
-//! client with the default ones wrote.
+//! The writer refuses what a reader with the same `Limits` would refuse: a
+//! value outside its type, a struct deeper than the limit, a selection of
+//! everything, and a body that stands for more values than the limits allow
+//! (it reads what it wrote back to know, so the two cannot drift). Whatever it
+//! returns reads back as the same value. A server that raised its limits for an
+//! operation passes the same limits to its writer, so it can write what it reads.
 
 mod out;
 mod run;
@@ -32,15 +32,17 @@ use crate::value::{Selection, Value};
 pub(crate) struct Writer<'s> {
     pub(crate) shape: &'s Shape,
     pub(crate) path: Vec<&'s str>,
+    pub(crate) limits: Limits,
     depth: u32,
     pub(crate) holds: crate::apart::Cache,
     memo: HashMap<(usize, usize, usize), Rc<Vec<u8>>>,
 }
 
 impl<'s> Writer<'s> {
-    pub(crate) fn new(shape: &'s Shape) -> Self {
+    pub(crate) fn new(shape: &'s Shape, limits: &Limits) -> Self {
         Self {
             shape,
+            limits: *limits,
             path: Vec::new(),
             depth: 0,
             holds: HashMap::new(),
@@ -77,8 +79,8 @@ pub(crate) fn readable(read: Result<(), Refused>) -> Result<(), WriteError> {
 }
 
 /// A request, alone. A request that is `null` in the shape has no body.
-pub fn write_request(shape: &Shape, value: &Value) -> Result<Vec<u8>, WriteError> {
-    let mut w = Writer::new(shape);
+pub fn write_request(shape: &Shape, value: &Value, limits: &Limits) -> Result<Vec<u8>, WriteError> {
+    let mut w = Writer::new(shape, limits);
     let mut out = Out::new();
     match shape.request() {
         None if *value == Value::Null => {}
@@ -86,7 +88,7 @@ pub fn write_request(shape: &Shape, value: &Value) -> Result<Vec<u8>, WriteError
         Some(node) => w.run(&mut out, node, &[value], None, true)?,
     }
     let bytes = out.into_bytes();
-    readable(read_request(shape, &bytes, &Limits::default()).map(|_| ()))?;
+    readable(read_request(shape, &bytes, limits).map(|_| ()))?;
     Ok(bytes)
 }
 
@@ -95,11 +97,12 @@ pub fn write_answer(
     shape: &Shape,
     selection: Option<&Selection>,
     value: &Value,
+    limits: &Limits,
 ) -> Result<Vec<u8>, WriteError> {
     let mut out = Out::new();
-    Writer::new(shape).answer(&mut out, selection, value)?;
+    Writer::new(shape, limits).answer(&mut out, selection, value)?;
     let bytes = out.into_bytes();
-    readable(read_answer(shape, &bytes, &Limits::default()).map(|_| ()))?;
+    readable(read_answer(shape, &bytes, limits).map(|_| ()))?;
     Ok(bytes)
 }
 
@@ -109,8 +112,9 @@ pub fn write_block(
     shape: &Shape,
     selection: Option<&Selection>,
     rows: &[Value],
+    limits: &Limits,
 ) -> Result<Vec<u8>, WriteError> {
-    let mut w = Writer::new(shape);
+    let mut w = Writer::new(shape, limits);
     if rows.is_empty() {
         return w.fail("a block holds at least one item");
     }
@@ -121,6 +125,6 @@ pub fn write_block(
     let node: Node = item_node(shape);
     w.run(&mut out, &node, &refs, selection, true)?;
     let bytes = out.into_bytes();
-    readable(read_block(shape, &bytes, &Limits::default()).map(|_| ()))?;
+    readable(read_block(shape, &bytes, limits).map(|_| ()))?;
     Ok(bytes)
 }

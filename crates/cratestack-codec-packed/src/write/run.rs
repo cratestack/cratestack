@@ -6,7 +6,6 @@ use std::rc::Rc;
 use super::{Out, Writer};
 use crate::apart;
 use crate::error::WriteError;
-use crate::limits::MAX_DEPTH;
 use crate::members::members;
 use crate::shape::Node;
 use crate::value::{Selection, Value};
@@ -106,7 +105,7 @@ impl<'s> Writer<'s> {
             }
         }
         self.depth += 1;
-        if self.depth > MAX_DEPTH {
+        if self.depth > self.limits.depth {
             return self.fail("the value nests deeper than 128 structs");
         }
         for (at, m) in inside.iter().enumerate() {

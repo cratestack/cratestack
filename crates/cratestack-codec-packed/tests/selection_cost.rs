@@ -116,7 +116,13 @@ fn a_selection_is_worked_out_once_for_each_node_and_not_once_for_each_list() {
     let root = Value::Struct(vec![Value::List((0..rows).map(kid).collect())]);
     let answer = Value::List(vec![root.clone(), root]);
     let started = Instant::now();
-    let bytes = write_answer(&s, Some(&sel), &answer).expect("write");
+    let bytes = write_answer(
+        &s,
+        Some(&sel),
+        &answer,
+        &cratestack_codec_packed::Limits::default(),
+    )
+    .expect("write");
     let wrote = started.elapsed();
     let started = Instant::now();
     let (sel2, read) = read_answer(&s, &bytes, &Limits::default()).expect("read");

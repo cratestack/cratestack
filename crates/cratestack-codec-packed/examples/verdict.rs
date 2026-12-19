@@ -61,15 +61,38 @@ fn single(shape: &Shape, side: &str, body: &[u8]) -> String {
         |r: Result<Vec<u8>, cratestack_codec_packed::WriteError>| r.map_err(|e| e.to_string());
     match side {
         "request" => match read_request(shape, body, &limits) {
-            Ok(v) => verdict(again(write_request(shape, &v)), body),
+            Ok(v) => verdict(
+                again(write_request(
+                    shape,
+                    &v,
+                    &cratestack_codec_packed::Limits::default(),
+                )),
+                body,
+            ),
             Err(e) => refused(e),
         },
         "answer" => match read_answer(shape, body, &limits) {
-            Ok((sel, v)) => verdict(again(write_answer(shape, sel.as_ref(), &v)), body),
+            Ok((sel, v)) => verdict(
+                again(write_answer(
+                    shape,
+                    sel.as_ref(),
+                    &v,
+                    &cratestack_codec_packed::Limits::default(),
+                )),
+                body,
+            ),
             Err(e) => refused(e),
         },
         "block" => match read_block(shape, body, &limits) {
-            Ok((sel, rows)) => verdict(again(write_block(shape, sel.as_ref(), &rows)), body),
+            Ok((sel, rows)) => verdict(
+                again(write_block(
+                    shape,
+                    sel.as_ref(),
+                    &rows,
+                    &cratestack_codec_packed::Limits::default(),
+                )),
+                body,
+            ),
             Err(e) => refused(e),
         },
         other => panic!("unknown side {other}"),
@@ -122,7 +145,10 @@ fn batch(shapes: &[Shape], case: &J, body: &[u8]) -> String {
         })
         .collect();
     let view: Vec<(&Shape, &[Call])> = owned.iter().map(|(s, c)| (*s, c.as_slice())).collect();
-    verdict(write_batch(&view).map_err(|e| e.to_string()), body)
+    verdict(
+        write_batch(&view, &cratestack_codec_packed::Limits::default()).map_err(|e| e.to_string()),
+        body,
+    )
 }
 
 fn batch_answer(shapes: &[Shape], case: &J, body: &[u8]) -> String {
@@ -144,7 +170,11 @@ fn batch_answer(shapes: &[Shape], case: &J, body: &[u8]) -> String {
                 .zip(&groups)
                 .map(|((s, _), g)| (*s, g.as_slice()))
                 .collect();
-            verdict(write_batch_answer(&view).map_err(|e| e.to_string()), body)
+            verdict(
+                write_batch_answer(&view, &cratestack_codec_packed::Limits::default())
+                    .map_err(|e| e.to_string()),
+                body,
+            )
         }
         Err(e) => refused(e),
     }

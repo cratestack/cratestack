@@ -3,7 +3,7 @@
 
 use crate::cbor;
 use crate::error::{Refused, WriteError};
-use crate::limits::{Budget, Limits, MAX_DEPTH};
+use crate::limits::{Budget, Limits};
 use crate::read::{Cursor, Reader};
 use crate::shape::Shape;
 use crate::value::{Selection, Value};
@@ -47,7 +47,10 @@ fn head_of_text(b: &mut Vec<u8>, len: usize) {
 /// One entry for each group the request had, in order: its shape (`None` for
 /// a digest the server did not know, whose calls all failed) and the outcome
 /// of each call.
-pub fn write_batch_answer(groups: &[(Option<&Shape>, &[Outcome])]) -> Result<Vec<u8>, WriteError> {
+pub fn write_batch_answer(
+    groups: &[(Option<&Shape>, &[Outcome])],
+    limits: &Limits,
+) -> Result<Vec<u8>, WriteError> {
     let mut out = Out::new();
     for (shape, outcomes) in groups {
         if outcomes.is_empty() {
@@ -73,11 +76,11 @@ pub fn write_batch_answer(groups: &[(Option<&Shape>, &[Outcome])]) -> Result<Vec
                 Outcome::Ok(value) => (None, value),
                 Outcome::Failed(_) => continue,
             };
-            Writer::new(shape).answer(&mut out, sel, value)?;
+            Writer::new(shape, limits).answer(&mut out, sel, value)?;
         }
         for o in outcomes.iter() {
             if let Outcome::Failed(b) = o {
-                cbor::check_error(b, MAX_DEPTH).map_err(|e| WriteError {
+                cbor::check_error(b, limits.depth).map_err(|e| WriteError {
                     path: String::new(),
                     reason: e.reason,
                 })?;
@@ -88,7 +91,7 @@ pub fn write_batch_answer(groups: &[(Option<&Shape>, &[Outcome])]) -> Result<Vec
     }
     let bytes = out.into_bytes();
     let asked: Vec<(Option<&Shape>, usize)> = groups.iter().map(|(s, o)| (*s, o.len())).collect();
-    readable(read_batch_answer(&asked, &bytes, &Limits::default()).map(|_| ()))?;
+    readable(read_batch_answer(&asked, &bytes, limits).map(|_| ()))?;
     Ok(bytes)
 }
 

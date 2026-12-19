@@ -43,11 +43,15 @@ fn request(entry: &J, shapes: &[(String, Shape)]) {
     let s = find(shapes, text(entry, "op"));
     let node = s.request().expect("a request");
     let value = to_value(s, node, &entry["value"], None);
-    let bytes = write_request(s, &value).expect("write");
+    let bytes =
+        write_request(s, &value, &cratestack_codec_packed::Limits::default()).expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let read = read_request(s, &bytes, &LIMITS).expect("read");
     assert_eq!(read, value, "{}: value", entry["id"]);
-    assert_eq!(write_request(s, &read).expect("write again"), bytes);
+    assert_eq!(
+        write_request(s, &read, &cratestack_codec_packed::Limits::default()).expect("write again"),
+        bytes
+    );
 }
 
 fn answer(entry: &J, shapes: &[(String, Shape)]) {
@@ -58,7 +62,13 @@ fn answer(entry: &J, shapes: &[(String, Shape)]) {
         None
     };
     let value = to_value(s, &answer_node(s), &entry["value"], sel.as_ref());
-    let bytes = write_answer(s, sel.as_ref(), &value).expect("write");
+    let bytes = write_answer(
+        s,
+        sel.as_ref(),
+        &value,
+        &cratestack_codec_packed::Limits::default(),
+    )
+    .expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let (sel2, read) = read_answer(s, &bytes, &LIMITS).expect("read");
     assert_eq!(
@@ -68,7 +78,13 @@ fn answer(entry: &J, shapes: &[(String, Shape)]) {
         entry["id"]
     );
     assert_eq!(
-        write_answer(s, sel2.as_ref(), &read).expect("write again"),
+        write_answer(
+            s,
+            sel2.as_ref(),
+            &read,
+            &cratestack_codec_packed::Limits::default()
+        )
+        .expect("write again"),
         bytes
     );
 }
@@ -83,12 +99,24 @@ fn block(entry: &J, shapes: &[(String, Shape)]) {
         .iter()
         .map(|r| to_value(s, &item, r, sel.as_ref()))
         .collect();
-    let bytes = write_block(s, sel.as_ref(), &rows).expect("write");
+    let bytes = write_block(
+        s,
+        sel.as_ref(),
+        &rows,
+        &cratestack_codec_packed::Limits::default(),
+    )
+    .expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let (sel2, read) = read_block(s, &bytes, &LIMITS).expect("read");
     assert_eq!((sel2.as_ref(), &read), (sel.as_ref(), &rows));
     assert_eq!(
-        write_block(s, sel2.as_ref(), &read).expect("write again"),
+        write_block(
+            s,
+            sel2.as_ref(),
+            &read,
+            &cratestack_codec_packed::Limits::default()
+        )
+        .expect("write again"),
         bytes
     );
 }
@@ -132,7 +160,7 @@ fn batch_request(entry: &J, shapes: &[(String, Shape)]) {
         })
         .collect();
     let view: Vec<(&Shape, &[Call])> = groups.iter().map(|(s, c)| (*s, c.as_slice())).collect();
-    let bytes = write_batch(&view).expect("write");
+    let bytes = write_batch(&view, &cratestack_codec_packed::Limits::default()).expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let served: Vec<&Shape> = shapes.iter().map(|(_, s)| s).collect();
     let read = read_batch(&served, &bytes, true, &|_| false, &LIMITS).expect("read");
@@ -150,7 +178,10 @@ fn batch_request(entry: &J, shapes: &[(String, Shape)]) {
         again.push((g.shape.expect("a shape"), got));
     }
     let view: Vec<(&Shape, &[Call])> = again.iter().map(|(s, c)| (*s, c.as_slice())).collect();
-    assert_eq!(write_batch(&view).expect("write again"), bytes);
+    assert_eq!(
+        write_batch(&view, &cratestack_codec_packed::Limits::default()).expect("write again"),
+        bytes
+    );
 }
 
 fn outcome(s: &Shape, j: &J) -> Outcome {
@@ -196,7 +227,8 @@ fn batch_answer(entry: &J, shapes: &[(String, Shape)]) {
         .zip(&groups)
         .map(|((s, _), g)| (*s, g.as_slice()))
         .collect();
-    let bytes = write_batch_answer(&view).expect("write");
+    let bytes =
+        write_batch_answer(&view, &cratestack_codec_packed::Limits::default()).expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let read = read_batch_answer(&asked, &bytes, &LIMITS).expect("read");
     assert_eq!(read, groups, "{}: outcomes", entry["id"]);
@@ -210,7 +242,7 @@ fn every_example_is_written_to_its_bytes_and_read_back() {
     for entry in array(&data, "vectors") {
         let side = text(entry, "side");
         if side == "stream" {
-            // Signed streams belong to the signature and the chain: the signature and the chain.
+            // Signed streams belong to the signature and the chain, not to this crate.
             skipped.push(text(entry, "id").to_owned());
             continue;
         }

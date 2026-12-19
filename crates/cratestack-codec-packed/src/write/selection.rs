@@ -2,7 +2,6 @@
 
 use super::{Out, Writer};
 use crate::error::WriteError;
-use crate::limits::MAX_DEPTH;
 use crate::members::relation_target;
 use crate::value::Selection;
 
@@ -37,7 +36,7 @@ impl Writer<'_> {
         sel: &Selection,
         level: u32,
     ) -> Result<(), WriteError> {
-        if level > MAX_DEPTH {
+        if level > self.limits.depth {
             return self.fail("a selection nests deeper than 128");
         }
         let Some(def) = self.shape.def(row) else {
