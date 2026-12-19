@@ -14,6 +14,12 @@ pub fn header_value(prefix: [u8; 8]) -> String {
     URL_SAFE_NO_PAD.encode(prefix)
 }
 
+/// The header of a batch: it names the version of the batch, not an operation,
+/// so no client writes its text by hand.
+pub fn batch_header_value() -> String {
+    header_value(digest::batch_prefix())
+}
+
 /// The prefix a header holds. One spelling only: a value that decodes but
 /// would be written another way is malformed.
 fn parse(header: Option<&str>) -> Result<[u8; 8], Refused> {

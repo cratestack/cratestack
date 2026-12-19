@@ -31,7 +31,7 @@ pub use batch::{
 };
 pub use digest::call_fingerprint;
 pub use error::{Refused, ShapeError, WriteError};
-pub use header::{check_batch_header, header_value, select};
+pub use header::{batch_header_value, check_batch_header, header_value, select};
 pub use limits::Limits;
 pub use read::{read_answer, read_block, read_request};
 pub use served::Served;

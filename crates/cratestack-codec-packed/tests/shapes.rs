@@ -83,3 +83,11 @@ fn the_digest_moves_with_the_text_and_with_nothing_else() {
     let (a, b) = (Shape::from_canonical(a), Shape::from_canonical(&b));
     assert_ne!(a.expect("a").digest(), b.expect("b").digest());
 }
+
+#[test]
+fn the_header_of_a_batch_is_made_by_the_crate() {
+    use cratestack_codec_packed::{batch_header_value, check_batch_header};
+    let header = batch_header_value();
+    assert_eq!(header, "SbzzP4qhQoo");
+    assert!(check_batch_header(Some(&header)).is_ok());
+}
