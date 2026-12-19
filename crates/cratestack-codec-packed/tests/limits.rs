@@ -55,7 +55,6 @@ fn nested_value(levels: usize) -> Value {
     Value::Struct(vec![v])
 }
 
-#[test]
 fn a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are_not() {
     let s = node_shape();
     let l = Limits::default();
@@ -81,7 +80,6 @@ fn a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are
     );
 }
 
-#[test]
 fn a_limit_of_depth_is_the_limit_the_reader_is_given() {
     let s = node_shape();
     let l = Limits {
@@ -153,7 +151,6 @@ fn chain_bits(levels: usize) -> Vec<u8> {
     b.bytes
 }
 
-#[test]
 fn a_hundred_and_twenty_eight_selections_are_read_and_a_hundred_and_twenty_nine_are_not() {
     let s = cat();
     let l = Limits::default();
@@ -184,7 +181,6 @@ fn a_hundred_and_twenty_eight_selections_are_read_and_a_hundred_and_twenty_nine_
     );
 }
 
-#[test]
 fn a_selection_of_everything_is_refused_and_not_written() {
     let s = cat();
     let all = Selection {
@@ -215,7 +211,6 @@ fn ints(n: u64) -> Vec<u8> {
     body
 }
 
-#[test]
 fn the_budget_is_spent_by_items_and_it_runs_out_after_its_last_value() {
     let s = one_arg(json!(["list", "Int"]), vec![]);
     let l = Limits::default();
@@ -226,7 +221,6 @@ fn the_budget_is_spent_by_items_and_it_runs_out_after_its_last_value() {
     assert_eq!((e.status, e.code), (413, "invalid_argument"));
 }
 
-#[test]
 fn a_decimal_costs_its_two_and_the_list_item_around_it() {
     let s = one_arg(json!(["list", "Decimal"]), vec![]);
     let l = Limits::default();
@@ -244,7 +238,6 @@ fn a_decimal_costs_its_two_and_the_list_item_around_it() {
     );
 }
 
-#[test]
 fn the_budget_of_an_answer_is_larger_than_the_one_of_a_request() {
     let s = shape(
         "POST /$procs/f",
@@ -273,7 +266,6 @@ fn json_body(cbor: &[u8]) -> Vec<u8> {
     body
 }
 
-#[test]
 fn json_stands_inside_128_arrays_and_an_empty_one_inside_that_is_allowed() {
     let s = one_arg(json!("Json"), vec![]);
     let l = Limits::default();
@@ -296,7 +288,6 @@ fn json_stands_inside_128_arrays_and_an_empty_one_inside_that_is_allowed() {
     assert!(read_request(&s, &wrapped(127, &[0x81, 0x01]), &l).is_ok());
 }
 
-#[test]
 fn a_closed_enum_with_one_place_takes_no_bit_and_a_byte_after_it_is_refused() {
     let s = one_arg(json!(["enum", ["one"]]), vec![]);
     assert!(
@@ -314,7 +305,6 @@ fn a_closed_enum_with_one_place_takes_no_bit_and_a_byte_after_it_is_refused() {
 
 /// `type W { f0 Int? ... f7 Int? }`, `procedure f(x: W[]): Boolean`: every column of
 /// every row absent, which costs seven bytes for any number of rows.
-#[test]
 fn shared_nulls_of_many_rows_are_counted_for_every_row() {
     let eight: Vec<_> = (0..8)
         .map(|i| json!([format!("f{i}"), ["opt", "Int"]]))
@@ -336,7 +326,6 @@ fn shared_nulls_of_many_rows_are_counted_for_every_row() {
 
 /// The status of a count must not depend on the width of `usize`: these gave
 /// 400 for a count of 2^33 on a 32-bit target (checked there with node).
-#[test]
 fn a_count_beyond_32_bits_is_a_413_or_a_422_whatever_the_width_of_usize() {
     let s = one_arg(json!(["list", "Int"]), vec![]);
     let l = Limits::default();
@@ -357,7 +346,6 @@ fn a_count_beyond_32_bits_is_a_413_or_a_422_whatever_the_width_of_usize() {
     assert_eq!(e.status, 422);
 }
 
-#[test]
 fn the_writer_refuses_what_the_reader_would_refuse() {
     let s = one_arg(json!(["list", "Int"]), vec![]);
     let items = |n: usize| Value::Struct(vec![Value::List(vec![Value::Int(0); n])]);
@@ -396,7 +384,6 @@ fn the_writer_refuses_what_the_reader_would_refuse() {
     );
 }
 
-#[test]
 fn a_writer_takes_the_limits_of_its_reader() {
     let s = one_arg(json!(["list", "Int"]), vec![]);
     let long = Value::Struct(vec![Value::List(vec![Value::Int(0); (1 << 20) + 5])]);
@@ -416,4 +403,105 @@ fn a_writer_takes_the_limits_of_its_reader() {
     };
     let deep = Value::Struct(vec![Value::List(vec![Value::Int(0); 3])]);
     assert!(write_request(&s, &deep, &small).is_ok());
+}
+
+/// Each test runs in a child with a cap on memory (see `support::capped`).
+mod run {
+    #[test]
+    fn a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are_not() {
+        crate::support::capped::run("run::a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are_not", super::a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are_not);
+    }
+
+    #[test]
+    fn a_limit_of_depth_is_the_limit_the_reader_is_given() {
+        crate::support::capped::run(
+            "run::a_limit_of_depth_is_the_limit_the_reader_is_given",
+            super::a_limit_of_depth_is_the_limit_the_reader_is_given,
+        );
+    }
+
+    #[test]
+    fn a_hundred_and_twenty_eight_selections_are_read_and_a_hundred_and_twenty_nine_are_not() {
+        crate::support::capped::run("run::a_hundred_and_twenty_eight_selections_are_read_and_a_hundred_and_twenty_nine_are_not", super::a_hundred_and_twenty_eight_selections_are_read_and_a_hundred_and_twenty_nine_are_not);
+    }
+
+    #[test]
+    fn a_selection_of_everything_is_refused_and_not_written() {
+        crate::support::capped::run(
+            "run::a_selection_of_everything_is_refused_and_not_written",
+            super::a_selection_of_everything_is_refused_and_not_written,
+        );
+    }
+
+    #[test]
+    fn the_budget_is_spent_by_items_and_it_runs_out_after_its_last_value() {
+        crate::support::capped::run(
+            "run::the_budget_is_spent_by_items_and_it_runs_out_after_its_last_value",
+            super::the_budget_is_spent_by_items_and_it_runs_out_after_its_last_value,
+        );
+    }
+
+    #[test]
+    fn a_decimal_costs_its_two_and_the_list_item_around_it() {
+        crate::support::capped::run(
+            "run::a_decimal_costs_its_two_and_the_list_item_around_it",
+            super::a_decimal_costs_its_two_and_the_list_item_around_it,
+        );
+    }
+
+    #[test]
+    fn the_budget_of_an_answer_is_larger_than_the_one_of_a_request() {
+        crate::support::capped::run(
+            "run::the_budget_of_an_answer_is_larger_than_the_one_of_a_request",
+            super::the_budget_of_an_answer_is_larger_than_the_one_of_a_request,
+        );
+    }
+
+    #[test]
+    fn json_stands_inside_128_arrays_and_an_empty_one_inside_that_is_allowed() {
+        crate::support::capped::run(
+            "run::json_stands_inside_128_arrays_and_an_empty_one_inside_that_is_allowed",
+            super::json_stands_inside_128_arrays_and_an_empty_one_inside_that_is_allowed,
+        );
+    }
+
+    #[test]
+    fn a_closed_enum_with_one_place_takes_no_bit_and_a_byte_after_it_is_refused() {
+        crate::support::capped::run(
+            "run::a_closed_enum_with_one_place_takes_no_bit_and_a_byte_after_it_is_refused",
+            super::a_closed_enum_with_one_place_takes_no_bit_and_a_byte_after_it_is_refused,
+        );
+    }
+
+    #[test]
+    fn shared_nulls_of_many_rows_are_counted_for_every_row() {
+        crate::support::capped::run(
+            "run::shared_nulls_of_many_rows_are_counted_for_every_row",
+            super::shared_nulls_of_many_rows_are_counted_for_every_row,
+        );
+    }
+
+    #[test]
+    fn a_count_beyond_32_bits_is_a_413_or_a_422_whatever_the_width_of_usize() {
+        crate::support::capped::run(
+            "run::a_count_beyond_32_bits_is_a_413_or_a_422_whatever_the_width_of_usize",
+            super::a_count_beyond_32_bits_is_a_413_or_a_422_whatever_the_width_of_usize,
+        );
+    }
+
+    #[test]
+    fn the_writer_refuses_what_the_reader_would_refuse() {
+        crate::support::capped::run(
+            "run::the_writer_refuses_what_the_reader_would_refuse",
+            super::the_writer_refuses_what_the_reader_would_refuse,
+        );
+    }
+
+    #[test]
+    fn a_writer_takes_the_limits_of_its_reader() {
+        crate::support::capped::run(
+            "run::a_writer_takes_the_limits_of_its_reader",
+            super::a_writer_takes_the_limits_of_its_reader,
+        );
+    }
 }

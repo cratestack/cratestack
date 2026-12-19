@@ -9,6 +9,17 @@ use crate::members::members;
 use crate::shape::{Node, Shape};
 use crate::value::Selection;
 
+#[cfg(test)]
+thread_local! {
+    /// How many nodes of a selection were walked: once for each of them, however
+    /// many lists of rows ask. Counted in steps, so that a test does not depend on
+    /// how fast the machine is or how the crate was built.
+    static WALKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(test)]
+mod tests;
+
 /// What was worked out for the nodes of one selection. The key is where the
 /// node of the shape and the node of the selection stand, which stay put
 /// while one answer is read or written; clear it between two answers.
@@ -61,6 +72,8 @@ fn holds_in(
             if let Some(known) = cache.get(&key) {
                 return *known;
             }
+            #[cfg(test)]
+            WALKED.with(|w| w.set(w.get() + 1));
             // A model row starts a selection of its own: nothing above it is on the path.
             let found = members(shape, node, Some(sel))
                 .iter()

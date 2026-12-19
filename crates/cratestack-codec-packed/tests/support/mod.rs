@@ -3,6 +3,7 @@
 #![allow(dead_code)]
 
 pub mod build;
+pub mod capped;
 pub mod json;
 pub mod random;
 pub mod rng;

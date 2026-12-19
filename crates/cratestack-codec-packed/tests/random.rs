@@ -33,7 +33,6 @@ fn case(rng: &mut Rng) -> (Shape, Value, Vec<u8>) {
     (shape, v, bytes)
 }
 
-#[test]
 fn what_is_written_is_read_back_and_written_again() {
     let mut rng = Rng::new(1);
     let mut bytes_total = 0;
@@ -107,7 +106,6 @@ fn same_bytes(shape: &Shape, body: &[u8]) -> bool {
     }
 }
 
-#[test]
 fn mutated_bytes_never_panic_and_what_is_accepted_is_written_again() {
     let mut rng = Rng::new(2);
     let (mut accepted, mut refused) = (0, 0);
@@ -128,7 +126,6 @@ fn mutated_bytes_never_panic_and_what_is_accepted_is_written_again() {
     );
 }
 
-#[test]
 fn random_bytes_never_panic_and_what_is_accepted_is_written_again() {
     let mut rng = Rng::new(3);
     let (mut accepted, mut refused) = (0, 0);
@@ -155,7 +152,6 @@ fn random_bytes_never_panic_and_what_is_accepted_is_written_again() {
     );
 }
 
-#[test]
 fn no_change_of_one_bit_reads_as_the_same_value() {
     let mut rng = Rng::new(4);
     let mut flipped = 0;
@@ -176,7 +172,6 @@ fn no_change_of_one_bit_reads_as_the_same_value() {
     assert!(flipped > 5_000, "{flipped}");
 }
 
-#[test]
 fn deep_nesting_and_huge_counts_are_refused_without_memory_for_them() {
     let mut rng = Rng::new(5);
     for _ in 0..500 {
@@ -198,7 +193,6 @@ fn call(rng: &mut Rng, shape: &Shape, key: Option<&str>) -> Call {
     }
 }
 
-#[test]
 fn batches_are_written_read_back_and_written_again() {
     let mut rng = Rng::new(6);
     let keys = [
@@ -266,7 +260,6 @@ fn batches_are_written_read_back_and_written_again() {
     }
 }
 
-#[test]
 fn batch_answers_are_written_read_back_and_never_panic_when_mutated() {
     let mut rng = Rng::new(7);
     for _ in 0..300 {
@@ -340,7 +333,6 @@ fn rows(mails: &[String]) -> Value {
     )])
 }
 
-#[test]
 fn a_guess_of_a_field_that_is_never_shared_does_not_show_in_the_size() {
     let (never, plain) = (mail_shape(true), mail_shape(false));
     let mut rng = Rng::new(8);
@@ -373,6 +365,73 @@ fn a_guess_of_a_field_that_is_never_shared_does_not_show_in_the_size() {
         assert!(
             size(&plain, &equal) < size(&never, &equal),
             "and are smaller than with it"
+        );
+    }
+}
+
+/// Each test runs in a child with a cap on memory (see `support::capped`).
+mod run {
+    #[test]
+    fn what_is_written_is_read_back_and_written_again() {
+        crate::support::capped::run(
+            "run::what_is_written_is_read_back_and_written_again",
+            super::what_is_written_is_read_back_and_written_again,
+        );
+    }
+
+    #[test]
+    fn mutated_bytes_never_panic_and_what_is_accepted_is_written_again() {
+        crate::support::capped::run(
+            "run::mutated_bytes_never_panic_and_what_is_accepted_is_written_again",
+            super::mutated_bytes_never_panic_and_what_is_accepted_is_written_again,
+        );
+    }
+
+    #[test]
+    fn random_bytes_never_panic_and_what_is_accepted_is_written_again() {
+        crate::support::capped::run(
+            "run::random_bytes_never_panic_and_what_is_accepted_is_written_again",
+            super::random_bytes_never_panic_and_what_is_accepted_is_written_again,
+        );
+    }
+
+    #[test]
+    fn no_change_of_one_bit_reads_as_the_same_value() {
+        crate::support::capped::run(
+            "run::no_change_of_one_bit_reads_as_the_same_value",
+            super::no_change_of_one_bit_reads_as_the_same_value,
+        );
+    }
+
+    #[test]
+    fn deep_nesting_and_huge_counts_are_refused_without_memory_for_them() {
+        crate::support::capped::run(
+            "run::deep_nesting_and_huge_counts_are_refused_without_memory_for_them",
+            super::deep_nesting_and_huge_counts_are_refused_without_memory_for_them,
+        );
+    }
+
+    #[test]
+    fn batches_are_written_read_back_and_written_again() {
+        crate::support::capped::run(
+            "run::batches_are_written_read_back_and_written_again",
+            super::batches_are_written_read_back_and_written_again,
+        );
+    }
+
+    #[test]
+    fn batch_answers_are_written_read_back_and_never_panic_when_mutated() {
+        crate::support::capped::run(
+            "run::batch_answers_are_written_read_back_and_never_panic_when_mutated",
+            super::batch_answers_are_written_read_back_and_never_panic_when_mutated,
+        );
+    }
+
+    #[test]
+    fn a_guess_of_a_field_that_is_never_shared_does_not_show_in_the_size() {
+        crate::support::capped::run(
+            "run::a_guess_of_a_field_that_is_never_shared_does_not_show_in_the_size",
+            super::a_guess_of_a_field_that_is_never_shared_does_not_show_in_the_size,
         );
     }
 }

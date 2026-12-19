@@ -45,7 +45,7 @@ pub fn read_batch<'a>(
     if !signed
         && frame
             .iter()
-            .any(|f| served.get(&f.prefix).is_some_and(|s| must_sign(s)))
+            .any(|f| served.get(&f.prefix).is_some_and(must_sign))
     {
         return Err(Refused::unauthenticated());
     }

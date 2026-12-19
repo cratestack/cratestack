@@ -74,7 +74,6 @@ fn status_of(entry: &J) -> Result<(), Refused> {
     }
 }
 
-#[test]
 fn every_counterexample_is_refused_with_its_status() {
     let data = support::load();
     let all = array(&data, "counterexamples");
@@ -82,7 +81,7 @@ fn every_counterexample_is_refused_with_its_status() {
     let (mut done, mut skipped) = (0, Vec::new());
     for entry in all {
         if text(entry, "side") == "stream" {
-            // A signed stream is judged by the chain, not by the reader: the signature and the chain.
+            // A signed stream is judged by the chain, not by the reader.
             skipped.push(text(entry, "id").to_owned());
             continue;
         }
@@ -105,4 +104,15 @@ fn every_counterexample_is_refused_with_its_status() {
         "the three signed streams are skipped by name"
     );
     assert_eq!(done, 63);
+}
+
+/// Each test runs in a child with a cap on memory (see `support::capped`).
+mod run {
+    #[test]
+    fn every_counterexample_is_refused_with_its_status() {
+        crate::support::capped::run(
+            "run::every_counterexample_is_refused_with_its_status",
+            super::every_counterexample_is_refused_with_its_status,
+        );
+    }
 }
