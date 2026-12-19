@@ -21,7 +21,7 @@ use crate::wire;
 /// `iss`, `sub` or `aud` match expectations, and whether the `cti` was
 /// already accepted are the caller's to enforce on the returned
 /// [`claims`](OpenedClaims::claims). An object with no `exp` never expires,
-/// expires, and the same bytes open as many times as they are presented.
+/// and the same bytes open as many times as they are presented.
 ///
 /// Anything but an exact match of this profile is [`ClaimsError::Malformed`]
 /// (checked before any key is looked up): an untagged or non-`COSE_Sign1`

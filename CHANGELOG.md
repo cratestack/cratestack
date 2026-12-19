@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### CWT claims: `CwtClaims` gains `iss`, `sub` and `nbf` (RFC 8392 claims 1, 2 and 5)
+
+**Additive; no breaking change.** `CwtClaims` now carries `iss` (1), `sub` (2) and `nbf` (5) next to `aud`, `exp`, `iat` and `cti`. The protected CWT-claims map (label 15) is still written and read in ascending label order; the strict header parser now accepts from one up to seven claims, where it accepted at most four before, and refuses any duplicate or out-of-order label. `MAX_ISS_LEN` and `MAX_SUB_LEN` (256 bytes of UTF-8 each) are new public constants, with the same non-empty and length checks `aud` already had. As before, no claim is interpreted here: `exp`/`nbf`/`iat` are not compared with a clock and `iss`/`sub`/`aud`/`cti` are not checked against expectations — that stays with the caller of `open_claims`.
+
+- **Tests:** `crates/cratestack-cose/tests/claims.rs`, `claims_interop_coset.rs` and `claims_malformed.rs` (RFC 8392 round-trip, interop and malformed/duplicate/out-of-order cases).
+
 ### Fix: `cratestack check` refuses the policy string literals the macros refuse (#1392)
 
 **Fix; no behaviour change for a schema that compiles.** Refs #1392. Since #1572 a policy literal holding `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash or a quote of the other kind, or never closed, is a compile error in the macros, but `cratestack check` still printed `schema OK` for it. `check` now reads every model and view `@@allow`/`@@deny` and every procedure, subscription and query `@allow`/`@deny` with the macros' own reader (`cratestack_policy::parse_policy_ast`) and fails with the same message, in human and `--format json` output (exit 1), at the attribute's file and line. It lives in the CLI, not the parser, because `cratestack-parser` is L0 and `cratestack-policy` is L1 (`docs/adr/layers.toml`). `cratestack-parser` gains `LoadedSchema::error_at` so a check outside the parser reports through the same renderer. `cratestack contract ops` is unchanged: it still lists such a rule under `unanalysed`.
