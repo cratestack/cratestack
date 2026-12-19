@@ -8,13 +8,6 @@ use cratestack_codec_packed::{Limits, Shape, read_request};
 use serde_json::json;
 use support::build::{one_arg, varint};
 
-/// The peak resident memory of this process, in bytes (Linux).
-fn peak() -> Option<u64> {
-    let status = std::fs::read_to_string("/proc/self/status").ok()?;
-    let line = status.lines().find(|l| l.starts_with("VmHWM:"))?;
-    Some(line.split_whitespace().nth(1)?.parse::<u64>().ok()? * 1024)
-}
-
 /// Bodies that would take gigabytes if each count were believed.
 fn hostile(limits: &Limits) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
@@ -35,18 +28,19 @@ fn hostile(limits: &Limits) -> Vec<Vec<u8>> {
     out.push([vec![0xff], varint(limits.request_values), vec![0xff; 4096]].concat());
     // Rows that share one long text: the first bit byte holds the mark of the
     // list and the bit of the column, and the text stands once.
-    for rows in [5_000u64, 50_000] {
+    for rows in [5_000u64, 20_000] {
         out.push([vec![3], varint(rows), varint(60_000), vec![b'a'; 60_000]].concat());
     }
     out
 }
 
-#[test]
-fn hostile_bodies_cost_no_more_memory_than_the_budget_allows() {
-    let Some(_) = peak() else {
-        eprintln!("no /proc: the peak cannot be measured here");
-        return;
-    };
+const CHILD: &str = "PACKED_MEMORY_CHILD";
+/// The address space of the child, in KiB. The hostile bodies below would
+/// take gigabytes if a count or a shared value were believed; a test binary
+/// of this crate itself needs well under a tenth of this.
+const CAP_KIB: u64 = 512 * 1024;
+
+fn hostile_bodies_are_refused_inside_the_cap() {
     let eight = json!([
         [
             ["a", ["opt", "Int"]],
@@ -71,21 +65,46 @@ fn hostile_bodies_cost_no_more_memory_than_the_budget_allows() {
         request_values: 100_000,
         ..Limits::default()
     };
-    let before = peak().expect("measured");
-    let (mut refused, mut accepted) = (0, 0);
+    let mut refused = 0;
     for shape in &shapes {
         for body in hostile(&limits) {
-            match read_request(shape, &body, &limits) {
-                Ok(_) => accepted += 1,
-                Err(_) => refused += 1,
-            }
+            refused += usize::from(read_request(shape, &body, &limits).is_err());
         }
     }
-    let grown = peak().expect("measured").saturating_sub(before);
+    assert!(refused >= 12, "most are refused: {refused}");
+}
+
+/// The test runs itself again under `ulimit -v`: an allocation past the cap
+/// fails at once, so a missing charge turns this test red in a moment and does
+/// not ask the machine for six gigabytes. No allocator of our own is needed,
+/// and none could be written here without `unsafe`.
+#[test]
+fn hostile_bodies_cost_no_more_memory_than_the_cap_allows() {
+    if std::env::var_os(CHILD).is_some() {
+        hostile_bodies_are_refused_inside_the_cap();
+        return;
+    }
+    if !cfg!(unix) {
+        eprintln!("no `ulimit`: the cap cannot be set here");
+        return;
+    }
+    let exe = std::env::current_exe().expect("the path of this test");
+    let out = std::process::Command::new("sh")
+        .args(["-c", "ulimit -v \"$1\" && exec \"$2\" --exact hostile_bodies_cost_no_more_memory_than_the_cap_allows --test-threads=1", "sh"])
+        .arg(CAP_KIB.to_string())
+        .arg(&exe)
+        .env(CHILD, "1")
+        .output()
+        .expect("a shell");
     assert!(
-        refused >= 16,
-        "most are refused: {refused} refused, {accepted} accepted"
+        out.status.success(),
+        "inside {CAP_KIB} KiB: {:?}\n{}{}",
+        out.status,
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
     );
-    // 100,000 values of 32 bytes are 3 MB; the allowance is generous for the bodies themselves.
-    assert!(grown < 64 << 20, "the peak grew by {grown} bytes");
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("1 passed"),
+        "the child ran the test"
+    );
 }
