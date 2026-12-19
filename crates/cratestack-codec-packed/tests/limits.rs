@@ -314,3 +314,22 @@ fn a_count_beyond_32_bits_is_a_413_or_a_422_whatever_the_width_of_usize() {
         .expect_err("too many calls");
     assert_eq!(e.status, 422);
 }
+
+#[test]
+fn the_writer_refuses_what_the_reader_would_refuse() {
+    let s = one_arg(json!(["list", "Int"]), vec![]);
+    let items = |n: usize| Value::Struct(vec![Value::List(vec![Value::Int(0); n])]);
+    assert!(write_request(&s, &items((1 << 20) - 1)).is_ok());
+    let e = write_request(&s, &items(1 << 20)).expect_err("one value too many for a request");
+    assert!(e.reason.contains("reader"), "{e}");
+    let block = shape(
+        "POST /$procs/f",
+        "sequence",
+        json!(["struct", 0]),
+        json!(["list", "Int"]),
+        false,
+        json!([[[], []]]),
+    );
+    let rows = vec![Value::Int(0); (1 << 20) + 1];
+    assert!(cratestack_codec_packed::write_block(&block, None, &rows).is_err());
+}

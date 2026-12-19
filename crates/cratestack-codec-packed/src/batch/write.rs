@@ -1,11 +1,13 @@
 //! Section 8: the request of a batch.
 
+use super::read::read_batch;
 use super::{Call, is_text_key, is_uuid_text, uuid_bytes};
 use crate::error::WriteError;
+use crate::limits::Limits;
 use crate::limits::MAX_CALLS;
 use crate::shape::Shape;
 use crate::value::Value;
-use crate::write::{Out, Writer};
+use crate::write::{Out, Writer, readable};
 
 fn fail<T>(reason: &str) -> Result<T, WriteError> {
     Err(WriteError {
@@ -40,7 +42,10 @@ pub fn write_batch(groups: &[(&Shape, &[Call])]) -> Result<Vec<u8>, WriteError> 
         out.varint(body.len() as u128);
         out.raw(&body);
     }
-    Ok(out.into_bytes())
+    let bytes = out.into_bytes();
+    let served: Vec<&Shape> = groups.iter().map(|(s, _)| *s).collect();
+    readable(read_batch(&served, &bytes, true, &|_| false, &Limits::default()).map(|_| ()))?;
+    Ok(bytes)
 }
 
 fn group(shape: &Shape, calls: &[Call]) -> Result<Vec<u8>, WriteError> {

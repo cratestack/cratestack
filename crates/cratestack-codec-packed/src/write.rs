@@ -1,9 +1,11 @@
 //! The writer: a [`Value`] and a shape to the one spelling of its bytes.
 //!
-//! The writer refuses what the reader would refuse (a value outside its type,
-//! a struct deeper than 128, a selection of everything), so whatever it
-//! writes reads back as the same value. The reference writer leaves some of
-//! these checks to its caller; this one does not.
+//! The writer refuses what the reader would refuse: a value outside its type,
+//! a struct deeper than 128, a selection of everything, and a body that stands
+//! for more values than the default limits allow (it reads what it wrote
+//! back to know, so the two cannot drift). Whatever it returns reads back as
+//! the same value. A server that raised its own limits still reads what a
+//! client with the default ones wrote.
 
 mod out;
 mod run;
@@ -16,8 +18,11 @@ use std::rc::Rc;
 
 pub(crate) use out::Out;
 
+use crate::error::Refused;
+use crate::limits::Limits;
+
 use crate::error::WriteError;
-use crate::read::{answer_node, item_node};
+use crate::read::{answer_node, item_node, read_answer, read_block, read_request};
 use crate::shape::{Node, Shape};
 use crate::value::{Selection, Value};
 
@@ -59,6 +64,18 @@ impl<'s> Writer<'s> {
     }
 }
 
+/// Reads back what was written, with the default limits. A 422 is the
+/// server's own list of numbers and no fault of the bytes, so it does not count.
+pub(crate) fn readable(read: Result<(), Refused>) -> Result<(), WriteError> {
+    match read {
+        Err(e) if e.status != 422 => Err(WriteError {
+            path: String::new(),
+            reason: format!("the reader would refuse it: {}", e.reason),
+        }),
+        _ => Ok(()),
+    }
+}
+
 /// A request, alone. A request that is `null` in the shape has no body.
 pub fn write_request(shape: &Shape, value: &Value) -> Result<Vec<u8>, WriteError> {
     let mut w = Writer::new(shape);
@@ -68,7 +85,9 @@ pub fn write_request(shape: &Shape, value: &Value) -> Result<Vec<u8>, WriteError
         None => return w.fail("this operation takes no request"),
         Some(node) => w.run(&mut out, node, &[value], None, true)?,
     }
-    Ok(out.into_bytes())
+    let bytes = out.into_bytes();
+    readable(read_request(shape, &bytes, &Limits::default()).map(|_| ()))?;
+    Ok(bytes)
 }
 
 /// An answer, alone, cut down to `selection` when the shape allows it.
@@ -79,7 +98,9 @@ pub fn write_answer(
 ) -> Result<Vec<u8>, WriteError> {
     let mut out = Out::new();
     Writer::new(shape).answer(&mut out, selection, value)?;
-    Ok(out.into_bytes())
+    let bytes = out.into_bytes();
+    readable(read_answer(shape, &bytes, &Limits::default()).map(|_| ()))?;
+    Ok(bytes)
 }
 
 /// One block of a stream: the mark of a selectable answer, how many items,
@@ -99,5 +120,7 @@ pub fn write_block(
     let refs: Vec<&Value> = rows.iter().collect();
     let node: Node = item_node(shape);
     w.run(&mut out, &node, &refs, selection, true)?;
-    Ok(out.into_bytes())
+    let bytes = out.into_bytes();
+    readable(read_block(shape, &bytes, &Limits::default()).map(|_| ()))?;
+    Ok(bytes)
 }

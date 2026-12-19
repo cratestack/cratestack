@@ -7,7 +7,7 @@ use crate::limits::{Budget, Limits, MAX_DEPTH};
 use crate::read::{Cursor, Reader};
 use crate::shape::Shape;
 use crate::value::{Selection, Value};
-use crate::write::{Out, Writer};
+use crate::write::{Out, Writer, readable};
 
 /// What one call of a batch gave.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -86,7 +86,10 @@ pub fn write_batch_answer(groups: &[(Option<&Shape>, &[Outcome])]) -> Result<Vec
             }
         }
     }
-    Ok(out.into_bytes())
+    let bytes = out.into_bytes();
+    let asked: Vec<(Option<&Shape>, usize)> = groups.iter().map(|(s, o)| (*s, o.len())).collect();
+    readable(read_batch_answer(&asked, &bytes, &Limits::default()).map(|_| ()))?;
+    Ok(bytes)
 }
 
 /// What the client asked: for each group its shape (`None` when the digest was
