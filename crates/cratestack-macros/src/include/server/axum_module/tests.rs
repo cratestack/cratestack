@@ -11,6 +11,7 @@ fn empty_collected() -> ServerCollected {
     ServerCollected {
         transport_style_str: "rest".to_owned(),
         is_rpc: false,
+        cbor_only: false,
         mixin_names: Vec::new(),
         model_names: Vec::new(),
         type_names: Vec::new(),

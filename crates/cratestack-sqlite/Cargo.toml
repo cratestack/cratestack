@@ -95,7 +95,7 @@ uuid.workspace = true
 # Not target-gated: since cratestack#1104 the runtime builds for
 # `wasm32-unknown-unknown` too, where `reqwest` goes through the
 # browser's `fetch`.
-cratestack-client-rust.workspace = true
+cratestack-client-rust = { workspace = true, features = ["cbor-field-paths"] }
 
 # Native only: the workspace `tokio` turns on `rt-multi-thread`, which does not build for
 # wasm32 (and no native test file compiles there).

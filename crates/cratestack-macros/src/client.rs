@@ -60,6 +60,7 @@ pub(super) fn model_output_type_tokens(
 /// by `generate_client_model_struct`/`generate_client_type_struct`), so
 /// there is no separate `wire` module to redirect to and this must never
 /// fire there (verified by `include::client`'s zero-blast-radius pin).
+#[cfg(test)]
 pub(crate) fn generate_client_module(
     models: &[Model],
     procedures: &[Procedure],
@@ -67,17 +68,45 @@ pub(crate) fn generate_client_module(
     transport: TransportStyle,
     bearing: &BTreeSet<String>,
 ) -> Result<proc_macro2::TokenStream, String> {
+    generate_client_module_with(
+        models,
+        procedures,
+        subscription_procedures,
+        transport,
+        bearing,
+        false,
+    )
+}
+
+/// [`generate_client_module`] for a schema that may be `transport rpc
+/// cbor_only` (cratestack#1380): its subscription targets say so, and the
+/// runtime then never opens one over SSE.
+pub(crate) fn generate_client_module_with(
+    models: &[Model],
+    procedures: &[Procedure],
+    subscription_procedures: &[Procedure],
+    transport: TransportStyle,
+    bearing: &BTreeSet<String>,
+    cbor_only: bool,
+) -> Result<proc_macro2::TokenStream, String> {
     let rpc = transport == TransportStyle::Rpc;
     let subscriptions: Vec<_> = subscription_procedures
         .iter()
-        .map(|procedure| subscribe::procedure_subscribe_method(procedure, rpc))
+        .map(|procedure| subscribe::procedure_subscribe_method(procedure, rpc, cbor_only))
         .collect();
     match transport {
         TransportStyle::Rest => {
             rest::generate_generated_client_module(models, procedures, &subscriptions, bearing)
         }
-        TransportStyle::Rpc => {
-            rpc::generate_generated_rpc_client_module(models, procedures, &subscriptions, bearing)
-        }
+        TransportStyle::Rpc => rpc::generate_generated_rpc_client_module(
+            models,
+            procedures,
+            &subscriptions,
+            bearing,
+            cbor_only,
+        ),
     }
 }
+
+#[cfg(test)]
+mod subscribe_tests;

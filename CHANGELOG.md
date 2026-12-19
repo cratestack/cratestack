@@ -8,11 +8,39 @@
 
 - **Tests:** `crates/cratestack-cose/tests/claims.rs`, `claims_interop_coset.rs` and `claims_malformed.rs` (RFC 8392 round-trip, interop and malformed/duplicate/out-of-order cases).
 
+## 0.25.0 (2026-12-18)
+
+### Fix: `cratestack-macros` no longer depends on the `cratestack-migrate` tool crate (ADR 0014)
+
+**Fix; no behaviour change.** The embedded `store` module's index statements came from `cratestack_migrate::project`, which put a layer-1 crate on a tool crate. `cratestack-core` gains `model_sql_indexes` (the names, columns and partial predicates of a model's `@unique`, `@@unique` and `@@index`), the macros use it, and the layer-direction check passes again. The ignore fence in `stream_cap.rs` becomes a text fence, and the CBOR fuzz workspace declares its own `unsafe_code` forbid (#523).
+
+- **Tests:** `crates/cratestack-migrate/tests/core_sql_indexes_parity.rs` asserts `model_sql_indexes` and `project` name and order every index alike.
+
+### Test only: the row-lock read tests skip without a Postgres instead of failing (#1418)
+
+**No behaviour change; test code only.** `crates/cratestack-pg/tests/row_lock_read.rs` treated a skipped run as "the contender never waited", so three tests failed in `just release-check`, which runs without a database, and the "Prepare Release" workflow stopped at its validation step. `contend` now returns `None` when there is no Postgres and the tests end early, like every other PG test here.
+
+### Additive: `field-paths`, the CBOR codec's field names in error details, can be turned off
+
+**Additive; on by default, so nothing changes unless a consumer opts out.** `cratestack-codec-cbor` gains the default-on feature `field-paths`. It gates the `serde_path_to_error` wrapper around each decode, which exists only to name the failing field in `CratestackError::Codec`'s `detail()`. `cratestack-client-rust` forwards it as the default-on `cbor-field-paths`, and the `cratestack-client` facade forwards that again under the same name. A build that never shows error details, such as a browser client, sets `default-features = false` and re-selects the other defaults, and drops the wrapper's code from its wasm. Decoding, the unconsumed-bytes check and the error wording are the same; the detail loses only the path (`failed to decode CBOR body: <error>` instead of `failed to decode CBOR body: amountE8: <error>`). The server facades, `cratestack-sqlite` and the other crates keep `field-paths` on through their own dependency edge, since the workspace edge has `default-features = false`.
+
+- **Tests:** `crates/cratestack-codec-cbor/tests/field_paths_off.rs` (run with `--no-default-features`: decoding works, the detail has no path, trailing bytes are refused); `tests/bigint_codec.rs` asserts the path with the feature and its absence without. `.ci/feature-matrix.sh` step 9 checks the codec depends on `serde_path_to_error` in the default graph of each facade and `cratestack-cbor-wasm`, and not without `cbor-field-paths` in `cratestack-client-rust` and `cratestack-client`.
+
 ### Fix: `cratestack check` refuses the policy string literals the macros refuse (#1392)
 
 **Fix; no behaviour change for a schema that compiles.** Refs #1392. Since #1572 a policy literal holding `&&`, `||`, `==`, `!=`, `(`, `)`, a backslash or a quote of the other kind, or never closed, is a compile error in the macros, but `cratestack check` still printed `schema OK` for it. `check` now reads every model and view `@@allow`/`@@deny` and every procedure, subscription and query `@allow`/`@deny` with the macros' own reader (`cratestack_policy::parse_policy_ast`) and fails with the same message, in human and `--format json` output (exit 1), at the attribute's file and line. It lives in the CLI, not the parser, because `cratestack-parser` is L0 and `cratestack-policy` is L1 (`docs/adr/layers.toml`). `cratestack-parser` gains `LoadedSchema::error_at` so a check outside the parser reports through the same renderer. `cratestack contract ops` is unchanged: it still lists such a rule under `unanalysed`.
 
 - **Tests:** `crates/cratestack-cli/tests/check_policy_literals.rs` (refused and accepted, human and JSON, model and procedure rules), `crates/cratestack-parser/tests/loaded_error_at.rs`.
+
+### `transport rpc cbor_only`: a CBOR-only RPC router, with no SSE route and CBOR refusals (#1380)
+
+**Additive; a schema without the option is unchanged.** Refs #1380, Refs #1309. `transport rpc cbor_only` is the schema-level opt-out of every JSON route. Only `transport rpc` takes it: `transport rest cbor_only` is a schema error, because the REST binding negotiates JSON per route and has no CBOR-only form. `Schema.cbor_only` carries it to every generator, and it changes the schema identity only when set.
+
+- **Server:** with the option, `rpc_router` mounts no `GET`/`POST /rpc/subscribe/{op}` route when the schema has no subscription op (404/405 with no body of ours), and, when it has one, serves `application/cbor-seq` alone: `text/event-stream` is a CBOR `406`, `*/*` is the CBOR sequence, and every refusal before the stream (auth, unknown op, bad `Accept`, a failed open) is a CBOR `RpcErrorBody`, not the SSE route's JSON.
+- **`cratestack::cbor_only::CborOnlyLayer`:** the generated `rpc_router` of such a schema applies it, and a service puts it outermost around the layers it stacks on the router. A JSON request body is a CBOR `415`; an `Accept` naming only JSON is a CBOR `406`; JSON is removed from an `Accept` that names more, so no layer behind it can select it (the rate-limit, idempotency, envelope and compact layers each negotiate their refusals from `Accept`); the WebSocket `codec=json` query and a JSON-only subprotocol offer are a CBOR `406`.
+- **Clients:** the generated Rust client sets `SubscriptionTarget::cbor_only`, so `Auto` ends at `application/cbor-seq` and a client pinned to `SubscriptionTransport::Sse` is refused before anything is sent. The generated TypeScript `subscriptions.ts` opens over `"cbor-seq"` only (`"auto"` included; `"sse"`, `"websocket"` and `"webtransport"` throw `cbor_only`). The generated Dart `subscription_sockets.dart` does the same for `auto`, `sse`, `webSocket` and `webTransport`, and drops the JSON socket code.
+- **Not done:** the server-side WebSocket binding (`cratestack-websocket`, mounted by the service) still accepts a JSON subprotocol when the router is not behind `CborOnlyLayer`, and the TypeScript and Dart socket clients stay JSON-only, so a CBOR socket in those clients is still open. A GET subscribe still takes its input as a query string whose procedure arguments are JSON-valued. Docs and skills companions follow after merge.
+- **Tests:** `cratestack-axum` `cbor_only` (guard, rate-limit, envelope) and `subscribe_cbor_only`, `cratestack-api` `cbor_only_rpc` and `cbor_only_rpc_no_subscription` (real generated router), `cratestack-macros` `flavor_tests` and `subscribe_tests`, parser `tests_cbor_only`, Rust client `subscription_cbor_seq`, TypeScript `subscription_cbor_only` (including `tsc`), Dart `subscriptions_cbor_only`.
 
 ### Breaking: a policy string literal is read as one literal, and the ambiguous spellings no longer compile (#1392)
 

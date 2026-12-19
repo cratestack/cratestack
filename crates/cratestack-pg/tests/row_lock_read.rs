@@ -66,11 +66,10 @@ enum Contender {
 /// Run a holder of `hold` on widget 1 against one contender. Returns whether
 /// the contender had to wait for the holder (it appears ungranted in
 /// `pg_locks`, or, if it never does, finishes before the holder is released).
-async fn contend(hold: Lock, contender: Contender) -> bool {
+/// `None` when there is no Postgres to run against (the test is skipped).
+async fn contend(hold: Lock, contender: Contender) -> Option<bool> {
     let _guard = pg::serial_guard().await;
-    let Some(test_pg) = pg::connect_or_skip().await else {
-        return false;
-    };
+    let test_pg = pg::connect_or_skip().await?;
     reset(&test_pg.pool).await;
     let db = cratestack_schema::Cratestack::builder(test_pg.pool.clone()).build();
     let mut observer = PgConnection::connect(&test_pg.url).await.expect("observer");
@@ -137,34 +136,47 @@ async fn contend(hold: Lock, contender: Contender) -> bool {
     let (holder_result, other_result, waited) = tokio::join!(holder, other, controller);
     holder_result.expect("holder commits");
     other_result.expect("contender succeeds once it may");
-    waited
+    Some(waited)
+}
+
+/// Unwrap a `contend` result, or end the test when it was skipped.
+macro_rules! waited {
+    ($call:expr) => {
+        match $call.await {
+            Some(waited) => waited,
+            None => return,
+        }
+    };
 }
 
 #[tokio::test]
 async fn no_key_update_lock_makes_a_concurrent_update_wait_for_commit() {
-    assert!(contend(Lock::NoKeyUpdate, Contender::UpdateLabel).await);
+    assert!(waited!(contend(Lock::NoKeyUpdate, Contender::UpdateLabel)));
 }
 
 #[tokio::test]
 async fn key_share_lock_blocks_a_delete_but_not_a_non_key_update_or_another_key_share() {
     assert!(
-        contend(Lock::KeyShare, Contender::Delete).await,
+        waited!(contend(Lock::KeyShare, Contender::Delete)),
         "a delete waits for a KEY SHARE holder"
     );
     assert!(
-        !contend(Lock::KeyShare, Contender::UpdateLabel).await,
+        !waited!(contend(Lock::KeyShare, Contender::UpdateLabel)),
         "a non-key update does not wait for a KEY SHARE holder"
     );
     assert!(
-        !contend(Lock::KeyShare, Contender::Lock(Lock::KeyShare)).await,
+        !waited!(contend(Lock::KeyShare, Contender::Lock(Lock::KeyShare))),
         "another KEY SHARE does not wait"
     );
 }
 
 #[tokio::test]
 async fn share_and_update_locks_block_a_non_key_update() {
-    assert!(contend(Lock::Share, Contender::UpdateLabel).await);
-    assert!(contend(Lock::Update, Contender::Lock(Lock::KeyShare)).await);
+    assert!(waited!(contend(Lock::Share, Contender::UpdateLabel)));
+    assert!(waited!(contend(
+        Lock::Update,
+        Contender::Lock(Lock::KeyShare)
+    )));
 }
 
 #[tokio::test]

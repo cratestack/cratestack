@@ -36,7 +36,8 @@ pub use cratestack_core::FramesMode;
 /// Which binding a subscription uses.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum SubscriptionTransport {
-    /// WebTransport, then a WebSocket, then SSE: each binding this build
+    /// WebTransport, then a WebSocket, then SSE (`application/cbor-seq` for a
+    /// `transport rpc cbor_only` schema, cratestack#1380): each binding this build
     /// has and the config allows, moving on only when one cannot be opened.
     #[default]
     Auto,
@@ -70,6 +71,12 @@ pub struct SubscriptionTarget {
     pub sse_query: Option<String>,
     /// The socket path: `/rpc/ws`, or `/$ws` on REST.
     pub socket_path: &'static str,
+    /// The schema is `transport rpc cbor_only` (cratestack#1380): this
+    /// subscription is never opened over SSE. `Auto` ends its chain at
+    /// `application/cbor-seq` instead of `text/event-stream`, and a client
+    /// pinned to [`SubscriptionTransport::Sse`] is refused before anything
+    /// is sent. Always `false` for the generated client of any other schema.
+    pub cbor_only: bool,
     /// The `@frames` mode the schema declares. A client with an envelope
     /// reads a subscription marked `Some(FramesMode::Unsigned)` as unsigned
     /// frames (cratestack#1378), and any other as a signed chain

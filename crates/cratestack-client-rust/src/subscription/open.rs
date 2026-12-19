@@ -18,6 +18,15 @@ const WS: bool = cfg!(all(feature = "ws", not(target_arch = "wasm32")));
 #[cfg(all(feature = "webtransport", not(target_arch = "wasm32")))]
 const AUTO_WT_WITHIN: std::time::Duration = std::time::Duration::from_secs(3);
 
+/// What a client pinned to SSE is told by a `transport rpc cbor_only` schema.
+pub(super) fn refuse_sse() -> ClientError {
+    ClientError::BadInput(
+        "this schema is `transport rpc cbor_only`: it serves no SSE subscription; \
+         use SubscriptionTransport::CborSeq, or Auto"
+            .to_owned(),
+    )
+}
+
 impl<C: HttpClientCodec> CratestackClient<C> {
     /// Opens `target`, resolving once the server says `Ready`.
     pub async fn subscribe<T>(
@@ -32,6 +41,9 @@ impl<C: HttpClientCodec> CratestackClient<C> {
         #[cfg(feature = "cose")]
         if self.sealing.envelope.is_some() {
             return super::sealed::open(self, &target).await;
+        }
+        if target.cbor_only && self.config.subscription_transport == SubscriptionTransport::Sse {
+            return Err(refuse_sse());
         }
         match self.config.subscription_transport {
             SubscriptionTransport::Sse => sse::open(self, &target).await,
@@ -64,6 +76,9 @@ impl<C: HttpClientCodec> CratestackClient<C> {
                 Err(Failure::Refused(error)) => return Err(error),
                 Err(Failure::Unreachable(_)) => {}
             }
+        }
+        if target.cbor_only {
+            return cbor_seq::open(self, target).await;
         }
         sse::open(self, target).await
     }

@@ -3,8 +3,27 @@ use cratestack_core::{ConfigBlock, SourceSpan, TransportStyle};
 use crate::diagnostics::SchemaError;
 use crate::line_helpers::{Line, span_from_lines};
 
-pub(super) fn parse_transport_directive(line: &Line<'_>) -> Result<TransportStyle, SchemaError> {
+/// The `transport` line: the style, and whether the `cbor_only` option
+/// followed it (`transport rpc cbor_only`).
+pub(super) fn parse_transport_directive(
+    line: &Line<'_>,
+) -> Result<(TransportStyle, bool), SchemaError> {
     let rest = line.trimmed.strip_prefix("transport").unwrap_or("").trim();
+    let (rest, cbor_only) = match rest.split_once(char::is_whitespace) {
+        Some((style, option)) if option.trim() == "cbor_only" => (style, true),
+        _ => (rest, false),
+    };
+    let whole = line.start..line.start + line.raw.len();
+    if cbor_only && rest != "rpc" {
+        return Err(SchemaError::new(
+            format!(
+                "`cbor_only` is an option of `transport rpc`, not of `transport {rest}`: the \
+                 REST binding negotiates JSON per route and has no CBOR-only form"
+            ),
+            whole,
+            line.number,
+        ));
+    }
     if rest.is_empty() {
         return Err(SchemaError::new(
             "expected transport style after `transport` (one of: rest, rpc)",
@@ -13,8 +32,8 @@ pub(super) fn parse_transport_directive(line: &Line<'_>) -> Result<TransportStyl
         ));
     }
     match rest {
-        "rest" => Ok(TransportStyle::Rest),
-        "rpc" => Ok(TransportStyle::Rpc),
+        "rest" => Ok((TransportStyle::Rest, false)),
+        "rpc" => Ok((TransportStyle::Rpc, cbor_only)),
         // `grpc` is called out by name rather than falling into the generic
         // arm below: it was a supported transport through 0.8.4, so a schema
         // still declaring it is a migrating consumer, not a typo, and the

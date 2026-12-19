@@ -65,6 +65,7 @@ fn target() -> SubscriptionTarget {
         sse_path: "/rpc/subscribe/procedure.forever".to_owned(),
         sse_query: None,
         socket_path: "/rpc/ws",
+        cbor_only: false,
         frames: None,
         seal_route: String::new(),
     }

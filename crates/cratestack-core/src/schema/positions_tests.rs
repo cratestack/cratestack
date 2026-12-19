@@ -39,6 +39,7 @@ fn empty_schema_json() -> String {
         queries: Vec::new(),
         subscription_procedures: Vec::new(),
         topics: Vec::new(),
+        cbor_only: false,
         transport: Default::default(),
         declared_extensions: Default::default(),
         mcp: None,

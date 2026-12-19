@@ -33,6 +33,7 @@ pub mod rename_attribute;
 pub mod selection;
 pub mod spatial;
 mod sql_body;
+pub mod sql_indexes;
 pub mod sql_reserved_words;
 pub mod storage_names;
 pub mod stream_attribute;
@@ -83,6 +84,7 @@ pub use query::{QUERY_SQL_ATTRIBUTE, Query, scan_sql_placeholders};
 pub use rename_attribute::{RENAME_ARGUMENT_FORM, parse_rename_from, rename_marker_from};
 pub use selection::SelectionQuery;
 pub use spatial::{canonical_geometry_subtype, geometry_subtype_names};
+pub use sql_indexes::{SqlIndex, model_sql_indexes};
 pub use storage_names::{
     MAP_ARGUMENT_FORM, RESERVED_TABLE_PREFIXES, SQL_IDENTIFIER_MAX_BYTES, StorageNameKind,
     map_marker_name, parse_map_name, validate_sql_identifier,
@@ -217,6 +219,14 @@ pub struct Schema {
     pub topics: Vec<Topic>,
     #[serde(default)]
     pub transport: TransportStyle,
+    /// `transport rpc cbor_only`: the service speaks CBOR and nothing else.
+    /// The generated router mounts no SSE route and answers every refusal in
+    /// CBOR, and the generated clients never select SSE or a JSON socket.
+    /// Only `transport rpc` can set it; the parser refuses it on `rest`.
+    /// `skip_serializing_if` keeps a schema without it serializing, and
+    /// hashing, exactly as before.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cbor_only: bool,
     /// Opt-in framework/database capabilities this schema declared via
     /// top-level `extension <name> { }` blocks (cratestack#153). Empty for
     /// every schema that declares none — no behavior change.

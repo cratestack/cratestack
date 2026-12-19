@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use axum::Router;
 use axum::routing::get;
-use cratestack_client_rust::ClientError;
+use cratestack_client_rust::{ClientError, SubscriptionTransport};
 
 use support::{ID, Reading, app, client, endless, target};
 
@@ -147,6 +147,30 @@ async fn an_err_before_ready_is_the_open_refusal() {
         .unwrap_err();
     assert!(
         matches!(error, ClientError::Remote { status, .. } if status == 403),
+        "{error:?}"
+    );
+}
+
+/// `transport rpc cbor_only` (cratestack#1380): the generated target says so,
+/// and `Auto`, which would end at SSE, ends at `application/cbor-seq`.
+#[tokio::test]
+async fn auto_on_a_cbor_only_schema_reads_cbor_seq_never_sse() {
+    let client = support::client_with(app(), SubscriptionTransport::Auto).await;
+    let mut target = target("served");
+    target.cbor_only = true;
+    let mut subscription = client.subscribe::<Reading>(target).await.unwrap();
+    // `served` asserts `Accept: application/cbor-seq`: an SSE request panics it.
+    assert!(subscription.recv().await.unwrap().is_ok());
+}
+
+#[tokio::test]
+async fn a_client_pinned_to_sse_is_refused_before_anything_is_sent() {
+    let client = support::client_with(app(), SubscriptionTransport::Sse).await;
+    let mut target = target("served");
+    target.cbor_only = true;
+    let error = client.subscribe::<Reading>(target).await.unwrap_err();
+    assert!(
+        matches!(&error, ClientError::BadInput(message) if message.contains("cbor_only")),
         "{error:?}"
     );
 }

@@ -40,6 +40,7 @@ mod sse_subscription;
 mod stream_cap;
 mod stream_deadline;
 mod subscribe_binding;
+mod subscribe_cbor_only;
 mod subscribe_codec;
 mod subscribe_error;
 mod subscribe_open_body;
@@ -97,6 +98,10 @@ pub use subscribe_binding::validate_subscribe_accept_header;
 pub use subscribe_binding::{
     SubscribeBinding, negotiate_subscribe_binding, serve_subscription, serve_subscription_admitted,
     serve_subscription_with,
+};
+pub use subscribe_cbor_only::{
+    encode_cbor_only_subscribe_error, negotiate_cbor_only_subscribe_binding,
+    serve_cbor_only_subscription,
 };
 pub use subscribe_codec::SubscribeCodec;
 pub use subscribe_error::encode_subscribe_error;

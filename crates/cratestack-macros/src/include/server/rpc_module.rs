@@ -8,6 +8,7 @@ mod batch;
 mod batch_frame;
 mod batch_seq;
 mod subscribe;
+mod subscribe_flavor;
 
 use quote::quote;
 
@@ -16,6 +17,7 @@ pub(super) fn build_rpc_module(
     rpc_dispatch_arms: &[proc_macro2::TokenStream],
     rpc_subscription_ops: &[proc_macro2::TokenStream],
     subscription_dispatcher: &proc_macro2::TokenStream,
+    cbor_only: bool,
 ) -> proc_macro2::TokenStream {
     if !is_rpc {
         return quote! {};
@@ -24,7 +26,9 @@ pub(super) fn build_rpc_module(
     let dispatch_block = build_dispatch_block(rpc_dispatch_arms);
     let batch_block = batch::build_batch_block();
     let subscribe_block =
-        subscribe::build_subscribe_block(rpc_subscription_ops, subscription_dispatcher);
+        subscribe::build_subscribe_block(rpc_subscription_ops, subscription_dispatcher, cbor_only);
+    let (subscribe_route, cbor_only_layer) =
+        subscribe_flavor::router_parts(cbor_only, rpc_subscription_ops.is_empty());
 
     quote! {
         #[derive(Clone)]
@@ -82,10 +86,7 @@ pub(super) fn build_rpc_module(
                     ::cratestack::rpc::RPC_BATCH_PATH,
                     axum::routing::post(rpc_batch_dispatch),
                 )
-                .route(
-                    ::cratestack::rpc::RPC_SUBSCRIBE_PATH,
-                    axum::routing::get(rpc_subscribe_dispatch).post(rpc_subscribe_post_dispatch),
-                )
+                #subscribe_route
                 .route(
                     ::cratestack::rpc::RPC_UNARY_PATH,
                     axum::routing::post(rpc_dispatch),
@@ -93,6 +94,7 @@ pub(super) fn build_rpc_module(
                 .layer(compact_layer(body_limit_bytes))
                 .layer(::cratestack::axum::extract::DefaultBodyLimit::max(body_limit_bytes))
                 .with_state(state)
+                #cbor_only_layer
         }
     }
 }
@@ -172,3 +174,7 @@ fn build_dispatch_block(arms: &[proc_macro2::TokenStream]) -> proc_macro2::Token
         }
     }
 }
+
+#[cfg(test)]
+#[path = "rpc_module/subscribe_flavor_tests.rs"]
+mod flavor_tests;

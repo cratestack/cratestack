@@ -911,6 +911,14 @@ jobs:
     timeout-minutes: 45
     name: tests (host — everything else)
     runs-on: ubuntu-latest
+    # The shard died on "No space left on device" again on main (the runner
+    # image's 14 GB free is not enough for this workspace's debug artifacts).
+    # No debug info and no incremental data: no test reads either, and each is
+    # a large share of `target/`.
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
     steps:
       # This shard ran out of disk once the cursor-pagination tests
       # (cratestack#1304) joined it. Reuses the cratestack#1294 fix: drop

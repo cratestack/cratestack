@@ -8,6 +8,10 @@ use serde::Serialize;
 #[derive(Serialize)]
 pub(super) struct CSchema<'a> {
     pub(super) auth: Option<CAuth<'a>>,
+    /// Absent, not `false`: the identity of every schema without the option
+    /// stays what it was.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(super) cbor_only: bool,
     pub(super) config_blocks: Vec<CConfigBlock<'a>>,
     pub(super) datasource: Option<CDatasource<'a>>,
     pub(super) enums: Vec<CEnum<'a>>,

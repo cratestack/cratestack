@@ -6,7 +6,7 @@
 
 mod support;
 
-use cratestack::sqlx::query;
+use cratestack::sqlx::{Row as _, query};
 use cratestack::{Migration, apply_pending, ensure_migrations_table, status};
 use support::failing_pools::{
     READ_ONLY_SQLSTATE, assert_typed, assert_unavailable, closed_pool, pool_lost_after,
@@ -168,18 +168,27 @@ async fn a_lost_connection_is_unavailable() {
         .expect("shared pool still open");
 }
 
-/// The connection is lost after the `status` read and before the
-/// per-migration transaction opens: `begin` reports `Unavailable`.
+/// `apply_pending` takes one connection out of the pool and runs the lock, the
+/// status read and every migration transaction on it, so there is no pooled
+/// `begin` to lose any more. What is left to lose is the pool itself: when no
+/// connection can be had for the lock, the apply is `Unavailable` and nothing
+/// is applied.
 #[tokio::test]
-async fn a_connection_lost_at_begin_is_unavailable() {
+async fn a_connection_lost_before_the_lock_is_unavailable() {
     let _guard = pg::serial_guard().await;
     let Some(test_pg) = pg::connect_or_skip().await else {
         return;
     };
     reset(&test_pg.pool, "").await;
-    let pool = pool_lost_after(&test_pg.url, 2).await;
+    let pool = pool_lost_after(&test_pg.url, 0).await;
 
     let pending = migration("1_pending", "d", None, "SELECT 1");
     let err = apply_pending(&pool, &[pending]).await.unwrap_err();
     assert_unavailable(&err);
+    let recorded: i64 = query("SELECT count(*) FROM cratestack_migrations")
+        .fetch_one(&test_pg.pool)
+        .await
+        .expect("count")
+        .get(0);
+    assert_eq!(recorded, 0, "nothing was applied");
 }

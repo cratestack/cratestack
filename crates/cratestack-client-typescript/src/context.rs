@@ -63,6 +63,9 @@ pub(crate) struct TemplateContext {
     /// the runtime's `subscriptions` option, so a schema without one renders
     /// exactly as before.
     has_subscriptions: bool,
+    /// `transport rpc cbor_only` (cratestack#1380): `subscriptions.ts` opens
+    /// over `cbor-seq` only, never SSE or a JSON socket.
+    cbor_only: bool,
     /// A REST schema with a list-returning procedure: gates the runtime's
     /// `stream()` and the files it needs (`crate::streamed_lists`), so any
     /// other schema renders exactly as before.
@@ -390,6 +393,7 @@ pub(crate) fn build_template_context(
         query_procedures,
         mutation_procedures,
         has_subscriptions: crate::subscriptions::has_subscriptions(schema),
+        cbor_only: schema.cbor_only,
         has_streamed_lists: crate::streamed_lists::has_streamed_lists(schema),
         subscription_procedures: schema
             .subscription_procedures

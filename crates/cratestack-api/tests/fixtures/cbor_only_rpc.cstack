@@ -1,0 +1,30 @@
+// `transport rpc cbor_only` (cratestack#1380): no SSE route, CBOR refusals
+// everywhere. Dedicated to `tests/cbor_only_rpc.rs`.
+
+transport rpc cbor_only
+
+datasource db {
+  provider = "none"
+}
+
+type PingArgs {
+  nonce String
+}
+
+type PingReply {
+  nonce String
+}
+
+type ReadArgs {
+  count Int
+}
+
+type Reading {
+  n Int
+}
+
+procedure ping(args: PingArgs): PingReply
+  @allow(auth() != null)
+
+subscription procedure readings(args: ReadArgs): Reading
+  @allow(auth() != null)

@@ -1,6 +1,6 @@
 {
   "name": "@cratestack/adapter-tanstack-query",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "Generic TanStack Query option builders (query/mutation) over CrateStack's generated TypeScript RPC client.",
   "license": "MIT",
   "repository": {
@@ -38,10 +38,10 @@
     "lint": "biome check ."
   },
   "dependencies": {
-    "@cratestack/ts-types": "0.24.0"
+    "@cratestack/ts-types": "0.25.0"
   },
   "peerDependencies": {
-    "@tanstack/query-core": "^5.108.4"
+    "@tanstack/query-core": "^5.108.7"
   },
   "peerDependenciesMeta": {
     "@tanstack/query-core": {
@@ -49,7 +49,7 @@
     }
   },
   "devDependencies": {
-    "@tanstack/query-core": "^5.108.4",
+    "@tanstack/query-core": "^5.108.7",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },

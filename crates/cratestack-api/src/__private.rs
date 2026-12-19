@@ -28,3 +28,7 @@ pub use cratestack_axum::rpc::{cbor_frame_headers, is_cbor_seq_batch, serve_cbor
 /// `db = Postgres` runtime handle, which this crate cannot offer
 /// without `cratestack-sqlx`.
 pub use cratestack_axum::rpc::{decode_rpc_body, encode_rpc_value, response_to_frame};
+pub use cratestack_axum::rpc::{
+    encode_cbor_only_subscribe_error, negotiate_cbor_only_subscribe_binding,
+    serve_cbor_only_subscription,
+};

@@ -62,7 +62,7 @@ cose = ["dep:bytes", "dep:cratestack-cose", "dep:js-sys", "dep:wasm-bindgen-futu
 [dependencies]
 # `cose` only: the type `open_response` takes.
 bytes = { workspace = true, optional = true }
-cratestack-codec-cbor = { workspace = true, default-features = false }
+cratestack-codec-cbor = { workspace = true, default-features = false, features = ["field-paths"] }
 # Compact wire keys (`createCompactKeys`): the JSON transcoder.
 cratestack-codec-json = { workspace = true, default-features = false }
 cratestack-core.workspace = true
