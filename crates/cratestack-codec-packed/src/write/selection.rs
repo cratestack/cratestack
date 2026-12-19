@@ -8,7 +8,11 @@ use crate::value::Selection;
 
 impl Writer<'_> {
     /// The first bit of an answer that can be cut down, and the selection.
-    pub(crate) fn mark(&mut self, out: &mut Out, sel: Option<&Selection>) -> Result<(), WriteError> {
+    pub(crate) fn mark(
+        &mut self,
+        out: &mut Out,
+        sel: Option<&Selection>,
+    ) -> Result<(), WriteError> {
         if !self.shape.selectable() {
             return match sel {
                 None => Ok(()),
@@ -36,7 +40,9 @@ impl Writer<'_> {
         if level > MAX_DEPTH {
             return self.fail("a selection nests deeper than 128");
         }
-        let Some(def) = self.shape.def(row) else { return self.fail("a struct that is not there") };
+        let Some(def) = self.shape.def(row) else {
+            return self.fail("a struct that is not there");
+        };
         if sel.fields.len() != def.fields.len() || sel.include.len() != def.relations.len() {
             return self.fail("a selection that does not fit the model");
         }

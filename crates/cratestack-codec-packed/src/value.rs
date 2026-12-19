@@ -38,7 +38,10 @@ pub enum Value {
     Decimal(Decimal),
     /// Seconds since 1970 and the nanoseconds that count forward from the
     /// second, also before 1970.
-    DateTime { seconds: i64, nanos: u32 },
+    DateTime {
+        seconds: i64,
+        nanos: u32,
+    },
     Uuid([u8; 16]),
     /// `String` and `Cuid`.
     Text(String),
@@ -69,7 +72,16 @@ impl PartialEq for Value {
             (Int(a), Int(b)) => a == b,
             (Float(a), Float(b)) => a.to_bits() == b.to_bits(),
             (Decimal(a), Decimal(b)) => a == b,
-            (DateTime { seconds: s, nanos: n }, DateTime { seconds: t, nanos: m }) => s == t && n == m,
+            (
+                DateTime {
+                    seconds: s,
+                    nanos: n,
+                },
+                DateTime {
+                    seconds: t,
+                    nanos: m,
+                },
+            ) => s == t && n == m,
             (Uuid(a), Uuid(b)) => a == b,
             (Text(a), Text(b)) => a == b,
             (Bytes(a), Bytes(b)) | (Json(a), Json(b)) => a == b,

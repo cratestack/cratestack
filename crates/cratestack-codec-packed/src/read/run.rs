@@ -2,9 +2,7 @@
 //! one, a list is a run of its items, and a struct is written by columns.
 
 use super::cursor::Reader;
-use crate::apart;
 use crate::error::Refused;
-use crate::members::members;
 use crate::shape::{Node, Scalar};
 use crate::value::{Selection, Value};
 
@@ -12,8 +10,14 @@ use crate::value::{Selection, Value};
 /// is refused: a value has one spelling.
 fn no_nulls(inner: &Node, values: &[Value]) -> Result<(), Refused> {
     let json = matches!(inner, Node::Scalar(Scalar::Json));
-    if json && values.iter().any(|v| matches!(v, Value::Json(b) if b == &[0xf6])) {
-        return Err(Refused::invalid("a present Json? holds null, which is written as absent"));
+    if json
+        && values
+            .iter()
+            .any(|v| matches!(v, Value::Json(b) if b == &[0xf6]))
+    {
+        return Err(Refused::invalid(
+            "a present Json? holds null, which is written as absent",
+        ));
     }
     Ok(())
 }
@@ -23,7 +27,13 @@ fn spread(marks: &[bool], values: Vec<Value>, off: &Value) -> Vec<Value> {
     let mut values = values.into_iter();
     marks
         .iter()
-        .map(|m| if *m { values.next().unwrap_or(Value::Null) } else { off.clone() })
+        .map(|m| {
+            if *m {
+                values.next().unwrap_or(Value::Null)
+            } else {
+                off.clone()
+            }
+        })
         .collect()
 }
 
@@ -115,7 +125,10 @@ impl Reader<'_, '_> {
         share: bool,
     ) -> Result<Vec<Value>, Refused> {
         let has = self.marks(n)?;
-        let pair = self.shape.pair().filter(|(p, _)| matches!(inner, Node::Struct(i) if i == p));
+        let pair = self
+            .shape
+            .pair()
+            .filter(|(p, _)| matches!(inner, Node::Struct(i) if i == p));
         let mut out = Vec::with_capacity(n);
         for h in has {
             let k = if h { self.items()? } else { 0 };
@@ -127,52 +140,6 @@ impl Reader<'_, '_> {
             out.push(Value::List(items));
         }
         Ok(out)
-    }
-
-    fn rows(
-        &mut self,
-        node: &Node,
-        n: usize,
-        sel: Option<&Selection>,
-        share: bool,
-    ) -> Result<Vec<Value>, Refused> {
-        if n == 0 {
-            return Ok(Vec::new());
-        }
-        let inside = members(self.shape, node, sel);
-        self.depth += 1;
-        if self.depth > self.limits.depth {
-            return Err(Refused::invalid("the body nests deeper than the limit"));
-        }
-        // Rows times fields, also when a value is shared.
-        let cost = (n as u64).checked_mul(inside.len() as u64);
-        self.budget.spend(cost.unwrap_or(u64::MAX))?;
-        let mut out: Vec<Vec<Value>> = (0..n).map(|_| Vec::with_capacity(inside.len())).collect();
-        for m in &inside {
-            let shareable = n > 1 && share && !apart::holds(self.shape, m.node, m.sel);
-            let column = if shareable && self.bit()? {
-                let (left, at) = (self.budget.left(), self.position());
-                let mut one = self.run(m.node, 1, m.sel, share)?;
-                let taken = left - self.budget.left();
-                let bytes = (self.position() - at) as u64;
-                let more = ((n - 1) as u64).saturating_mul(taken + bytes.div_ceil(16));
-                self.budget.spend(more)?;
-                vec![one.pop().unwrap_or(Value::Null); n]
-            } else {
-                let column = self.run(m.node, n, m.sel, share)?;
-                if shareable && column.iter().all(|v| *v == column[0]) {
-                    return Err(Refused::invalid(format!(
-                        "a value that is the same in all {n} rows is written more than once"
-                    )));
-                }
-                column
-            };
-            for (row, v) in out.iter_mut().zip(column) {
-                row.push(v);
-            }
-        }
-        self.depth -= 1;
-        Ok(out.into_iter().map(Value::Struct).collect())
     }
 }
 
@@ -187,7 +154,9 @@ fn in_order(items: &[Value], at: usize) -> Result<(), Refused> {
     };
     let names: Vec<Option<Vec<u8>>> = items.iter().map(name).collect();
     if names.windows(2).any(|w| w[0] >= w[1]) {
-        return Err(Refused::invalid("the relations of include_fields are not in ascending order"));
+        return Err(Refused::invalid(
+            "the relations of include_fields are not in ascending order",
+        ));
     }
     Ok(())
 }

@@ -17,7 +17,10 @@ fn status_of(entry: &J) -> Result<(), Refused> {
     let header = entry["contract_header"].as_str();
     let limits = Limits::default();
     let served = || -> Vec<&Shape> {
-        array(entry, "served").iter().map(|k| table[k.as_str().expect("a key")]).collect()
+        array(entry, "served")
+            .iter()
+            .map(|k| table[k.as_str().expect("a key")])
+            .collect()
     };
     match text(entry, "side") {
         "request" => {
@@ -27,11 +30,23 @@ fn status_of(entry: &J) -> Result<(), Refused> {
         "answer" => read_answer(table[text(entry, "op")], &bytes, &limits).map(|_| ()),
         "batch request" => {
             check_batch_header(header)?;
-            let must: Vec<&str> =
-                array(entry, "must_sign").iter().filter_map(J::as_str).collect();
+            let must: Vec<&str> = array(entry, "must_sign")
+                .iter()
+                .filter_map(J::as_str)
+                .collect();
             let signed = entry["signed"].as_bool().expect("signed");
-            let groups = read_batch(&served(), &bytes, signed, &|s| must.contains(&s.key()), &limits)?;
-            match groups.iter().flat_map(|g| &g.calls).find_map(|c| c.as_ref().err()) {
+            let groups = read_batch(
+                &served(),
+                &bytes,
+                signed,
+                &|s| must.contains(&s.key()),
+                &limits,
+            )?;
+            match groups
+                .iter()
+                .flat_map(|g| &g.calls)
+                .find_map(|c| c.as_ref().err())
+            {
                 Some(e) => Err(e.clone()),
                 None => Ok(()),
             }
@@ -39,7 +54,12 @@ fn status_of(entry: &J) -> Result<(), Refused> {
         "batch answer" => {
             let asked: Vec<(Option<&Shape>, usize)> = array(entry, "asked")
                 .iter()
-                .map(|a| (table.get(a[0].as_str().expect("op")).copied(), a[1].as_u64().expect("n") as usize))
+                .map(|a| {
+                    (
+                        table.get(a[0].as_str().expect("op")).copied(),
+                        a[1].as_u64().expect("n") as usize,
+                    )
+                })
                 .collect();
             read_batch_answer(&asked, &bytes, &limits).map(|_| ())
         }
@@ -63,10 +83,19 @@ fn every_counterexample_is_refused_with_its_status() {
             Ok(()) => panic!("{} was accepted: {}", entry["id"], text(entry, "title")),
             Err(e) => e,
         };
-        assert_eq!(i64::from(refused.status), entry["status"].as_i64().expect("status"), "{}: {refused}", entry["id"]);
+        assert_eq!(
+            i64::from(refused.status),
+            entry["status"].as_i64().expect("status"),
+            "{}: {refused}",
+            entry["id"]
+        );
         assert_eq!(refused.code, text(entry, "code"), "{}: code", entry["id"]);
         done += 1;
     }
-    assert_eq!(skipped, ["C60", "C61", "C62"], "the three signed streams are skipped by name");
+    assert_eq!(
+        skipped,
+        ["C60", "C61", "C62"],
+        "the three signed streams are skipped by name"
+    );
     assert_eq!(done, 59);
 }

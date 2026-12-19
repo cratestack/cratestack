@@ -17,7 +17,9 @@ impl Reader<'_, '_> {
         };
         let sel = self.selection(row, 1)?;
         if sel.include.iter().all(Option::is_none) && sel.fields.iter().all(|f| *f) {
-            return Err(Refused::invalid("a selection of everything is written as whole rows"));
+            return Err(Refused::invalid(
+                "a selection of everything is written as whole rows",
+            ));
         }
         Ok(Some(sel))
     }
@@ -29,9 +31,13 @@ impl Reader<'_, '_> {
             return Err(Refused::invalid("a selection nests deeper than the limit"));
         }
         let Some(def) = self.shape.def(row) else {
-            return Err(Refused::invalid("a selection of a struct that is not there"));
+            return Err(Refused::invalid(
+                "a selection of a struct that is not there",
+            ));
         };
-        let fields = (0..def.fields.len()).map(|_| self.bit()).collect::<Result<Vec<_>, _>>()?;
+        let fields = (0..def.fields.len())
+            .map(|_| self.bit())
+            .collect::<Result<Vec<_>, _>>()?;
         let mut include = Vec::with_capacity(def.relations.len());
         for (_, node) in &def.relations {
             let inner = match (self.bit()?, relation_target(node)) {

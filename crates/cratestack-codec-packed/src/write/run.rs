@@ -8,12 +8,8 @@ use crate::apart;
 use crate::error::WriteError;
 use crate::limits::MAX_DEPTH;
 use crate::members::members;
-use crate::shape::{Node, Scalar};
+use crate::shape::Node;
 use crate::value::{Selection, Value};
-
-fn is_null_json(inner: &Node, v: &Value) -> bool {
-    matches!((inner, v), (Node::Scalar(Scalar::Json), Value::Json(b)) if b == &[0xf6])
-}
 
 fn relation_name(v: &Value, at: usize) -> Option<&[u8]> {
     match v {
@@ -46,58 +42,6 @@ impl<'s> Writer<'s> {
         }
     }
 
-    fn present<'v>(
-        &self,
-        inner: &Node,
-        vs: &[&'v Value],
-        absent: impl Fn(&Value) -> bool,
-    ) -> Result<Vec<&'v Value>, WriteError> {
-        let kept: Vec<&Value> = vs.iter().copied().filter(|v| !absent(v)).collect();
-        if kept.iter().any(|v| is_null_json(inner, v)) {
-            return self.fail("a present Json? holds null, which is written as absent");
-        }
-        Ok(kept)
-    }
-
-    fn optional(
-        &mut self,
-        out: &mut Out,
-        inner: &Node,
-        vs: &[&Value],
-        sel: Option<&Selection>,
-        share: bool,
-    ) -> Result<(), WriteError> {
-        for v in vs {
-            out.bit(!matches!(v, Value::Null));
-        }
-        let kept = self.present(inner, vs, |v| matches!(v, Value::Null))?;
-        self.run(out, inner, &kept, sel, share)
-    }
-
-    fn patch(
-        &mut self,
-        out: &mut Out,
-        inner: &Node,
-        vs: &[&Value],
-        sel: Option<&Selection>,
-        share: bool,
-    ) -> Result<(), WriteError> {
-        for v in vs {
-            out.bit(!matches!(v, Value::Untouched));
-        }
-        let touched: Vec<&Value> =
-            vs.iter().copied().filter(|v| !matches!(v, Value::Untouched)).collect();
-        if let Node::Opt(x) = inner {
-            for v in &touched {
-                out.bit(!matches!(v, Value::Null));
-            }
-            let set = self.present(x, &touched, |v| matches!(v, Value::Null))?;
-            self.run(out, x, &set, sel, share)
-        } else {
-            self.run(out, inner, &touched, sel, share)
-        }
-    }
-
     /// Each list is a run of its own, so what its items share stays shared.
     fn lists(
         &mut self,
@@ -109,11 +53,16 @@ impl<'s> Writer<'s> {
     ) -> Result<(), WriteError> {
         let mut lists = Vec::with_capacity(vs.len());
         for v in vs {
-            let Value::List(items) = v else { return self.fail("a list is expected") };
+            let Value::List(items) = v else {
+                return self.fail("a list is expected");
+            };
             out.bit(!items.is_empty());
             lists.push(items);
         }
-        let pair = self.shape.pair().filter(|(p, _)| matches!(inner, Node::Struct(i) if i == p));
+        let pair = self
+            .shape
+            .pair()
+            .filter(|(p, _)| matches!(inner, Node::Struct(i) if i == p));
         for items in lists.into_iter().filter(|l| !l.is_empty()) {
             self.length(out, items.len())?;
             if let Some((_, at)) = pair {
@@ -127,7 +76,10 @@ impl<'s> Writer<'s> {
 
     /// `include_fields` is a map: one order of its relations, and none twice.
     fn in_order(&self, items: &[Value], at: usize) -> Result<(), WriteError> {
-        if items.windows(2).any(|w| relation_name(&w[0], at) >= relation_name(&w[1], at)) {
+        if items
+            .windows(2)
+            .any(|w| relation_name(&w[0], at) >= relation_name(&w[1], at))
+        {
             return self.fail("the relations of include_fields are not in ascending order");
         }
         Ok(())

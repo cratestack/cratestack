@@ -26,7 +26,13 @@ impl<'d, 'r> Reader<'d, 'r> {
         budget: &'r mut Budget,
         limits: &'r Limits,
     ) -> Self {
-        Self { shape, limits, budget, depth: 0, cursor }
+        Self {
+            shape,
+            limits,
+            budget,
+            depth: 0,
+            cursor,
+        }
     }
 }
 
@@ -53,7 +59,12 @@ pub(crate) struct Cursor<'a> {
 
 impl<'a> Cursor<'a> {
     pub(crate) fn new(data: &'a [u8]) -> Self {
-        Self { data, at: 0, byte: 0, used: 8 }
+        Self {
+            data,
+            at: 0,
+            byte: 0,
+            used: 8,
+        }
     }
 
     pub(crate) fn position(&self) -> usize {
@@ -62,7 +73,9 @@ impl<'a> Cursor<'a> {
 
     pub(crate) fn take(&mut self, n: usize) -> Result<&'a [u8], Refused> {
         let end = self.at.checked_add(n).filter(|e| *e <= self.data.len());
-        let Some(end) = end else { return Err(Refused::invalid("the body ends early")) };
+        let Some(end) = end else {
+            return Err(Refused::invalid("the body ends early"));
+        };
         let out = &self.data[self.at..end];
         self.at = end;
         Ok(out)

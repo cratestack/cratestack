@@ -13,7 +13,11 @@ pub(crate) const BATCH_DOMAIN: &[u8] = b"cratestack/wire-batch/v1\0";
 pub(crate) const CALL_DOMAIN: &[u8] = b"cratestack/wire-call/v1\0";
 
 pub(crate) fn shape_digest(canonical: &str) -> [u8; 32] {
-    Sha256::new().chain_update(SHAPE_DOMAIN).chain_update(canonical.as_bytes()).finalize().into()
+    Sha256::new()
+        .chain_update(SHAPE_DOMAIN)
+        .chain_update(canonical.as_bytes())
+        .finalize()
+        .into()
 }
 
 pub(crate) fn prefix_of(digest: &[u8; 32]) -> [u8; 8] {

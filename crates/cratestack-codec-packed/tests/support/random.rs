@@ -9,8 +9,19 @@ use super::json;
 use super::rng::Rng;
 
 const SCALARS: [&str; 13] = [
-    "String", "Cuid", "Int", "BigInt", "Float", "Boolean", "DateTime", "Decimal", "Json", "Bytes",
-    "Uuid", "Geography", "Geometry",
+    "String",
+    "Cuid",
+    "Int",
+    "BigInt",
+    "Float",
+    "Boolean",
+    "DateTime",
+    "Decimal",
+    "Json",
+    "Bytes",
+    "Uuid",
+    "Geography",
+    "Geometry",
 ];
 
 /// A shape of one to four structs. A struct refers to a later one, or to
@@ -19,10 +30,19 @@ pub fn random_shape(rng: &mut Rng) -> Shape {
     let count = 1 + rng.below(4);
     let mut structs = Vec::new();
     for me in 0..count {
-        let fields: Vec<J> = (0..rng.below(5)).map(|i| json!([format!("f{i}"), node(rng, me, count, 0, false)])).collect();
+        let fields: Vec<J> = (0..rng.below(5))
+            .map(|i| json!([format!("f{i}"), node(rng, me, count, 0, false)]))
+            .collect();
         structs.push(json!([fields, []]));
     }
-    shape("POST /$procs/f", "unary", json!(["struct", 0]), json!("Boolean"), false, J::Array(structs))
+    shape(
+        "POST /$procs/f",
+        "unary",
+        json!(["struct", 0]),
+        json!("Boolean"),
+        false,
+        J::Array(structs),
+    )
 }
 
 /// `in_opt`: an optional may not stand directly inside an optional.
@@ -38,7 +58,14 @@ fn node(rng: &mut Rng, me: usize, count: usize, depth: usize, in_opt: bool) -> J
         8 if !in_opt => json!(["opt", ["struct", me]]),
         8 => leaf(rng),
         _ if in_opt => leaf(rng),
-        _ => json!(["patch", if rng.chance(50) { json!(["opt", leaf(rng)]) } else { leaf(rng) }]),
+        _ => json!([
+            "patch",
+            if rng.chance(50) {
+                json!(["opt", leaf(rng)])
+            } else {
+                leaf(rng)
+            }
+        ]),
     }
 }
 
@@ -67,7 +94,9 @@ fn float(rng: &mut Rng) -> f64 {
 }
 
 fn text(rng: &mut Rng) -> String {
-    let alphabet = ['a', 'b', 'z', 'é', 'ß', '漢', '😀', ' ', '"', '\\', '\n', '0'];
+    let alphabet = [
+        'a', 'b', 'z', 'é', 'ß', '漢', '😀', ' ', '"', '\\', '\n', '0',
+    ];
     (0..rng.below(6)).map(|_| *rng.pick(&alphabet)).collect()
 }
 
@@ -78,8 +107,16 @@ fn cbor_json(rng: &mut Rng, depth: usize) -> J {
         2 => json!(rng.below(30)),
         3 => json!(text(rng)),
         4 => json!(0.5),
-        5 => J::Array((0..rng.below(3)).map(|_| cbor_json(rng, depth + 1)).collect()),
-        6 => J::Object((0..rng.below(3)).map(|i| (format!("k{}{}", i, text(rng)), cbor_json(rng, depth + 1))).collect()),
+        5 => J::Array(
+            (0..rng.below(3))
+                .map(|_| cbor_json(rng, depth + 1))
+                .collect(),
+        ),
+        6 => J::Object(
+            (0..rng.below(3))
+                .map(|i| (format!("k{}{}", i, text(rng)), cbor_json(rng, depth + 1)))
+                .collect(),
+        ),
         _ => J::Null,
     }
 }
@@ -88,7 +125,13 @@ fn cbor_json(rng: &mut Rng, depth: usize) -> J {
 /// stands under an optional: the generator never makes a top-level null.
 pub fn value(rng: &mut Rng, shape: &Shape, node: &Node, depth: usize) -> Value {
     match node {
-        Node::Opt(i) => if depth > 6 || rng.chance(40) { Value::Null } else { value(rng, shape, i, depth + 1) },
+        Node::Opt(i) => {
+            if depth > 6 || rng.chance(40) {
+                Value::Null
+            } else {
+                value(rng, shape, i, depth + 1)
+            }
+        }
         Node::Apart(i) => value(rng, shape, i, depth),
         Node::Patch(i) => match &**i {
             _ if rng.chance(30) => Value::Untouched,
@@ -97,10 +140,23 @@ pub fn value(rng: &mut Rng, shape: &Shape, node: &Node, depth: usize) -> Value {
             other => value(rng, shape, other, depth + 1),
         },
         Node::List(i) => list(rng, shape, i, depth),
-        Node::Struct(s) => Value::Struct(shape.structs()[*s].fields.iter().map(|(_, n)| value(rng, shape, n, depth + 1)).collect()),
+        Node::Struct(s) => Value::Struct(
+            shape.structs()[*s]
+                .fields
+                .iter()
+                .map(|(_, n)| value(rng, shape, n, depth + 1))
+                .collect(),
+        ),
         Node::Int(bits) => Value::Int(rng.next() as i64 >> (64 - bits)),
-        Node::Vector(n) => Value::Vector((0..*n).map(|_| f32::from_bits(rng.next() as u32 & 0x7f7f_ffff)).collect()),
-        Node::Enum(l) => Value::Place(rng.below(match l { Labels::Names(v) => v.len(), Labels::Numbered(v) => v.len() }) as u16),
+        Node::Vector(n) => Value::Vector(
+            (0..*n)
+                .map(|_| f32::from_bits(rng.next() as u32 & 0x7f7f_ffff))
+                .collect(),
+        ),
+        Node::Enum(l) => Value::Place(rng.below(match l {
+            Labels::Names(v) => v.len(),
+            Labels::Numbered(v) => v.len(),
+        }) as u16),
         Node::Open(_) => Value::Number(rng.below(40) as u16),
         Node::Scalar(s) => scalar(rng, *s),
         _ => panic!("no such node in a random shape"),
@@ -109,8 +165,16 @@ pub fn value(rng: &mut Rng, shape: &Shape, node: &Node, depth: usize) -> Value {
 
 /// Items that share much: each is the first with some fields drawn again.
 fn list(rng: &mut Rng, shape: &Shape, item: &Node, depth: usize) -> Value {
-    let n = if depth > 5 { 0 } else { [0, 1, 2, 3, 5, 9][rng.below(6)] };
-    let first = if n > 0 { Some(value(rng, shape, item, depth + 1)) } else { None };
+    let n = if depth > 5 {
+        0
+    } else {
+        [0, 1, 2, 3, 5, 9][rng.below(6)]
+    };
+    let first = if n > 0 {
+        Some(value(rng, shape, item, depth + 1))
+    } else {
+        None
+    };
     let mut items = Vec::new();
     for i in 0..n {
         let next = match (&first, item) {
@@ -118,7 +182,13 @@ fn list(rng: &mut Rng, shape: &Shape, item: &Node, depth: usize) -> Value {
             (Some(Value::Struct(base)), Node::Struct(s)) => Value::Struct(
                 base.iter()
                     .zip(&shape.structs()[*s].fields)
-                    .map(|(b, (_, t))| if rng.chance(25) { value(rng, shape, t, depth + 1) } else { b.clone() })
+                    .map(|(b, (_, t))| {
+                        if rng.chance(25) {
+                            value(rng, shape, t, depth + 1)
+                        } else {
+                            b.clone()
+                        }
+                    })
                     .collect(),
             ),
             (Some(f), _) if rng.chance(50) => f.clone(),
@@ -150,12 +220,21 @@ fn scalar(rng: &mut Rng, s: Scalar) -> Value {
                 2 => rng.below(2_000_000_000) as i64,
                 _ => (rng.next() % 500_000_000_000) as i64 - 250_000_000_000,
             };
-            let nanos = match rng.below(3) { 0 => 0, 1 => rng.below(1_000_000) as u32 * 1000, _ => rng.below(1_000_000_000) as u32 };
+            let nanos = match rng.below(3) {
+                0 => 0,
+                1 => rng.below(1_000_000) as u32 * 1000,
+                _ => rng.below(1_000_000_000) as u32,
+            };
             Value::DateTime { seconds, nanos }
         }
         Scalar::Uuid => Value::Uuid(rng.bytes(16).try_into().expect("16 bytes")),
         Scalar::String => Value::Text(text(rng)),
-        Scalar::Cuid => Value::Text(format!("c{}", (0..1 + rng.below(8)).map(|_| *rng.pick(&['a', 'z', '0', '9'])).collect::<String>())),
+        Scalar::Cuid => Value::Text(format!(
+            "c{}",
+            (0..1 + rng.below(8))
+                .map(|_| *rng.pick(&['a', 'z', '0', '9']))
+                .collect::<String>()
+        )),
         Scalar::Bytes | Scalar::Geography | Scalar::Geometry => {
             let n = rng.below(5);
             Value::Bytes(rng.bytes(n))

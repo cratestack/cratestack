@@ -50,8 +50,19 @@ fn hostile_bodies_cost_no_more_memory_than_the_budget_allows() {
         eprintln!("no /proc: the peak cannot be measured here");
         return;
     };
-    let eight = json!([[["a", ["opt", "Int"]], ["b", ["opt", "Int"]], ["c", ["opt", "Int"]], ["d", ["opt", "Int"]],
-        ["e", ["opt", "Int"]], ["f", ["opt", "Int"]], ["g", ["opt", "Int"]], ["h", ["opt", "Int"]]], []]);
+    let eight = json!([
+        [
+            ["a", ["opt", "Int"]],
+            ["b", ["opt", "Int"]],
+            ["c", ["opt", "Int"]],
+            ["d", ["opt", "Int"]],
+            ["e", ["opt", "Int"]],
+            ["f", ["opt", "Int"]],
+            ["g", ["opt", "Int"]],
+            ["h", ["opt", "Int"]]
+        ],
+        []
+    ]);
     let text = json!([[["t", "String"]], []]);
     let shapes: Vec<Shape> = vec![
         one_arg(json!(["list", ["struct", 1]]), vec![eight]),
@@ -59,7 +70,10 @@ fn hostile_bodies_cost_no_more_memory_than_the_budget_allows() {
         one_arg(json!(["list", ["enum", ["one"]]]), vec![]),
         one_arg(json!(["list", "Decimal"]), vec![]),
     ];
-    let limits = Limits { request_values: 100_000, ..Limits::default() };
+    let limits = Limits {
+        request_values: 100_000,
+        ..Limits::default()
+    };
     let before = peak().expect("measured");
     let (mut refused, mut accepted) = (0, 0);
     for shape in &shapes {
@@ -71,7 +85,10 @@ fn hostile_bodies_cost_no_more_memory_than_the_budget_allows() {
         }
     }
     let grown = peak().expect("measured").saturating_sub(before);
-    assert!(refused >= 16, "most are refused: {refused} refused, {accepted} accepted");
+    assert!(
+        refused >= 16,
+        "most are refused: {refused} refused, {accepted} accepted"
+    );
     // 100,000 values of 32 bytes are 3 MB; the allowance is generous for the bodies themselves.
     assert!(grown < 64 << 20, "the peak grew by {grown} bytes");
 }

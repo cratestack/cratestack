@@ -20,10 +20,16 @@ pub(super) fn run(
 ) -> Result<Derived, ShapeError> {
     let model_row = find_row(response, structs);
     if selectable && model_row.is_none() {
-        return Err(ShapeError::Form("a selectable answer holds no model row".to_owned()));
+        return Err(ShapeError::Form(
+            "a selectable answer holds no model row".to_owned(),
+        ));
     }
     Ok(Derived {
-        pair: if key.starts_with("model.") { find_pair(request, structs) } else { None },
+        pair: if key.starts_with("model.") {
+            find_pair(request, structs)
+        } else {
+            None
+        },
         model_row,
         apart_in: apart_closure(structs),
     })
@@ -51,11 +57,21 @@ fn find_row(response: &Node, structs: &[StructDef]) -> Option<usize> {
 /// The struct of the items of `include_fields` in the request, and where
 /// `relation` stands in it. Its relations must come in ascending order.
 fn find_pair(request: Option<&Node>, structs: &[StructDef]) -> Option<(usize, usize)> {
-    let Some(Node::Struct(r)) = request else { return None };
-    let (_, list) = structs[*r].fields.iter().find(|(n, _)| n == "include_fields")?;
+    let Some(Node::Struct(r)) = request else {
+        return None;
+    };
+    let (_, list) = structs[*r]
+        .fields
+        .iter()
+        .find(|(n, _)| n == "include_fields")?;
     let Node::List(inner) = list else { return None };
-    let Node::Struct(p) = **inner else { return None };
-    let at = structs[p].fields.iter().position(|(n, _)| n == "relation")?;
+    let Node::Struct(p) = **inner else {
+        return None;
+    };
+    let at = structs[p]
+        .fields
+        .iter()
+        .position(|(n, _)| n == "relation")?;
     Some((p, at))
 }
 

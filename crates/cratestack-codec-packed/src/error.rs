@@ -19,7 +19,11 @@ pub struct Refused {
 
 impl Refused {
     fn with(status: u16, code: &'static str, reason: impl Into<String>) -> Self {
-        Self { status, code, reason: reason.into() }
+        Self {
+            status,
+            code,
+            reason: reason.into(),
+        }
     }
 
     /// 400: the bytes are no packed body of this shape.
@@ -68,7 +72,10 @@ pub struct WriteError {
 
 impl WriteError {
     pub(crate) fn new(path: &[&str], reason: impl Into<String>) -> Self {
-        Self { path: path.join("."), reason: reason.into() }
+        Self {
+            path: path.join("."),
+            reason: reason.into(),
+        }
     }
 }
 
@@ -105,7 +112,10 @@ impl fmt::Display for ShapeError {
             Self::Form(e) => write!(f, "the shape has a wrong form: {e}"),
             Self::NotCanonical => f.write_str("the shape is not in its canonical spelling"),
             Self::OpenSets { expected, got } => {
-                write!(f, "the shape has {expected} open enums, {got} sets of numbers were given")
+                write!(
+                    f,
+                    "the shape has {expected} open enums, {got} sets of numbers were given"
+                )
             }
         }
     }

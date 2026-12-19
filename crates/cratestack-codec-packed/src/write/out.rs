@@ -11,7 +11,11 @@ pub(crate) struct Out {
 
 impl Out {
     pub(crate) fn new() -> Self {
-        Self { buf: Vec::new(), at: 0, used: 8 }
+        Self {
+            buf: Vec::new(),
+            at: 0,
+            used: 8,
+        }
     }
 
     pub(crate) fn into_bytes(self) -> Vec<u8> {

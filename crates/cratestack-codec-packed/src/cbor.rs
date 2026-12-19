@@ -27,7 +27,10 @@ fn refuse<T>(reason: &str) -> Result<T, Refused> {
 /// tags, 64-bit signed integers, one NaN, text keys in ascending order, and
 /// at most `depth` arrays and maps inside each other.
 pub(crate) fn check_json(b: &[u8], depth: u32) -> Result<(), Refused> {
-    let cfg = Cfg { depth, order: Order::Bytes };
+    let cfg = Cfg {
+        depth,
+        order: Order::Bytes,
+    };
     if item(b, 0, 0, &cfg)? != b.len() {
         return refuse("bytes left over inside Json");
     }
@@ -38,16 +41,23 @@ pub(crate) fn check_json(b: &[u8], depth: u32) -> Result<(), Refused> {
 /// `RpcErrorBody`, a positive integer up to 2^64 - 1 as in JSON, and a map
 /// with `code` and `message` as texts. Other keys are stepped over.
 pub(crate) fn check_error(b: &[u8], depth: u32) -> Result<(), Refused> {
-    let cfg = Cfg { depth, order: Order::ShortestFirst };
+    let cfg = Cfg {
+        depth,
+        order: Order::ShortestFirst,
+    };
     if item(b, 0, 0, &cfg)? != b.len() {
         return refuse("bytes left over inside an error");
     }
     let bad = || refuse("an error is not one map with code and message");
-    let Some((5, count, mut at)) = head(b, 0) else { return bad() };
+    let Some((5, count, mut at)) = head(b, 0) else {
+        return bad();
+    };
     let (mut code, mut message) = (false, false);
     for _ in 0..count {
         let key_end = item(b, at, 0, &cfg)?;
-        let Some((3, len, _)) = head(b, at) else { return bad() };
+        let Some((3, len, _)) = head(b, at) else {
+            return bad();
+        };
         let name = &b[key_end - usize::try_from(len).unwrap_or(0)..key_end];
         let is_text = b.get(key_end).is_some_and(|x| x >> 5 == 3);
         match name {
@@ -71,7 +81,11 @@ fn head(b: &[u8], i: usize) -> Option<(u8, u64, usize)> {
     }
     let n = 1usize << (a - 24);
     let raw = b.get(i + 1..i + 1 + n)?;
-    Some((major, raw.iter().fold(0u64, |v, x| v << 8 | u64::from(*x)), i + 1 + n))
+    Some((
+        major,
+        raw.iter().fold(0u64, |v, x| v << 8 | u64::from(*x)),
+        i + 1 + n,
+    ))
 }
 
 /// One item from `i`: the place after it.
@@ -79,7 +93,9 @@ fn item(b: &[u8], i: usize, depth: u32, cfg: &Cfg) -> Result<usize, Refused> {
     if depth > cfg.depth {
         return refuse("Json nests deeper than the limit");
     }
-    let Some(&first) = b.get(i) else { return refuse("Json ends early") };
+    let Some(&first) = b.get(i) else {
+        return refuse("Json ends early");
+    };
     let (major, a) = (first >> 5, first & 31);
     if major == 7 {
         return simple(b, i, a);
@@ -111,7 +127,9 @@ fn simple(b: &[u8], i: usize, a: u8) -> Result<usize, Refused> {
     match a {
         20..=22 => Ok(i + 1),
         27 if i + 9 <= b.len() => {
-            let bits = b[i + 1..i + 9].iter().fold(0u64, |v, x| v << 8 | u64::from(*x));
+            let bits = b[i + 1..i + 9]
+                .iter()
+                .fold(0u64, |v, x| v << 8 | u64::from(*x));
             if f64::from_bits(bits).is_nan() && bits != 0x7ff8_0000_0000_0000 {
                 return refuse("NaN has one form only");
             }

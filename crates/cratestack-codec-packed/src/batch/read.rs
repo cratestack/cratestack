@@ -44,7 +44,11 @@ pub fn read_batch<'a>(
 ) -> Result<Vec<Group<'a>>, Refused> {
     let table: HashMap<[u8; 8], &'a Shape> = served.iter().map(|s| (s.prefix(), *s)).collect();
     let frame = frame(body, limits)?;
-    if !signed && frame.iter().any(|f| table.get(&f.prefix).is_some_and(|s| must_sign(s))) {
+    if !signed
+        && frame
+            .iter()
+            .any(|f| table.get(&f.prefix).is_some_and(|s| must_sign(s)))
+    {
         return Err(Refused::unauthenticated());
     }
     let mut budget = Budget::new(limits.request_values);
@@ -56,7 +60,11 @@ pub fn read_batch<'a>(
             None => unknown(f.calls),
             Some(s) => group(s, f, &mut budget, limits)?,
         };
-        out.push(Group { prefix: f.prefix, shape, calls });
+        out.push(Group {
+            prefix: f.prefix,
+            shape,
+            calls,
+        });
     }
     Ok(out)
 }
@@ -84,7 +92,11 @@ fn frame<'b>(body: &'b [u8], limits: &Limits) -> Result<Vec<Frame<'b>>, Refused>
             return Err(Refused::invalid("a group without calls"));
         }
         let n = r.count()?;
-        frames.push(Frame { prefix, calls: calls as usize, body: r.take(n)? });
+        frames.push(Frame {
+            prefix,
+            calls: calls as usize,
+            body: r.take(n)?,
+        });
     }
     r.end()?;
     let calls: u64 = frames.iter().map(|f| f.calls as u64).sum();
@@ -141,7 +153,9 @@ fn keys(r: &mut Reader<'_, '_>, n: usize) -> Result<Vec<Option<String>>, Refused
                 return Err(Refused::invalid("a Uuid key is written as text"));
             }
             if !is_text_key(text) {
-                return Err(Refused::invalid("a text key is not 1 to 255 characters of ASCII"));
+                return Err(Refused::invalid(
+                    "a text key is not 1 to 255 characters of ASCII",
+                ));
             }
             text.to_owned()
         } else {

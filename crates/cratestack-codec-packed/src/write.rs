@@ -9,6 +9,7 @@ mod out;
 mod run;
 mod scalar;
 mod selection;
+mod wrappers;
 
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -32,7 +33,12 @@ pub(crate) struct Writer<'s> {
 
 impl<'s> Writer<'s> {
     pub(crate) fn new(shape: &'s Shape) -> Self {
-        Self { shape, path: Vec::new(), depth: 0, memo: HashMap::new() }
+        Self {
+            shape,
+            path: Vec::new(),
+            depth: 0,
+            memo: HashMap::new(),
+        }
     }
 
     pub(crate) fn fail<T>(&self, reason: impl Into<String>) -> Result<T, WriteError> {

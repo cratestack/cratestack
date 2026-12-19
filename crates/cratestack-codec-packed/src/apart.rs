@@ -19,7 +19,9 @@ fn holds_in(shape: &Shape, node: &Node, sel: Option<&Selection>, path: &mut Vec<
         Node::Apart(_) => true,
         Node::Opt(i) | Node::List(i) | Node::Patch(i) => holds_in(shape, i, sel, path),
         Node::Struct(i) | Node::Model(i) | Node::One(i) | Node::Many(i) => {
-            let Some(sel) = sel else { return shape.apart_in(*i) };
+            let Some(sel) = sel else {
+                return shape.apart_in(*i);
+            };
             let plain = matches!(node, Node::Struct(_));
             if plain && path.contains(i) {
                 return false;
@@ -27,7 +29,9 @@ fn holds_in(shape: &Shape, node: &Node, sel: Option<&Selection>, path: &mut Vec<
             let row = members(shape, node, Some(sel));
             if !plain {
                 // A model row starts a selection of its own: nothing above it is on the path.
-                return row.iter().any(|m| holds_in(shape, m.node, m.sel, &mut Vec::new()));
+                return row
+                    .iter()
+                    .any(|m| holds_in(shape, m.node, m.sel, &mut Vec::new()));
             }
             path.push(*i);
             let found = row.iter().any(|m| holds_in(shape, m.node, m.sel, path));

@@ -7,7 +7,14 @@ use serde_json::{Value as J, json};
 
 /// A shape from its parts. `serde_json` writes the keys in the order of their
 /// bytes and without spaces, which is the canonical spelling.
-pub fn shape(key: &str, kind: &str, request: J, response: J, selectable: bool, structs: J) -> Shape {
+pub fn shape(
+    key: &str,
+    kind: &str,
+    request: J,
+    response: J,
+    selectable: bool,
+    structs: J,
+) -> Shape {
     let text = json!({
         "key": key, "kind": kind, "request": request, "response": response,
         "selectable": selectable, "structs": structs
@@ -20,7 +27,14 @@ pub fn shape(key: &str, kind: &str, request: J, response: J, selectable: bool, s
 pub fn one_arg(node: J, extra: Vec<J>) -> Shape {
     let mut structs = vec![json!([[["x", node]], []])];
     structs.extend(extra);
-    shape("POST /$procs/f", "unary", json!(["struct", 0]), json!("Boolean"), false, J::Array(structs))
+    shape(
+        "POST /$procs/f",
+        "unary",
+        json!(["struct", 0]),
+        json!("Boolean"),
+        false,
+        J::Array(structs),
+    )
 }
 
 /// Bits, lowest first, in bit bytes that stand where they are needed.

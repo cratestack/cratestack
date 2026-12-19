@@ -26,19 +26,37 @@ pub(crate) fn members<'s, 'x>(
         Node::Struct(i) | Node::Model(i) | Node::One(i) | Node::Many(i) => *i,
         _ => return Vec::new(),
     };
-    let Some(def) = shape.def(index) else { return Vec::new() };
+    let Some(def) = shape.def(index) else {
+        return Vec::new();
+    };
     let model = !matches!(node, Node::Struct(_));
     let Some(sel) = sel.filter(|_| model) else {
-        return def.fields.iter().map(|(name, node)| Member { name, node, sel }).collect();
+        return def
+            .fields
+            .iter()
+            .map(|(name, node)| Member { name, node, sel })
+            .collect();
     };
     let chosen = |at: usize| sel.fields.get(at).copied().unwrap_or(false);
     let fields = def.fields.iter().enumerate().filter(|(at, _)| chosen(*at));
-    let relations = def.relations.iter().enumerate().filter_map(|(at, (name, node))| {
-        let inner = sel.include.get(at)?.as_ref()?;
-        Some(Member { name, node, sel: Some(inner) })
-    });
+    let relations = def
+        .relations
+        .iter()
+        .enumerate()
+        .filter_map(|(at, (name, node))| {
+            let inner = sel.include.get(at)?.as_ref()?;
+            Some(Member {
+                name,
+                node,
+                sel: Some(inner),
+            })
+        });
     fields
-        .map(|(_, (name, node))| Member { name, node, sel: None })
+        .map(|(_, (name, node))| Member {
+            name,
+            node,
+            sel: None,
+        })
         .chain(relations)
         .collect()
 }

@@ -21,7 +21,11 @@ pub fn cbor(v: &J, shortest_first: bool) -> Vec<u8> {
         J::Bool(b) => vec![if *b { 0xf5 } else { 0xf4 }],
         J::Number(n) => {
             if let Some(i) = n.as_i64() {
-                if i >= 0 { head(0, i as u64) } else { head(1, (-1 - i) as u64) }
+                if i >= 0 {
+                    head(0, i as u64)
+                } else {
+                    head(1, (-1 - i) as u64)
+                }
             } else if let Some(u) = n.as_u64() {
                 head(0, u)
             } else {
@@ -36,7 +40,13 @@ pub fn cbor(v: &J, shortest_first: bool) -> Vec<u8> {
         }
         J::Object(m) => {
             let mut keys: Vec<&String> = m.keys().collect();
-            keys.sort_by_key(|k| if shortest_first { (k.len(), k.as_bytes().to_vec()) } else { (0, k.as_bytes().to_vec()) });
+            keys.sort_by_key(|k| {
+                if shortest_first {
+                    (k.len(), k.as_bytes().to_vec())
+                } else {
+                    (0, k.as_bytes().to_vec())
+                }
+            });
             let mut out = head(5, m.len() as u64);
             for k in keys {
                 out.extend(cbor(&J::String(k.clone()), shortest_first));

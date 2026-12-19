@@ -30,7 +30,7 @@ pub(crate) fn in_range(seconds: i64, nanos: u32) -> bool {
 /// The whole microseconds since 1970 when the 7-byte form holds the time:
 /// not before 1970, no sub-microsecond part, and not the escape.
 pub(crate) fn short_micros(seconds: i64, nanos: u32) -> Option<u64> {
-    if seconds < 0 || nanos % 1000 != 0 {
+    if seconds < 0 || !nanos.is_multiple_of(1000) {
         return None;
     }
     let micros = u64::try_from(seconds).ok()?.checked_mul(1_000_000)? + u64::from(nanos / 1000);

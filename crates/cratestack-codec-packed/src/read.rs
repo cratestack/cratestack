@@ -1,6 +1,7 @@
 //! The reader: bytes and a shape to a [`Value`], or the first broken rule.
 
 mod cursor;
+mod rows;
 mod run;
 mod scalar;
 mod selection;

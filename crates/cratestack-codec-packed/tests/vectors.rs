@@ -5,15 +5,20 @@
 mod support;
 
 use cratestack_codec_packed::{
-    Call, Limits, Outcome, Shape, Value, check_batch_header, header_value, select, read_answer, read_batch, read_batch_answer,
-    read_block, read_request, write_answer, write_batch, write_batch_answer, write_block,
-    write_request,
+    Call, Limits, Outcome, Shape, Value, check_batch_header, header_value, read_answer, read_batch,
+    read_batch_answer, read_block, read_request, select, write_answer, write_batch,
+    write_batch_answer, write_block, write_request,
 };
 use serde_json::Value as J;
 use support::value::{answer_node, item_node, root_selection, to_value};
 use support::{array, by_key, find, shapes, text, to_hex};
 
-const LIMITS: Limits = Limits { request_values: 1 << 20, answer_values: 1 << 22, depth: 128, calls: 1000 };
+const LIMITS: Limits = Limits {
+    request_values: 1 << 20,
+    answer_values: 1 << 22,
+    depth: 128,
+    calls: 1000,
+};
 
 fn check_names(entry: &J, shapes: &[(String, Shape)]) {
     let header = entry.get("contract_header").and_then(J::as_str);
@@ -47,34 +52,61 @@ fn request(entry: &J, shapes: &[(String, Shape)]) {
 
 fn answer(entry: &J, shapes: &[(String, Shape)]) {
     let s = find(shapes, text(entry, "op"));
-    let sel = if s.selectable() { root_selection(s, entry) } else { None };
+    let sel = if s.selectable() {
+        root_selection(s, entry)
+    } else {
+        None
+    };
     let value = to_value(s, &answer_node(s), &entry["value"], sel.as_ref());
     let bytes = write_answer(s, sel.as_ref(), &value).expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let (sel2, read) = read_answer(s, &bytes, &LIMITS).expect("read");
-    assert_eq!((sel2.as_ref(), &read), (sel.as_ref(), &value), "{}: value", entry["id"]);
-    assert_eq!(write_answer(s, sel2.as_ref(), &read).expect("write again"), bytes);
+    assert_eq!(
+        (sel2.as_ref(), &read),
+        (sel.as_ref(), &value),
+        "{}: value",
+        entry["id"]
+    );
+    assert_eq!(
+        write_answer(s, sel2.as_ref(), &read).expect("write again"),
+        bytes
+    );
 }
 
 fn block(entry: &J, shapes: &[(String, Shape)]) {
     let s = find(shapes, text(entry, "op"));
     let sel = root_selection(s, entry);
     let item = item_node(s);
-    let rows: Vec<Value> =
-        entry["value"].as_array().expect("rows").iter().map(|r| to_value(s, &item, r, sel.as_ref())).collect();
+    let rows: Vec<Value> = entry["value"]
+        .as_array()
+        .expect("rows")
+        .iter()
+        .map(|r| to_value(s, &item, r, sel.as_ref()))
+        .collect();
     let bytes = write_block(s, sel.as_ref(), &rows).expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let (sel2, read) = read_block(s, &bytes, &LIMITS).expect("read");
     assert_eq!((sel2.as_ref(), &read), (sel.as_ref(), &rows));
-    assert_eq!(write_block(s, sel2.as_ref(), &read).expect("write again"), bytes);
+    assert_eq!(
+        write_block(s, sel2.as_ref(), &read).expect("write again"),
+        bytes
+    );
 }
 
 /// `{"input": v, "key": k}` is a call with a key; anything else is the input.
 fn call(s: &Shape, j: &J) -> Call {
-    let keyed = j.as_object().filter(|o| o.len() == 2 && o.get("key").is_some_and(J::is_string));
+    let keyed = j
+        .as_object()
+        .filter(|o| o.len() == 2 && o.get("key").is_some_and(J::is_string));
     match keyed {
-        Some(o) => Call { input: to_value(s, s.request().expect("request"), &o["input"], None), key: o["key"].as_str().map(str::to_owned) },
-        None => Call { input: to_value(s, s.request().expect("request"), j, None), key: None },
+        Some(o) => Call {
+            input: to_value(s, s.request().expect("request"), &o["input"], None),
+            key: o["key"].as_str().map(str::to_owned),
+        },
+        None => Call {
+            input: to_value(s, s.request().expect("request"), j, None),
+            key: None,
+        },
     }
 }
 
@@ -83,9 +115,20 @@ fn batch_request(entry: &J, shapes: &[(String, Shape)]) {
     let groups: Vec<(&Shape, Vec<Call>)> = array(entry, "value")
         .iter()
         .map(|g| {
-            let (key, calls) = g.as_object().and_then(|o| o.iter().next()).expect("a group");
+            let (key, calls) = g
+                .as_object()
+                .and_then(|o| o.iter().next())
+                .expect("a group");
             let s = table[key.as_str()];
-            (s, calls.as_array().expect("calls").iter().map(|c| call(s, c)).collect())
+            (
+                s,
+                calls
+                    .as_array()
+                    .expect("calls")
+                    .iter()
+                    .map(|c| call(s, c))
+                    .collect(),
+            )
         })
         .collect();
     let view: Vec<(&Shape, &[Call])> = groups.iter().map(|(s, c)| (*s, c.as_slice())).collect();
@@ -97,7 +140,12 @@ fn batch_request(entry: &J, shapes: &[(String, Shape)]) {
     let mut again: Vec<(&Shape, Vec<Call>)> = Vec::new();
     for (g, (s, calls)) in read.iter().zip(&groups) {
         assert_eq!(g.shape.map(Shape::prefix), Some(s.prefix()));
-        let got: Vec<Call> = g.calls.iter().cloned().collect::<Result<_, _>>().expect("calls");
+        let got: Vec<Call> = g
+            .calls
+            .iter()
+            .cloned()
+            .collect::<Result<_, _>>()
+            .expect("calls");
         assert_eq!(&got, calls, "{}: calls", entry["id"]);
         again.push((g.shape.expect("a shape"), got));
     }
@@ -107,7 +155,10 @@ fn batch_request(entry: &J, shapes: &[(String, Shape)]) {
 
 fn outcome(s: &Shape, j: &J) -> Outcome {
     match j.get("failed") {
-        Some(f) => Outcome::failed(f["code"].as_str().expect("code"), f["message"].as_str().expect("message")),
+        Some(f) => Outcome::failed(
+            f["code"].as_str().expect("code"),
+            f["message"].as_str().expect("message"),
+        ),
         None => Outcome::Ok(to_value(s, &answer_node(s), j, None)),
     }
 }
@@ -116,14 +167,29 @@ fn batch_answer(entry: &J, shapes: &[(String, Shape)]) {
     let table = by_key(shapes);
     let asked: Vec<(Option<&Shape>, usize)> = array(entry, "asked")
         .iter()
-        .map(|a| (table.get(a[0].as_str().expect("op")).copied(), a[1].as_u64().expect("n") as usize))
+        .map(|a| {
+            (
+                table.get(a[0].as_str().expect("op")).copied(),
+                a[1].as_u64().expect("n") as usize,
+            )
+        })
         .collect();
     let groups: Vec<Vec<Outcome>> = array(entry, "value")
         .iter()
         .zip(&asked)
-        .map(|(g, (s, _))| g.as_array().expect("answers").iter().map(|o| outcome(s.expect("a shape"), o)).collect())
+        .map(|(g, (s, _))| {
+            g.as_array()
+                .expect("answers")
+                .iter()
+                .map(|o| outcome(s.expect("a shape"), o))
+                .collect()
+        })
         .collect();
-    let view: Vec<(Option<&Shape>, &[Outcome])> = asked.iter().zip(&groups).map(|((s, _), g)| (*s, g.as_slice())).collect();
+    let view: Vec<(Option<&Shape>, &[Outcome])> = asked
+        .iter()
+        .zip(&groups)
+        .map(|((s, _), g)| (*s, g.as_slice()))
+        .collect();
     let bytes = write_batch_answer(&view).expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let read = read_batch_answer(&asked, &bytes, &LIMITS).expect("read");
@@ -158,5 +224,12 @@ fn every_example_is_written_to_its_bytes_and_read_back() {
     assert_eq!(array(&data, "vectors").len(), 58);
     assert_eq!(skipped, ["V53"], "the one signed stream is skipped by name");
     assert_eq!(done, 57);
-    assert_eq!(sides["request"] + sides["answer"] + sides["block"] + sides["batch request"] + sides["batch answer"], 57);
+    assert_eq!(
+        sides["request"]
+            + sides["answer"]
+            + sides["block"]
+            + sides["batch request"]
+            + sides["batch answer"],
+        57
+    );
 }

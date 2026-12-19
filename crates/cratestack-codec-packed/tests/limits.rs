@@ -3,8 +3,8 @@
 mod support;
 
 use cratestack_codec_packed::{
-    Labels, Limits, Node, Refused, Selection, Shape, Value, read_answer, read_request, write_answer,
-    write_request,
+    Labels, Limits, Node, Refused, Selection, Shape, Value, read_answer, read_request,
+    write_answer, write_request,
 };
 use serde_json::json;
 use support::build::{Bits, one_arg, shape, varint};
@@ -22,7 +22,10 @@ fn node_shape() -> Shape {
         json!(["struct", 0]),
         json!("Boolean"),
         false,
-        json!([[[["n", ["struct", 1]]], []], [[["kids", ["list", ["struct", 1]]]], []]]),
+        json!([
+            [[["n", ["struct", 1]]], []],
+            [[["kids", ["list", ["struct", 1]]]], []]
+        ]),
     )
 }
 
@@ -32,7 +35,9 @@ fn nested(levels: usize) -> Vec<u8> {
     let mut out = Vec::new();
     for i in 0..levels {
         if i % 8 == 0 {
-            let mask = (0..8).filter(|j| i + j + 1 < levels).fold(0u8, |m, j| m | 1 << j);
+            let mask = (0..8)
+                .filter(|j| i + j + 1 < levels)
+                .fold(0u8, |m, j| m | 1 << j);
             out.push(mask);
         }
         if i + 1 < levels {
@@ -62,13 +67,19 @@ fn a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are
     let e = refused(read_request(&s, &nested(128), &l));
     assert_eq!((e.status, e.code), (400, "invalid_argument"));
     assert!(e.reason.contains("deeper"), "{e}");
-    assert!(write_request(&s, &nested_value(128)).is_err(), "the writer refuses 129 structs too");
+    assert!(
+        write_request(&s, &nested_value(128)).is_err(),
+        "the writer refuses 129 structs too"
+    );
 }
 
 #[test]
 fn a_limit_of_depth_is_the_limit_the_reader_is_given() {
     let s = node_shape();
-    let l = Limits { depth: 10, ..Limits::default() };
+    let l = Limits {
+        depth: 10,
+        ..Limits::default()
+    };
     assert!(read_request(&s, &nested(9), &l).is_ok());
     assert_eq!(refused(read_request(&s, &nested(10), &l)).status, 400);
 }
@@ -76,17 +87,38 @@ fn a_limit_of_depth_is_the_limit_the_reader_is_given() {
 /// `model Cat { id Int @id; up Cat? }` as `model.Cat.get`: a model that can
 /// include itself, so a selection can stand inside itself.
 fn cat() -> Shape {
-    let request = json!([[["computedParams", ["opt", "String"]], ["fields", ["opt", ["list", "String"]]], ["id", "Int"],
-        ["include", ["opt", ["list", "String"]]], ["include_fields", ["list", ["struct", 1]]]], []]);
+    let request = json!([
+        [
+            ["computedParams", ["opt", "String"]],
+            ["fields", ["opt", ["list", "String"]]],
+            ["id", "Int"],
+            ["include", ["opt", ["list", "String"]]],
+            ["include_fields", ["list", ["struct", 1]]]
+        ],
+        []
+    ]);
     let pair = json!([[["fields", ["list", "String"]], ["relation", "String"]], []]);
     let row = json!([[["id", "Int"]], [["up", ["one", 2]]]]);
-    shape("model.Cat.get", "unary", json!(["struct", 0]), json!(["model", 2]), true, json!([request, pair, row]))
+    shape(
+        "model.Cat.get",
+        "unary",
+        json!(["struct", 0]),
+        json!(["model", 2]),
+        true,
+        json!([request, pair, row]),
+    )
 }
 
 fn chain(levels: usize) -> Selection {
-    let mut sel = Selection { fields: vec![false], include: vec![None] };
+    let mut sel = Selection {
+        fields: vec![false],
+        include: vec![None],
+    };
     for _ in 1..levels {
-        sel = Selection { fields: vec![false], include: vec![Some(sel)] };
+        sel = Selection {
+            fields: vec![false],
+            include: vec![Some(sel)],
+        };
     }
     sel
 }
@@ -118,7 +150,10 @@ fn a_hundred_and_twenty_eight_selections_are_read_and_a_hundred_and_twenty_nine_
     let s = cat();
     let l = Limits::default();
     let body = chain_bits(128);
-    assert_eq!(write_answer(&s, Some(&chain(128)), &chain_value(128)).expect("write"), body);
+    assert_eq!(
+        write_answer(&s, Some(&chain(128)), &chain_value(128)).expect("write"),
+        body
+    );
     let (sel, v) = read_answer(&s, &body, &l).expect("128 selections");
     assert_eq!((sel, v), (Some(chain(128)), chain_value(128)));
     let e = refused(read_answer(&s, &chain_bits(129), &l).map(|r| r.1));
@@ -130,11 +165,17 @@ fn a_hundred_and_twenty_eight_selections_are_read_and_a_hundred_and_twenty_nine_
 #[test]
 fn a_selection_of_everything_is_refused_and_not_written() {
     let s = cat();
-    let all = Selection { fields: vec![true], include: vec![None] };
+    let all = Selection {
+        fields: vec![true],
+        include: vec![None],
+    };
     assert!(write_answer(&s, Some(&all), &Value::Struct(vec![Value::Int(1)])).is_err());
     let mut b = Bits::default();
     [true, true, false].into_iter().for_each(|x| b.push(x));
-    assert_eq!(refused(read_answer(&s, &b.bytes, &Limits::default()).map(|r| r.1)).status, 400);
+    assert_eq!(
+        refused(read_answer(&s, &b.bytes, &Limits::default()).map(|r| r.1)).status,
+        400
+    );
 }
 
 fn ints(n: u64) -> Vec<u8> {
@@ -167,17 +208,33 @@ fn a_decimal_costs_its_two_and_the_list_item_around_it() {
     };
     // 1 + n + 2n = 2^20 at n = 349,525.
     assert!(read_request(&s, &decimals(349_525), &l).is_ok());
-    assert_eq!(refused(read_request(&s, &decimals(349_526), &l)).status, 413);
+    assert_eq!(
+        refused(read_request(&s, &decimals(349_526), &l)).status,
+        413
+    );
 }
 
 #[test]
 fn the_budget_of_an_answer_is_larger_than_the_one_of_a_request() {
-    let s = shape("POST /$procs/f", "sequence", json!(["struct", 0]), json!(["list", "Int"]), false, json!([[[], []]]));
+    let s = shape(
+        "POST /$procs/f",
+        "sequence",
+        json!(["struct", 0]),
+        json!(["list", "Int"]),
+        false,
+        json!([[[], []]]),
+    );
     let n = (1u64 << 22) - 1;
     let body = ints(n);
     assert!(read_answer(&s, &body, &Limits::default()).is_ok());
-    let l = Limits { answer_values: 1 << 20, ..Limits::default() };
-    assert_eq!(read_answer(&s, &body, &l).expect_err("too many").status, 413);
+    let l = Limits {
+        answer_values: 1 << 20,
+        ..Limits::default()
+    };
+    assert_eq!(
+        read_answer(&s, &body, &l).expect_err("too many").status,
+        413
+    );
 }
 
 fn json_body(cbor: &[u8]) -> Vec<u8> {
@@ -197,16 +254,24 @@ fn json_stands_inside_128_arrays_and_an_empty_one_inside_that_is_allowed() {
     };
     // 128 arrays, and an empty array as the one inside the last.
     assert!(read_request(&s, &wrapped(128, &[0x80]), &l).is_ok());
-    assert_eq!(refused(read_request(&s, &wrapped(129, &[0x80]), &l)).status, 400);
+    assert_eq!(
+        refused(read_request(&s, &wrapped(129, &[0x80]), &l)).status,
+        400
+    );
     // The 129th array holds something: that something is the one too many.
-    assert_eq!(refused(read_request(&s, &wrapped(128, &[0x81, 0x01]), &l)).status, 400);
+    assert_eq!(
+        refused(read_request(&s, &wrapped(128, &[0x81, 0x01]), &l)).status,
+        400
+    );
     assert!(read_request(&s, &wrapped(127, &[0x81, 0x01]), &l).is_ok());
 }
 
 #[test]
 fn a_closed_enum_with_one_place_takes_no_bit_and_a_byte_after_it_is_refused() {
     let s = one_arg(json!(["enum", ["one"]]), vec![]);
-    assert!(matches!(&s.structs()[0].fields[0].1, Node::Enum(l) if *l == Labels::Names(vec!["one".into()])));
+    assert!(
+        matches!(&s.structs()[0].fields[0].1, Node::Enum(l) if *l == Labels::Names(vec!["one".into()]))
+    );
     let l = Limits::default();
     let v = read_request(&s, &[], &l).expect("an empty body");
     assert_eq!(v, Value::Struct(vec![Value::Place(0)]));

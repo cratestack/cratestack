@@ -27,7 +27,9 @@ pub(crate) fn is_cuid(s: &str) -> bool {
     let b = s.as_bytes();
     (2..=32).contains(&b.len())
         && b[0].is_ascii_lowercase()
-        && b[1..].iter().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && b[1..]
+            .iter()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit())
 }
 
 const CANONICAL_NAN_F64: [u8; 8] = [0, 0, 0, 0, 0, 0, 0xf8, 0x7f];
@@ -48,19 +50,24 @@ impl Reader<'_, '_> {
                 let v = self.integer()?;
                 let half = 1i64 << (bits - 1);
                 if !(-half..half).contains(&v) {
-                    return Err(Refused::invalid(format!("an integer is outside {bits} bits")));
+                    return Err(Refused::invalid(format!(
+                        "an integer is outside {bits} bits"
+                    )));
                 }
                 Ok(Value::Int(v))
             }
             Node::Vector(size) => {
-                let n = usize::try_from(*size).unwrap_or(usize::MAX).saturating_mul(4);
+                let n = usize::try_from(*size)
+                    .unwrap_or(usize::MAX)
+                    .saturating_mul(4);
                 let raw = self.take(n)?;
                 let mut out = Vec::with_capacity(raw.len() / 4);
-                for c in raw.chunks_exact(4) {
-                    if f32::from_le_bytes([c[0], c[1], c[2], c[3]]).is_nan() && c != CANONICAL_NAN_F32 {
+                for c in raw.as_chunks::<4>().0 {
+                    let v = f32::from_le_bytes(*c);
+                    if v.is_nan() && *c != CANONICAL_NAN_F32 {
                         return Err(Refused::invalid("NaN has one form only"));
                     }
-                    out.push(f32::from_le_bytes([c[0], c[1], c[2], c[3]]));
+                    out.push(v);
                 }
                 Ok(Value::Vector(out))
             }
@@ -81,7 +88,9 @@ impl Reader<'_, '_> {
                 }
                 Ok(Value::Place(at as u16))
             }
-            _ => Err(Refused::invalid("a wrapper or a struct stands where a scalar should")),
+            _ => Err(Refused::invalid(
+                "a wrapper or a struct stands where a scalar should",
+            )),
         }
     }
 
@@ -149,7 +158,10 @@ impl Reader<'_, '_> {
         raw[..7].copy_from_slice(self.take(7)?);
         let micros = u64::from_le_bytes(raw);
         let (seconds, nanos) = if micros != time::ESCAPE {
-            ((micros / 1_000_000) as i64, (micros % 1_000_000) as u32 * 1000)
+            (
+                (micros / 1_000_000) as i64,
+                (micros % 1_000_000) as u32 * 1000,
+            )
         } else {
             let mut s = [0u8; 8];
             s.copy_from_slice(self.take(8)?);

@@ -33,8 +33,13 @@ fn walk(shape: &Shape, node: &Node, value: &Value) -> Result<(), Refused> {
             items.iter().try_for_each(|v| walk(shape, inner, v))
         }
         (Node::Struct(i), Value::Struct(values)) => {
-            let Some(def) = shape.def(*i) else { return Ok(()) };
-            def.fields.iter().zip(values).try_for_each(|((_, n), v)| walk(shape, n, v))
+            let Some(def) = shape.def(*i) else {
+                return Ok(());
+            };
+            def.fields
+                .iter()
+                .zip(values)
+                .try_for_each(|((_, n), v)| walk(shape, n, v))
         }
         _ => Ok(()),
     }

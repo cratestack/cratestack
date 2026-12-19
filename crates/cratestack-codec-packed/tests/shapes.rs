@@ -14,10 +14,25 @@ fn the_fourteen_shapes_have_their_text_and_their_digest() {
     for entry in shapes {
         let canonical = text(entry, "canonical");
         let shape = Shape::from_canonical(canonical).expect("a canonical shape");
-        assert_eq!(shape.canonical(), canonical, "{}: the text again", entry["id"]);
-        assert_eq!(to_hex(&shape.digest()), text(entry, "digest"), "{}: digest", entry["id"]);
+        assert_eq!(
+            shape.canonical(),
+            canonical,
+            "{}: the text again",
+            entry["id"]
+        );
+        assert_eq!(
+            to_hex(&shape.digest()),
+            text(entry, "digest"),
+            "{}: digest",
+            entry["id"]
+        );
         assert_eq!(shape.key(), text(entry, "op"), "{}: key", entry["id"]);
-        assert_eq!(shape.prefix(), shape.digest()[..8], "{}: prefix", entry["id"]);
+        assert_eq!(
+            shape.prefix(),
+            shape.digest()[..8],
+            "{}: prefix",
+            entry["id"]
+        );
     }
 }
 
@@ -35,7 +50,11 @@ fn every_shape_that_an_entry_carries_is_read_and_written_again() {
             }
         }
     }
-    assert_eq!(seen.len(), 68, "the distinct shapes of the examples and the refusals");
+    assert_eq!(
+        seen.len(),
+        68,
+        "the distinct shapes of the examples and the refusals"
+    );
 }
 
 #[test]
@@ -43,8 +62,14 @@ fn another_spelling_of_a_shape_is_refused() {
     let data = support::load();
     let canonical = text(&array(&data, "shapes")[0], "canonical").to_owned();
     let spaced = canonical.replacen(",\"kind\"", ", \"kind\"", 1);
-    assert_eq!(Shape::from_canonical(&spaced).unwrap_err(), ShapeError::NotCanonical);
-    let reordered = format!("{{\"kind\":\"unary\",{}", &canonical[1..].replacen("\"kind\":\"unary\",", "", 1));
+    assert_eq!(
+        Shape::from_canonical(&spaced).unwrap_err(),
+        ShapeError::NotCanonical
+    );
+    let reordered = format!(
+        "{{\"kind\":\"unary\",{}",
+        canonical[1..].replacen("\"kind\":\"unary\",", "", 1)
+    );
     assert!(Shape::from_canonical(&reordered).is_err());
     assert!(Shape::from_canonical("[]").is_err());
     assert!(Shape::from_canonical("{").is_err());

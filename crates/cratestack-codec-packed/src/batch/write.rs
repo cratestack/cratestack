@@ -8,7 +8,10 @@ use crate::value::Value;
 use crate::write::{Out, Writer};
 
 fn fail<T>(reason: &str) -> Result<T, WriteError> {
-    Err(WriteError { path: String::new(), reason: reason.to_owned() })
+    Err(WriteError {
+        path: String::new(),
+        reason: reason.to_owned(),
+    })
 }
 
 /// The groups in the order to run. Neighbouring groups of one operation are
@@ -19,7 +22,10 @@ pub fn write_batch(groups: &[(&Shape, &[Call])]) -> Result<Vec<u8>, WriteError> 
     if calls < 2 || calls as u64 > MAX_CALLS {
         return fail("a batch holds 2 to 1000 calls");
     }
-    if groups.windows(2).any(|w| w[0].0.prefix() == w[1].0.prefix()) {
+    if groups
+        .windows(2)
+        .any(|w| w[0].0.prefix() == w[1].0.prefix())
+    {
         return fail("neighbouring groups of one operation are one group");
     }
     let mut out = Out::new();

@@ -13,7 +13,11 @@ use crate::value::Value;
 const MAX_COUNT: usize = (1 << 35) - 1;
 
 fn zigzag(v: i128) -> u128 {
-    if v >= 0 { (v as u128) << 1 } else { (((-(v + 1)) as u128) << 1) | 1 }
+    if v >= 0 {
+        (v as u128) << 1
+    } else {
+        (((-(v + 1)) as u128) << 1) | 1
+    }
 }
 
 impl Writer<'_> {
@@ -48,7 +52,12 @@ impl Writer<'_> {
     }
 
     /// One value of a node that is no wrapper and no struct.
-    pub(crate) fn put_scalar(&self, out: &mut Out, node: &Node, v: &Value) -> Result<(), WriteError> {
+    pub(crate) fn put_scalar(
+        &self,
+        out: &mut Out,
+        node: &Node,
+        v: &Value,
+    ) -> Result<(), WriteError> {
         match (node, v) {
             (Node::Scalar(Scalar::Boolean), Value::Bool(b)) => out.bit(*b),
             (Node::Scalar(Scalar::Int | Scalar::BigInt), Value::Int(i)) => {
@@ -62,7 +71,11 @@ impl Writer<'_> {
                 out.varint(zigzag(i128::from(*i)));
             }
             (Node::Scalar(Scalar::Float), Value::Float(f)) => {
-                let f = if f.is_nan() { f64::from_bits(0x7ff8_0000_0000_0000) } else { *f };
+                let f = if f.is_nan() {
+                    f64::from_bits(0x7ff8_0000_0000_0000)
+                } else {
+                    *f
+                };
                 out.raw(&f.to_le_bytes());
             }
             (Node::Scalar(Scalar::Decimal), Value::Decimal(d)) => {
@@ -83,7 +96,10 @@ impl Writer<'_> {
                 }
                 self.text(out, t)?;
             }
-            (Node::Scalar(Scalar::Bytes | Scalar::Geography | Scalar::Geometry), Value::Bytes(b)) => {
+            (
+                Node::Scalar(Scalar::Bytes | Scalar::Geography | Scalar::Geometry),
+                Value::Bytes(b),
+            ) => {
                 self.length(out, b.len())?;
                 out.raw(b);
             }
@@ -99,7 +115,14 @@ impl Writer<'_> {
                     return self.fail("a Vector of another size");
                 }
                 for x in items {
-                    out.raw(&if x.is_nan() { f32::from_bits(0x7fc0_0000) } else { *x }.to_le_bytes());
+                    out.raw(
+                        &if x.is_nan() {
+                            f32::from_bits(0x7fc0_0000)
+                        } else {
+                            *x
+                        }
+                        .to_le_bytes(),
+                    );
                 }
             }
             (Node::Open(_), Value::Number(n)) => {

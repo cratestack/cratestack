@@ -51,7 +51,10 @@ pub fn write_batch_answer(groups: &[(Option<&Shape>, &[Outcome])]) -> Result<Vec
     let mut out = Out::new();
     for (shape, outcomes) in groups {
         if outcomes.is_empty() {
-            return Err(WriteError { path: String::new(), reason: "a group without calls".into() });
+            return Err(WriteError {
+                path: String::new(),
+                reason: "a group without calls".into(),
+            });
         }
         let failed = |o: &Outcome| matches!(o, Outcome::Failed(_));
         out.bit(outcomes.iter().any(failed));
@@ -60,7 +63,10 @@ pub fn write_batch_answer(groups: &[(Option<&Shape>, &[Outcome])]) -> Result<Vec
         }
         for o in outcomes.iter().filter(|o| !failed(o)) {
             let Some(shape) = shape else {
-                return Err(WriteError { path: String::new(), reason: "an answer without a shape".into() });
+                return Err(WriteError {
+                    path: String::new(),
+                    reason: "an answer without a shape".into(),
+                });
             };
             let (sel, value) = match o {
                 Outcome::Selected(sel, value) => (Some(sel), value),
@@ -71,8 +77,10 @@ pub fn write_batch_answer(groups: &[(Option<&Shape>, &[Outcome])]) -> Result<Vec
         }
         for o in outcomes.iter() {
             if let Outcome::Failed(b) = o {
-                cbor::check_error(b, MAX_DEPTH)
-                    .map_err(|e| WriteError { path: String::new(), reason: e.reason })?;
+                cbor::check_error(b, MAX_DEPTH).map_err(|e| WriteError {
+                    path: String::new(),
+                    reason: e.reason,
+                })?;
                 out.varint(b.len() as u128);
                 out.raw(b);
             }
@@ -115,14 +123,18 @@ fn group(
             *f = cursor.bit()?;
         }
         if !failed.iter().any(|f| *f) {
-            return Err(Refused::invalid("a group that says calls failed has no failed call"));
+            return Err(Refused::invalid(
+                "a group that says calls failed has no failed call",
+            ));
         }
     }
     let good = failed.iter().filter(|f| !**f).count();
     let mut answers = Vec::with_capacity(good);
     if good > 0 {
         let Some(shape) = shape else {
-            return Err(Refused::invalid("an answer for an operation this client did not ask for"));
+            return Err(Refused::invalid(
+                "an answer for an operation this client did not ask for",
+            ));
         };
         let mut r = Reader::new(shape, cursor, budget, limits);
         for _ in 0..good {

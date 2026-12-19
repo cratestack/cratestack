@@ -31,11 +31,10 @@ pub struct Call {
 /// an end (`parse_idempotency_key` takes the same).
 pub(crate) fn is_text_key(s: &str) -> bool {
     let b = s.as_bytes();
-    let (Some(first), Some(last)) = (b.first(), b.last()) else { return false };
-    b.len() <= 255
-        && b.iter().all(|c| (b' '..=b'~').contains(c))
-        && *first != b' '
-        && *last != b' '
+    let (Some(first), Some(last)) = (b.first(), b.last()) else {
+        return false;
+    };
+    b.len() <= 255 && b.iter().all(|c| (b' '..=b'~').contains(c)) && *first != b' ' && *last != b' '
 }
 
 /// The text of a Uuid, lower case with hyphens.
@@ -50,7 +49,14 @@ pub(crate) fn is_uuid_text(s: &str) -> bool {
 
 pub(crate) fn uuid_text(id: &[u8; 16]) -> String {
     let hex: String = id.iter().map(|b| format!("{b:02x}")).collect();
-    format!("{}-{}-{}-{}-{}", &hex[..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..])
+    format!(
+        "{}-{}-{}-{}-{}",
+        &hex[..8],
+        &hex[8..12],
+        &hex[12..16],
+        &hex[16..20],
+        &hex[20..]
+    )
 }
 
 pub(crate) fn uuid_bytes(text: &str) -> Option<[u8; 16]> {
@@ -58,7 +64,8 @@ pub(crate) fn uuid_bytes(text: &str) -> Option<[u8; 16]> {
     let mut out = [0u8; 16];
     for (i, pair) in hex.chunks(2).enumerate() {
         let digit = |c: u8| (c as char).to_digit(16);
-        *out.get_mut(i)? = u8::try_from(digit(*pair.first()?)? * 16 + digit(*pair.get(1)?)?).ok()?;
+        *out.get_mut(i)? =
+            u8::try_from(digit(*pair.first()?)? * 16 + digit(*pair.get(1)?)?).ok()?;
     }
     Some(out)
 }
