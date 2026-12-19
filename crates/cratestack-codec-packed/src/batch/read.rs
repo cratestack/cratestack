@@ -10,6 +10,17 @@ use crate::served::Served;
 use crate::shape::Shape;
 use crate::value::Value;
 
+/// Whether the layer above checked the signature of the request. An enum and not
+/// a `bool`, so that a stray `true` cannot skip the 401 for an operation that must
+/// be signed: `Missing` is the one value that refuses it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Signature {
+    /// The request was signed, and the signature is good.
+    Verified,
+    /// The request has no signature, or it was not checked.
+    Missing,
+}
+
 /// One group of a batch: the calls of one operation, in order.
 #[derive(Debug)]
 pub struct Group<'a> {
@@ -37,12 +48,12 @@ struct Frame<'b> {
 pub fn read_batch<'a>(
     served: &Served<'a>,
     body: &[u8],
-    signed: bool,
+    signature: Signature,
     must_sign: &dyn Fn(&Shape) -> bool,
     limits: &Limits,
 ) -> Result<Vec<Group<'a>>, Refused> {
     let frame = frame(body, limits)?;
-    if !signed
+    if signature == Signature::Missing
         && frame
             .iter()
             .any(|f| served.get(&f.prefix).is_some_and(must_sign))

@@ -5,8 +5,8 @@
 mod support;
 
 use cratestack_codec_packed::{
-    Call, Limits, Served, Shape, Value, read_answer, read_batch, read_request, write_answer,
-    write_batch, write_request,
+    Call, Limits, Served, Shape, Signature, Value, read_answer, read_batch, read_request,
+    write_answer, write_batch, write_request,
 };
 use support::random::{random_shape, random_shape_answer, value};
 use support::rng::Rng;
@@ -104,7 +104,7 @@ fn a_batch_needs_the_same_budget_to_be_written_and_to_be_read() {
         let served = Served::new(&served).expect("a set");
         let with = |b: u64| Limits::default().with_request_values(b);
         let b = least(1 << 20, |b| {
-            read_batch(&served, &bytes, true, &|_| false, &with(b)).is_ok()
+            read_batch(&served, &bytes, Signature::Verified, &|_| false, &with(b)).is_ok()
         });
         assert_eq!(
             write_batch(&view, &with(b)).as_ref(),

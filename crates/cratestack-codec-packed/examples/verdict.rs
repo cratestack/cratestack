@@ -14,9 +14,9 @@ use std::collections::BTreeSet;
 use std::io::{BufRead, Write};
 
 use cratestack_codec_packed::{
-    Call, Limits, Outcome, Refused, Served, Shape, read_answer, read_batch, read_batch_answer,
-    read_block, read_request, write_answer, write_batch, write_batch_answer, write_block,
-    write_request,
+    Call, Limits, Outcome, Refused, Served, Shape, Signature, read_answer, read_batch,
+    read_batch_answer, read_block, read_request, write_answer, write_batch, write_batch_answer,
+    write_block, write_request,
 };
 use serde_json::Value as J;
 
@@ -115,7 +115,11 @@ fn batch(shapes: &[Shape], case: &J, body: &[u8]) -> String {
         .iter()
         .map(|i| shapes[*i].key())
         .collect();
-    let signed = case["signed"].as_bool().expect("signed");
+    let signed = if case["signed"].as_bool().expect("signed") {
+        Signature::Verified
+    } else {
+        Signature::Missing
+    };
     let groups = match read_batch(
         &served,
         body,

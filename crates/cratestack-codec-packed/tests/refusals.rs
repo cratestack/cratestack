@@ -4,8 +4,8 @@
 mod support;
 
 use cratestack_codec_packed::{
-    Limits, Refused, Served, Shape, check_batch_header, read_answer, read_batch, read_batch_answer,
-    read_request, select,
+    Limits, Refused, Served, Shape, Signature, check_batch_header, read_answer, read_batch,
+    read_batch_answer, read_request, select,
 };
 use serde_json::Value as J;
 use support::{array, body, by_key, shapes, text};
@@ -42,7 +42,11 @@ fn status_of(entry: &J) -> Result<(), Refused> {
                 .iter()
                 .filter_map(J::as_str)
                 .collect();
-            let signed = entry["signed"].as_bool().expect("signed");
+            let signed = if entry["signed"].as_bool().expect("signed") {
+                Signature::Verified
+            } else {
+                Signature::Missing
+            };
             let groups = read_batch(
                 &served(),
                 &bytes,

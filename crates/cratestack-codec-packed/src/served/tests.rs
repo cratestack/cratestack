@@ -54,7 +54,13 @@ fn a_set_that_was_built_serves_each_shape_by_its_prefix() {
         vec![1, 1, 0],
     ]
     .concat();
-    let groups =
-        read_batch(&served, &body, true, &|_| false, &crate::Limits::default()).expect("a batch");
+    let groups = read_batch(
+        &served,
+        &body,
+        crate::Signature::Verified,
+        &|_| false,
+        &crate::Limits::default(),
+    )
+    .expect("a batch");
     assert_eq!(groups.len(), 2);
 }

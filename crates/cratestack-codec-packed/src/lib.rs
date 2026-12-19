@@ -27,7 +27,7 @@ mod write;
 pub const MEDIA_TYPE: &str = "application/vnd.cratestack.packed";
 
 pub use batch::{
-    Call, Group, Outcome, read_batch, read_batch_answer, write_batch, write_batch_answer,
+    Call, Group, Outcome, Signature, read_batch, read_batch_answer, write_batch, write_batch_answer,
 };
 pub use digest::call_fingerprint;
 pub use error::{Refused, ShapeError, WriteError};

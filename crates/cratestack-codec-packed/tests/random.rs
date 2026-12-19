@@ -10,8 +10,8 @@
 mod support;
 
 use cratestack_codec_packed::{
-    Call, Limits, Outcome, Served, Shape, Value, read_batch, read_batch_answer, read_request,
-    write_batch, write_batch_answer, write_request,
+    Call, Limits, Outcome, Served, Shape, Signature, Value, read_batch, read_batch_answer,
+    read_request, write_batch, write_batch_answer, write_request,
 };
 use serde_json::json;
 use support::random::{random_shape, value};
@@ -223,7 +223,7 @@ fn batches_are_written_read_back_and_written_again() {
         };
         let served: Vec<&Shape> = shapes.iter().collect();
         let served = Served::new(&served).expect("a set");
-        let read = read_batch(&served, &bytes, true, &|_| false, &small())
+        let read = read_batch(&served, &bytes, Signature::Verified, &|_| false, &small())
             .unwrap_or_else(|e| panic!("case {n}: {e}"));
         for (g, (_, calls)) in read.iter().zip(&groups) {
             let got: Vec<Call> = g
@@ -236,7 +236,7 @@ fn batches_are_written_read_back_and_written_again() {
         }
         let mut rng2 = Rng::new(n);
         let other = mutate(&mut rng2, &bytes);
-        if let Ok(groups) = read_batch(&served, &other, true, &|_| false, &small()) {
+        if let Ok(groups) = read_batch(&served, &other, Signature::Verified, &|_| false, &small()) {
             let again: Vec<(&Shape, Vec<Call>)> = groups
                 .iter()
                 .filter_map(|g| {

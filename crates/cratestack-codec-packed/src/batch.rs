@@ -10,7 +10,7 @@ mod read;
 mod write;
 
 pub use answer::{Outcome, read_batch_answer, write_batch_answer};
-pub use read::{Group, read_batch};
+pub use read::{Group, Signature, read_batch};
 pub use write::write_batch;
 
 use crate::value::Value;

@@ -332,7 +332,7 @@ fn a_count_beyond_32_bits_is_a_413_or_a_422_whatever_the_width_of_usize() {
     let e = cratestack_codec_packed::read_batch(
         &cratestack_codec_packed::Served::new(&[&s]).expect("a set"),
         &b,
-        true,
+        cratestack_codec_packed::Signature::Verified,
         &|_| false,
         &l,
     )

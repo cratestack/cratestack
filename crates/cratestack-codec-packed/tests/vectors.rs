@@ -5,9 +5,9 @@
 mod support;
 
 use cratestack_codec_packed::{
-    Call, Limits, Outcome, Served, Shape, Value, check_batch_header, header_value, read_answer,
-    read_batch, read_batch_answer, read_block, read_request, select, write_answer, write_batch,
-    write_batch_answer, write_block, write_request,
+    Call, Limits, Outcome, Served, Shape, Signature, Value, check_batch_header, header_value,
+    read_answer, read_batch, read_batch_answer, read_block, read_request, select, write_answer,
+    write_batch, write_batch_answer, write_block, write_request,
 };
 use serde_json::Value as J;
 use support::value::{answer_node, item_node, root_selection, to_value};
@@ -162,7 +162,14 @@ fn batch_request(entry: &J, shapes: &[(String, Shape)]) {
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let served: Vec<&Shape> = shapes.iter().map(|(_, s)| s).collect();
     let served = Served::new(&served).expect("a set");
-    let read = read_batch(&served, &bytes, true, &|_| false, &Limits::default()).expect("read");
+    let read = read_batch(
+        &served,
+        &bytes,
+        Signature::Verified,
+        &|_| false,
+        &Limits::default(),
+    )
+    .expect("read");
     assert_eq!(read.len(), groups.len());
     let mut again: Vec<(&Shape, Vec<Call>)> = Vec::new();
     for (g, (s, calls)) in read.iter().zip(&groups) {
