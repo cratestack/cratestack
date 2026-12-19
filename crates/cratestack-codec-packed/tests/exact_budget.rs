@@ -28,10 +28,7 @@ fn a_request_needs_the_same_budget_to_be_written_and_to_be_read() {
     for n in 0..1500 {
         let shape = random_shape(&mut rng);
         let v = value(&mut rng, &shape, shape.request().expect("request"), 0);
-        let with = |b: u64| Limits {
-            request_values: b,
-            ..Limits::default()
-        };
+        let with = |b: u64| Limits::default().with_request_values(b);
         let Ok(bytes) = write_request(&shape, &v, &Limits::default()) else {
             continue;
         };
@@ -60,10 +57,7 @@ fn an_answer_needs_the_same_budget_to_be_written_and_to_be_read() {
     for n in 0..1500 {
         let shape = random_shape_answer(&mut rng);
         let v = value(&mut rng, &shape, shape.response(), 0);
-        let with = |b: u64| Limits {
-            answer_values: b,
-            ..Limits::default()
-        };
+        let with = |b: u64| Limits::default().with_answer_values(b);
         let Ok(bytes) = write_answer(&shape, None, &v, &Limits::default()) else {
             continue;
         };
@@ -108,10 +102,7 @@ fn a_batch_needs_the_same_budget_to_be_written_and_to_be_read() {
         };
         let served: Vec<&Shape> = shapes.iter().collect();
         let served = Served::new(&served).expect("a set");
-        let with = |b: u64| Limits {
-            request_values: b,
-            ..Limits::default()
-        };
+        let with = |b: u64| Limits::default().with_request_values(b);
         let b = least(1 << 20, |b| {
             read_batch(&served, &bytes, true, &|_| false, &with(b)).is_ok()
         });
@@ -137,10 +128,7 @@ fn what_is_written_reads_back_with_the_limits_it_was_written_with() {
     for _ in 0..1000 {
         let shape = random_shape(&mut rng);
         let v: Value = value(&mut rng, &shape, shape.request().expect("request"), 0);
-        let limits = Limits {
-            request_values: 1 + rng.below(400) as u64,
-            ..Limits::default()
-        };
+        let limits = Limits::default().with_request_values(1 + rng.below(400) as u64);
         if let Ok(bytes) = write_request(&shape, &v, &limits) {
             assert_eq!(read_request(&shape, &bytes, &limits), Ok(v));
         }

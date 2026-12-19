@@ -53,7 +53,7 @@ pub fn write_batch_answer(
 ) -> Result<Vec<u8>, WriteError> {
     let mut out = Out::new();
     // One budget for every group of the message, as the reader has it.
-    let mut left = limits.answer_values;
+    let mut left = limits.answer_values();
     for (shape, outcomes) in groups {
         if outcomes.is_empty() {
             return Err(WriteError {
@@ -90,7 +90,7 @@ pub fn write_batch_answer(
         }
         for o in outcomes.iter() {
             if let Outcome::Failed(b) = o {
-                cbor::check_error(b, limits.depth).map_err(|e| WriteError {
+                cbor::check_error(b, limits.depth()).map_err(|e| WriteError {
                     path: String::new(),
                     reason: e.reason,
                 })?;
@@ -109,7 +109,7 @@ pub fn read_batch_answer(
     body: &[u8],
     limits: &Limits,
 ) -> Result<Vec<Vec<Outcome>>, Refused> {
-    let mut budget = Budget::new(limits.answer_values);
+    let mut budget = Budget::new(limits.answer_values());
     let mut cursor = Cursor::new(body);
     let mut out = Vec::with_capacity(asked.len());
     for (shape, n) in asked {
@@ -163,7 +163,7 @@ fn group(
         if f {
             let len = cursor.count()?;
             let bytes = cursor.take(len)?;
-            cbor::check_error(bytes, limits.depth)?;
+            cbor::check_error(bytes, limits.depth())?;
             out.push(Outcome::Failed(bytes.to_vec()));
         } else {
             out.extend(answers.next());

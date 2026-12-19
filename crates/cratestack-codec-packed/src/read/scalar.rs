@@ -136,7 +136,7 @@ impl Reader<'_, '_> {
             Scalar::Json => {
                 let n = self.count()?;
                 let b = self.take(n)?;
-                cbor::check_json(b, self.limits.depth)?;
+                cbor::check_json(b, self.limits.depth())?;
                 Value::Json(b.to_vec())
             }
         })

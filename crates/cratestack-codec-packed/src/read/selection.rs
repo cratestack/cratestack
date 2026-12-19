@@ -27,7 +27,7 @@ impl Reader<'_, '_> {
     /// One bit for each field, then for each relation one bit, and when it is
     /// 1 the whole selection of that related model at once.
     fn selection(&mut self, row: usize, level: u32) -> Result<Selection, Refused> {
-        if level > self.limits.depth {
+        if level > self.limits.depth() {
             return Err(Refused::invalid("a selection nests deeper than the limit"));
         }
         let Some(def) = self.shape.def(row) else {

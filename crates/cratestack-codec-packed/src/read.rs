@@ -53,7 +53,7 @@ impl Reader<'_, '_> {
 /// A request, alone. The checks that need the server's own lists come
 /// last: a 422 never hides a 400.
 pub fn read_request(shape: &Shape, body: &[u8], limits: &Limits) -> Result<Value, Refused> {
-    let mut budget = Budget::new(limits.request_values);
+    let mut budget = Budget::new(limits.request_values());
     let mut cursor = Cursor::new(body);
     let mut r = Reader::new(shape, &mut cursor, &mut budget, limits);
     let value = match shape.request() {
@@ -71,7 +71,7 @@ pub fn read_answer(
     body: &[u8],
     limits: &Limits,
 ) -> Result<(Option<Selection>, Value), Refused> {
-    let mut budget = Budget::new(limits.answer_values);
+    let mut budget = Budget::new(limits.answer_values());
     let mut cursor = Cursor::new(body);
     let mut r = Reader::new(shape, &mut cursor, &mut budget, limits);
     let out = r.answer()?;
@@ -86,7 +86,7 @@ pub fn read_block(
     body: &[u8],
     limits: &Limits,
 ) -> Result<(Option<Selection>, Vec<Value>), Refused> {
-    let mut budget = Budget::new(limits.request_values);
+    let mut budget = Budget::new(limits.request_values());
     let mut cursor = Cursor::new(body);
     let mut r = Reader::new(shape, &mut cursor, &mut budget, limits);
     let sel = r.mark()?;

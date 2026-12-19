@@ -18,17 +18,15 @@ use support::random::{random_shape, value};
 use support::rng::Rng;
 
 fn small() -> Limits {
-    Limits {
-        request_values: 20_000,
-        answer_values: 20_000,
-        ..Limits::default()
-    }
+    Limits::default()
+        .with_request_values(20_000)
+        .with_answer_values(20_000)
 }
 
 fn case(rng: &mut Rng) -> (Shape, Value, Vec<u8>) {
     let shape = random_shape(rng);
     let v = value(rng, &shape, shape.request().expect("a request"), 0);
-    let bytes = write_request(&shape, &v, &cratestack_codec_packed::Limits::default())
+    let bytes = write_request(&shape, &v, &Limits::default())
         .unwrap_or_else(|e| panic!("{e}: {v:?} for {}", shape.canonical()));
     (shape, v, bytes)
 }

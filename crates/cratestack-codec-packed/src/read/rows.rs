@@ -21,7 +21,7 @@ impl Reader<'_, '_> {
         }
         let inside = members(self.shape, node, sel);
         self.depth += 1;
-        if self.depth > self.limits.depth {
+        if self.depth > self.limits.depth() {
             return Err(Refused::invalid("the body nests deeper than the limit"));
         }
         // Rows times fields, also when a value is shared.

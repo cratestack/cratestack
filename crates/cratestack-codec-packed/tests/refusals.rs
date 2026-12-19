@@ -18,9 +18,10 @@ fn status_of(entry: &J) -> Result<(), Refused> {
     let mut limits = Limits::default();
     if let Some(l) = entry.get("limits") {
         let get = |k: &str, d: u64| l.get(k).and_then(J::as_u64).unwrap_or(d);
-        limits.request_values = get("request_values", limits.request_values);
-        limits.answer_values = get("answer_values", limits.answer_values);
-        limits.calls = get("calls", limits.calls);
+        limits = limits
+            .with_request_values(get("request_values", limits.request_values()))
+            .with_answer_values(get("answer_values", limits.answer_values()))
+            .with_calls(get("calls", limits.calls()));
     }
     let served = || -> Served<'_> {
         let shapes: Vec<&Shape> = array(entry, "served")

@@ -19,7 +19,7 @@ fn fail<T>(reason: &str) -> Result<T, WriteError> {
 /// and no stream or subscription, because they cannot run in one.
 pub fn write_batch(groups: &[(&Shape, &[Call])], limits: &Limits) -> Result<Vec<u8>, WriteError> {
     let calls: usize = groups.iter().map(|(_, c)| c.len()).sum();
-    if calls < 2 || calls as u64 > limits.calls {
+    if calls < 2 || calls as u64 > limits.calls() {
         return fail("a batch holds at least 2 calls, and no more than the limit");
     }
     if groups
@@ -31,7 +31,7 @@ pub fn write_batch(groups: &[(&Shape, &[Call])], limits: &Limits) -> Result<Vec<
     let mut out = Out::new();
     out.varint(groups.len() as u128);
     // One budget for every group of the message, as the reader has it.
-    let mut left = limits.request_values;
+    let mut left = limits.request_values();
     for (shape, calls) in groups {
         if calls.is_empty() || shape.is_streamed() {
             return fail("a group without calls, or of a stream");

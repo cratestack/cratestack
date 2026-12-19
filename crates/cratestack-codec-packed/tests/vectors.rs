@@ -13,13 +13,6 @@ use serde_json::Value as J;
 use support::value::{answer_node, item_node, root_selection, to_value};
 use support::{array, by_key, find, shapes, text, to_hex};
 
-const LIMITS: Limits = Limits {
-    request_values: 1 << 20,
-    answer_values: 1 << 22,
-    depth: 128,
-    calls: 1000,
-};
-
 fn check_names(entry: &J, shapes: &[(String, Shape)]) {
     let header = entry.get("contract_header").and_then(J::as_str);
     let Some(op) = entry["op"].as_str() else {
@@ -51,7 +44,7 @@ fn request(entry: &J, shapes: &[(String, Shape)]) {
     let bytes =
         write_request(s, &value, &cratestack_codec_packed::Limits::default()).expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
-    let read = read_request(s, &bytes, &LIMITS).expect("read");
+    let read = read_request(s, &bytes, &Limits::default()).expect("read");
     assert_eq!(read, value, "{}: value", entry["id"]);
     assert_eq!(
         write_request(s, &read, &cratestack_codec_packed::Limits::default()).expect("write again"),
@@ -75,7 +68,7 @@ fn answer(entry: &J, shapes: &[(String, Shape)]) {
     )
     .expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
-    let (sel2, read) = read_answer(s, &bytes, &LIMITS).expect("read");
+    let (sel2, read) = read_answer(s, &bytes, &Limits::default()).expect("read");
     assert_eq!(
         (sel2.as_ref(), &read),
         (sel.as_ref(), &value),
@@ -112,7 +105,7 @@ fn block(entry: &J, shapes: &[(String, Shape)]) {
     )
     .expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
-    let (sel2, read) = read_block(s, &bytes, &LIMITS).expect("read");
+    let (sel2, read) = read_block(s, &bytes, &Limits::default()).expect("read");
     assert_eq!((sel2.as_ref(), &read), (sel.as_ref(), &rows));
     assert_eq!(
         write_block(
@@ -169,7 +162,7 @@ fn batch_request(entry: &J, shapes: &[(String, Shape)]) {
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
     let served: Vec<&Shape> = shapes.iter().map(|(_, s)| s).collect();
     let served = Served::new(&served).expect("a set");
-    let read = read_batch(&served, &bytes, true, &|_| false, &LIMITS).expect("read");
+    let read = read_batch(&served, &bytes, true, &|_| false, &Limits::default()).expect("read");
     assert_eq!(read.len(), groups.len());
     let mut again: Vec<(&Shape, Vec<Call>)> = Vec::new();
     for (g, (s, calls)) in read.iter().zip(&groups) {
@@ -236,7 +229,7 @@ fn batch_answer(entry: &J, shapes: &[(String, Shape)]) {
     let bytes =
         write_batch_answer(&view, &cratestack_codec_packed::Limits::default()).expect("write");
     assert_eq!(to_hex(&bytes), text(entry, "hex"), "{}: bytes", entry["id"]);
-    let read = read_batch_answer(&asked, &bytes, &LIMITS).expect("read");
+    let read = read_batch_answer(&asked, &bytes, &Limits::default()).expect("read");
     assert_eq!(read, groups, "{}: outcomes", entry["id"]);
 }
 

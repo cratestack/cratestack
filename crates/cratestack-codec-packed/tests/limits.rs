@@ -82,10 +82,7 @@ fn a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are
 
 fn a_limit_of_depth_is_the_limit_the_reader_is_given() {
     let s = node_shape();
-    let l = Limits {
-        depth: 10,
-        ..Limits::default()
-    };
+    let l = Limits::default().with_depth(10);
     assert!(read_request(&s, &nested(9), &l).is_ok());
     assert_eq!(refused(read_request(&s, &nested(10), &l)).status, 400);
 }
@@ -250,10 +247,7 @@ fn the_budget_of_an_answer_is_larger_than_the_one_of_a_request() {
     let n = (1u64 << 22) - 1;
     let body = ints(n);
     assert!(read_answer(&s, &body, &Limits::default()).is_ok());
-    let l = Limits {
-        answer_values: 1 << 20,
-        ..Limits::default()
-    };
+    let l = Limits::default().with_answer_values(1 << 20);
     assert_eq!(
         read_answer(&s, &body, &l).expect_err("too many").status,
         413
@@ -387,26 +381,41 @@ fn the_writer_refuses_what_the_reader_would_refuse() {
 fn a_writer_takes_the_limits_of_its_reader() {
     let s = one_arg(json!(["list", "Int"]), vec![]);
     let long = Value::Struct(vec![Value::List(vec![Value::Int(0); (1 << 20) + 5])]);
-    let big = Limits {
-        request_values: 1 << 21,
-        ..Limits::default()
-    };
+    let big = Limits::default().with_request_values(1 << 21);
     let bytes = write_request(&s, &long, &big).expect("a server that allows 2^21 values");
     assert_eq!(read_request(&s, &bytes, &big), Ok(long.clone()));
     assert!(
         write_request(&s, &long, &Limits::default()).is_err(),
         "the default limits refuse it"
     );
-    let small = Limits {
-        depth: 3,
-        ..Limits::default()
-    };
+    let small = Limits::default().with_depth(3);
     let deep = Value::Struct(vec![Value::List(vec![Value::Int(0); 3])]);
     assert!(write_request(&s, &deep, &small).is_ok());
 }
 
+#[test]
+fn a_depth_above_128_is_cut_to_128_so_that_no_body_can_overflow_the_stack() {
+    let l = Limits::default().with_depth(1_000_000);
+    assert_eq!(l.depth(), 128);
+    assert_eq!(Limits::default().with_depth(10).depth(), 10);
+    let s = node_shape();
+    // 337 KB of nodes inside each other: refused at the 129th, and not read to the end.
+    let e = refused(read_request(&s, &nested(300_000), &l));
+    assert_eq!((e.status, e.code), (400, "invalid_argument"));
+    assert!(read_request(&s, &nested(127), &l).is_ok());
+    assert_eq!(refused(read_request(&s, &nested(128), &l)).status, 400);
+}
+
 /// Each test runs in a child with a cap on memory (see `support::capped`).
 mod run {
+    #[test]
+    fn a_depth_above_128_is_cut_to_128_so_that_no_body_can_overflow_the_stack() {
+        crate::support::capped::run(
+            "run::a_depth_above_128_is_cut_to_128_so_that_no_body_can_overflow_the_stack",
+            super::a_depth_above_128_is_cut_to_128_so_that_no_body_can_overflow_the_stack,
+        );
+    }
+
     #[test]
     fn a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are_not() {
         crate::support::capped::run("run::a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are_not", super::a_hundred_and_twenty_eight_structs_are_read_and_a_hundred_and_twenty_nine_are_not);

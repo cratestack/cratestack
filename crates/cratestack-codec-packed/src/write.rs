@@ -81,7 +81,7 @@ impl<'s> Writer<'s> {
 
 /// A request, alone. A request that is `null` in the shape has no body.
 pub fn write_request(shape: &Shape, value: &Value, limits: &Limits) -> Result<Vec<u8>, WriteError> {
-    let mut w = Writer::new(shape, limits, limits.request_values);
+    let mut w = Writer::new(shape, limits, limits.request_values());
     let mut out = Out::new();
     match shape.request() {
         None if *value == Value::Null => {}
@@ -105,7 +105,7 @@ pub fn write_answer(
     limits: &Limits,
 ) -> Result<Vec<u8>, WriteError> {
     let mut out = Out::new();
-    Writer::new(shape, limits, limits.answer_values).answer(&mut out, selection, value)?;
+    Writer::new(shape, limits, limits.answer_values()).answer(&mut out, selection, value)?;
     Ok(out.into_bytes())
 }
 
@@ -117,7 +117,7 @@ pub fn write_block(
     rows: &[Value],
     limits: &Limits,
 ) -> Result<Vec<u8>, WriteError> {
-    let mut w = Writer::new(shape, limits, limits.request_values);
+    let mut w = Writer::new(shape, limits, limits.request_values());
     if rows.is_empty() {
         return w.fail("a block holds at least one item");
     }

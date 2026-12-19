@@ -78,21 +78,12 @@ fn the_bits_of_a_selection_are_taken_from_the_budget_before_they_are_read() {
     b.push(true); // a selection follows
     tree_bits(&mut b, 3); // 15 nodes of 3 values each
     b.push(false); // the list of cats is empty
-    let few = Limits {
-        answer_values: 10,
-        ..Limits::default()
-    };
+    let few = Limits::default().with_answer_values(10);
     let e = read_answer(&s, &b.bytes, &few).expect_err("45 values do not fit in 10");
     assert_eq!(e.status, 413, "{e}");
-    let enough = Limits {
-        answer_values: 45,
-        ..Limits::default()
-    };
+    let enough = Limits::default().with_answer_values(45);
     assert!(read_answer(&s, &b.bytes, &enough).is_ok());
-    let one_less = Limits {
-        answer_values: 44,
-        ..Limits::default()
-    };
+    let one_less = Limits::default().with_answer_values(44);
     assert_eq!(
         read_answer(&s, &b.bytes, &one_less)
             .expect_err("one short")
@@ -146,10 +137,7 @@ fn the_writer_pays_for_a_selection_as_the_reader_does() {
     let s = cats();
     let sel = tree(3); // 15 nodes of 3 values each
     let empty_list = Value::List(vec![]);
-    let with = |b: u64| Limits {
-        answer_values: b,
-        ..Limits::default()
-    };
+    let with = |b: u64| Limits::default().with_answer_values(b);
     let bytes = write_answer(&s, Some(&sel), &empty_list, &with(45)).expect("45 values");
     assert_eq!(
         read_answer(&s, &bytes, &with(45)).map(|r| r.1),

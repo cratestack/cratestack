@@ -112,7 +112,7 @@ impl<'s> Writer<'s> {
             }
         }
         self.depth += 1;
-        if self.depth > self.limits.depth {
+        if self.depth > self.limits.depth() {
             return self.fail("the value nests deeper than the limit");
         }
         // Rows times fields, also when a value is shared.

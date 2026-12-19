@@ -49,7 +49,7 @@ pub fn read_batch<'a>(
     {
         return Err(Refused::unauthenticated());
     }
-    let mut budget = Budget::new(limits.request_values);
+    let mut budget = Budget::new(limits.request_values());
     let mut out = Vec::with_capacity(frame.len());
     for f in &frame {
         budget.spend(f.calls)?;
@@ -108,7 +108,7 @@ fn frame<'b>(body: &'b [u8], limits: &Limits) -> Result<Vec<Frame<'b>>, Refused>
     if calls < 2 {
         return Err(Refused::invalid("a batch holds at least two calls"));
     }
-    if calls > limits.calls {
+    if calls > limits.calls() {
         return Err(Refused::unprocessable("more than 1000 calls"));
     }
     Ok(frames)

@@ -104,7 +104,7 @@ impl Writer<'_> {
                 out.raw(b);
             }
             (Node::Scalar(Scalar::Json), Value::Json(b)) => {
-                if let Err(e) = cbor::check_json(b, self.limits.depth) {
+                if let Err(e) = cbor::check_json(b, self.limits.depth()) {
                     return self.fail(e.reason);
                 }
                 self.length(out, b.len())?;

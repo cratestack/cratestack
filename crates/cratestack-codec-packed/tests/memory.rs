@@ -20,12 +20,19 @@ fn hostile(limits: &Limits) -> Vec<Vec<u8>> {
         100_000,
         300_000,
         1_000_000,
-        limits.request_values,
+        limits.request_values(),
     ] {
         out.push([vec![0xab], varint(rows), vec![0xaa, 0x00]].concat());
     }
     // Bytes that are all bit bytes saying "present", after a huge count.
-    out.push([vec![0xff], varint(limits.request_values), vec![0xff; 4096]].concat());
+    out.push(
+        [
+            vec![0xff],
+            varint(limits.request_values()),
+            vec![0xff; 4096],
+        ]
+        .concat(),
+    );
     // Rows that share one long text: the first bit byte holds the mark of the
     // list and the bit of the column, and the text stands once.
     for rows in [5_000u64, 20_000] {
@@ -61,10 +68,7 @@ fn hostile_bodies_are_refused_inside_the_cap() {
         one_arg(json!(["list", ["enum", ["one"]]]), vec![]),
         one_arg(json!(["list", "Decimal"]), vec![]),
     ];
-    let limits = Limits {
-        request_values: 100_000,
-        ..Limits::default()
-    };
+    let limits = Limits::default().with_request_values(100_000);
     let mut refused = 0;
     for shape in &shapes {
         for body in hostile(&limits) {
