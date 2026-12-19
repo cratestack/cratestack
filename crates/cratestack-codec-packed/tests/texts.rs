@@ -144,3 +144,23 @@ fn a_closed_enum_has_at_most_65536_values() {
         "65,537 values do not fit 16 bits"
     );
 }
+
+#[test]
+fn write_batch_refuses_what_write_request_refuses_for_an_open_enum() {
+    let known: std::collections::BTreeSet<u16> = [1, 2].into_iter().collect();
+    let s = support::build::one_arg(json!(["enum", "open"]), vec![])
+        .with_open_numbers(vec![known])
+        .expect("one set");
+    let call = |n: u16| Call {
+        input: Value::Struct(vec![Value::Number(n)]),
+        key: None,
+    };
+    let limits = cratestack_codec_packed::Limits::default();
+    assert!(write_request(&s, &call(3).input, &limits).is_err());
+    let good = [call(1), call(2)];
+    assert!(write_batch(&[(&s, &good[..])], &limits).is_ok());
+    // The unknown number is the second call of the group, and the check looks at each call.
+    let bad = [call(1), call(3)];
+    let e = write_batch(&[(&s, &bad[..])], &limits).expect_err("3 is unknown");
+    assert!(e.reason.contains("no number"), "{e}");
+}

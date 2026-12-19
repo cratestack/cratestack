@@ -68,6 +68,13 @@ fn group(
         }
     }
     let inputs: Vec<&Value> = calls.iter().map(|c| &c.input).collect();
+    // Each call has its own 422 for a number of an open enum that this shape's list
+    // does not hold, and a writer sends no call that a single call would not be.
+    for c in &inputs {
+        if let Err(e) = crate::check::open_numbers(shape, shape.request(), c) {
+            return w.fail(e.reason);
+        }
+    }
     match shape.request() {
         Some(node) => w.run(&mut out, node, &inputs, None, true)?,
         None if inputs.iter().all(|v| **v == Value::Null) => {}
