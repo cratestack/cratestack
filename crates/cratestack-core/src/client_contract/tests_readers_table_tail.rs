@@ -53,6 +53,7 @@ pub(super) const TAIL_READERS: &[(&str, &[&str])] = &[
     (
         "@@no_share",
         &[
+            "cratestack-cli/src/schema_diff/models.rs",
             "cratestack-core/src/wire_shape/attrs.rs",
             "cratestack-core/src/wire_shape/build.rs",
         ],

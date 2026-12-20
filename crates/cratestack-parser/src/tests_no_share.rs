@@ -137,6 +137,8 @@ fn no_spelling_takes_arguments() {
     for source in [
         format!("{PG}model M {{\n  id Int @id\n  @@no_share(x)\n}}\n"),
         "type T {\n  a Int\n}\nprocedure p(): T\n  @no_share(x)\n".to_owned(),
+        "transport rpc\ntype T {\n  a Int\n}\nsubscription procedure s(): T\n  @no_share(x)\n"
+            .to_owned(),
         format!("{PG}model M {{\n  id Int @id\n  mail String @no_share(x)\n}}\n"),
     ] {
         let message = refused(&source);

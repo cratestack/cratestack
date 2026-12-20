@@ -1,4 +1,5 @@
-//! `@no_share` and `@@no_share` change the wire shape and nothing else: the op
+//! `@no_share` and `@@no_share` show in the wire shape, and the schema's own digest
+//! moves with them as with any edit, but the op
 //! contract digest, which signed clients are locked to, must not move when one is
 //! added. Proved on every committed schema that parses, at every place where the
 //! attribute may stand, one place at a time, and on a written schema through the
