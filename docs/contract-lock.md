@@ -49,8 +49,9 @@ which `digest` and the lock use, so clients that are locked today are not cut of
 The parser refuses them where no shape holds them (a view, an auth block, a query)
 and on a `@server_only` field, which is on no wire. A `@computed` field refuses it for now (put `@@no_share` on the model or `@no_share` on the
 procedure). A field of a type that no
-operation uses is accepted and shows in no shape yet. `@share` and `@@share` are
-refused for now.
+operation uses is accepted and shows in no shape yet.
+
+`@share` (on a procedure) and `@@share` (on a model) are the other answer. Like `@no_share` they have no effect on any request until packed is served, and they move the schema's own digest but no op contract digest and no shape. In a schema with `transport rpc packed`, `cratestack check` asks every operation whose answer holds a list (as the shape of that answer says: `contract shape`) to say one of the two, and names all that do not; `check`, `contract`, `diff`, `migrate` and `studio` read such a schema, but this version does not serve packed, so the macros and the generators of clients and mocks refuse it. Both on one operation are refused always, and a field's `@no_share` wins over its model's `@@share`.
 
 A server can keep accepting the contract an installed client was built
 against, while it stays wire-compatible with the current one: pass

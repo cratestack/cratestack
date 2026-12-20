@@ -57,10 +57,11 @@ pub fn load_schema_diagnostics(
     if let Err(error) = expand_mixins(&mut schema) {
         return stop(vec![attribute_all(error, &infos)]);
     }
-    let errors: Vec<SchemaError> = validate_schema_collecting(&infos[0].display, "", &schema)
-        .into_iter()
-        .map(|error| attribute_all(error, &infos))
-        .collect();
+    let errors: Vec<SchemaError> =
+        validate_schema_collecting(&infos[0].display, &infos[0].source, &schema)
+            .into_iter()
+            .map(|error| attribute_all(error, &infos))
+            .collect();
     if !errors.is_empty() {
         return stop(errors);
     }

@@ -63,6 +63,25 @@ pub(crate) fn json_check_failure(
     payload
 }
 
+/// [`json_check_failure`] for several diagnostics, in one document: `check`
+/// names every problem of a run (the packed answers, for one, are asked of all
+/// operations at once), in the same shape a single one has.
+pub(crate) fn json_check_failures(
+    schema: &Path,
+    errors: &[cratestack_parser::SchemaError],
+) -> serde_json::Value {
+    let mut payload = json_check_failure(schema, &errors[0]);
+    for error in &errors[1..] {
+        let mut one = json_check_failure(schema, error);
+        let diagnostic = one["diagnostics"][0].take();
+        payload["diagnostics"]
+            .as_array_mut()
+            .expect("diagnostics is an array")
+            .push(diagnostic);
+    }
+    payload
+}
+
 pub(crate) fn parse_schema_or_render(schema: &PathBuf) -> Result<cratestack_core::Schema> {
     cratestack_parser::parse_schema_file(schema)
         .map_err(|error| anyhow!(render_schema_error(&error)))

@@ -13,6 +13,7 @@
 //! of `cratestack-codec-packed`, which core never calls (the two meet in a
 //! test).
 
+mod answer;
 mod attrs;
 mod build;
 mod framework;
@@ -44,6 +45,13 @@ pub struct WireShape {
     pub canonical: String,
     /// `SHA-256(WIRE_SHAPE_DOMAIN || canonical)`.
     pub digest: [u8; 32],
+    /// Where the answer holds a list: `Some("")` when the answer is itself a
+    /// list, `Some("a.b")` for a list of structs (or a to-many relation) at the
+    /// field `b` of the field `a`, `None` for no list. A list of plain values
+    /// inside an answer does not count. This is what `cratestack check` asks of
+    /// a schema that switches packed on: one source of truth for where the lists
+    /// of an answer are.
+    pub answer_list: Option<String>,
 }
 
 /// Why a shape could not be made.
@@ -105,6 +113,7 @@ fn shape_of(schema: &Schema, op: &ClientOp<'_>) -> Result<WireShape, WireShapeEr
         unreviewed,
     });
     let canonical = node::canonical(&parts);
+    let (answer_list, _) = answer::list_at(&parts);
     let digest = Sha256::new()
         .chain_update(WIRE_SHAPE_DOMAIN)
         .chain_update(canonical.as_bytes())
@@ -114,5 +123,6 @@ fn shape_of(schema: &Schema, op: &ClientOp<'_>) -> Result<WireShape, WireShapeEr
         key: parts.key,
         canonical,
         digest,
+        answer_list,
     })
 }

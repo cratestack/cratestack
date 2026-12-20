@@ -125,4 +125,8 @@ pub enum TypeScriptGeneratorError {
     /// such a schema. Same rejection, same wording, as the macro path.
     #[error("{0}")]
     CompositePrimaryKeyUnsupported(String),
+    /// A schema that switches packed on (`transport rpc packed`): nothing serves
+    /// packed yet, so no generator takes it (`Schema::refuse_packed`).
+    #[error("{0}")]
+    PackedNotServed(String),
 }

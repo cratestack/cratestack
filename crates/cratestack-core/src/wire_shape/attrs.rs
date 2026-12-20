@@ -37,10 +37,6 @@ const READ: &[&str] = &[
 const ALSO_DROPPED: &[&str] = &[
     // Only limits later edits of the schema.
     "@@reserved",
-    // Say whether an answer may share a value between rows: a decision of the
-    // schema's author, and no byte of its own.
-    "@share",
-    "@@share",
     // The HTTP status of a REST answer, in a header: the body is the same.
     "@status",
     // Lifted out of the attributes by the parser before anything reads them, so

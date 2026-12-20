@@ -51,6 +51,7 @@ mod reserved_idents;
 mod route_collisions;
 mod server_only_placement;
 pub(crate) mod share_attributes;
+mod share_demand;
 mod snake_case_collisions;
 mod spatial_type;
 mod storage_map;
@@ -239,11 +240,13 @@ pub(crate) fn validate_schema_collecting(
     // Needs every procedure argument and `@computed` params type to be known
     // good, as it walks them.
     self::type_validator_reach::validate_type_validator_reach(schema, &mut errors);
+    // The packed answer: every operation that answers a list says `@share` or
+    // `@no_share`, all named in one run (only when the schema switches packed on).
+    self::share_demand::validate_share_demand(schema, path, source, &mut errors);
     // The device ceremonies read procedure argument and return types, so
     // they have to be known good.
     self::device_auth::validate_device_auth_collecting(schema, &mut errors);
 
-    let _ = (path, source);
     errors
 }
 

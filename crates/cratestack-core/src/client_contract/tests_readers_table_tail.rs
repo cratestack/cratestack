@@ -58,6 +58,10 @@ pub(super) const TAIL_READERS: &[(&str, &[&str])] = &[
             "cratestack-core/src/wire_shape/build.rs",
         ],
     ),
+    // Read by the packed check of the parser (`parser/` is out of this scan) and
+    // by nothing that shapes a type, route or client.
+    ("@share", &[]),
+    ("@@share", &[]),
     // Only checked, never decoded: the macros read the limit for the generated
     // `validate`. Studio does not mirror it: it writes no list field
     // (`validators.rs::is_writable_field`).

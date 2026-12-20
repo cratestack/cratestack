@@ -3,9 +3,9 @@
 //! refuses them, and what the refusal says. An attribute does something or is
 //! refused. Here "does something" means one thing: it changes the wire shape
 //! (the `apart` node that `cratestack contract shape` prints) and the schema's own digest, and no byte of a body.
-//! `@share` and `@@share` stay refused.
+//! (`@share` and `@@share` are in `tests_share`.)
 
-use super::parse_schema;
+use crate::parse_schema;
 
 const PG: &str =
     "datasource db {\n  provider = \"postgresql\"\n  url = env(\"DATABASE_URL\")\n}\n\n";
@@ -115,20 +115,6 @@ fn it_is_refused_on_a_field_that_is_on_no_wire() {
         "{message}"
     );
     assert!(message.contains("on no wire"), "{message}");
-}
-
-#[test]
-fn share_and_double_share_stay_refused_and_say_they_come_with_the_packed_format() {
-    for source in [
-        format!("{PG}model M {{\n  id Int @id\n  mail String @share\n}}\n"),
-        "type T {\n  a Int @share\n}\nprocedure p(): T\n".to_owned(),
-        "type T {\n  a Int\n}\nprocedure p(): T[]\n  @share\n".to_owned(),
-        format!("{PG}model M {{\n  id Int @id\n  @@share\n}}\n"),
-    ] {
-        let message = refused(&source);
-        assert!(message.contains("packed format"), "{message}");
-        assert!(!message.contains("`@share` may stand"), "{message}");
-    }
 }
 
 /// Neither spelling takes arguments, on a model, a procedure or a field.

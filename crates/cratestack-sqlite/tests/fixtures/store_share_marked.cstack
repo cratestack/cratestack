@@ -1,0 +1,22 @@
+// `store_share_digest.rs`: the same tables and the same SQL as its twin;
+// the one difference is `@share` on the procedure.
+
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+model Notebook {
+  id Int @id
+  title String
+
+  @@map("notebooks")
+}
+
+type Tags {
+  names String[]
+}
+
+procedure tag(args: Tags): Tags[]
+  @allow(true)
+  @share

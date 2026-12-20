@@ -5,10 +5,12 @@
 use std::path::PathBuf;
 
 use anyhow::Result;
-use cratestack_parser::{FileRole, LoadOptions, canonical_schema_path, load_schema};
+use cratestack_parser::{
+    FileRole, LoadOptions, SchemaError, canonical_schema_path, load_schema_diagnostics,
+};
 
 use super::check_policy::refused_policy_expression;
-use crate::cli_support::{json_check_failure, json_check_success, render_schema_error};
+use crate::cli_support::{json_check_failures, json_check_success, render_schema_error};
 use crate::cli_types::OutputFormat;
 
 fn role_name(role: FileRole) -> &'static str {
@@ -25,10 +27,16 @@ pub(super) fn handle_check(schema: PathBuf, format: OutputFormat, list_files: bo
         follow_part_of: true,
         ..Default::default()
     };
-    let loaded = load_schema(&schema, &options).and_then(|loaded| {
-        refused_policy_expression(&loaded)?;
-        Ok(loaded)
-    });
+    // Every problem of the run, not the first: the packed answers are asked of
+    // all operations at once.
+    let diagnostics = load_schema_diagnostics(&schema, &options);
+    let loaded: Result<_, Vec<SchemaError>> = match diagnostics.schema {
+        Some(loaded) => match refused_policy_expression(&loaded) {
+            Ok(()) => Ok(loaded),
+            Err(error) => Err(vec![error]),
+        },
+        None => Err(diagnostics.errors),
+    };
     match loaded {
         Ok(loaded) => {
             let root = loaded.root();
@@ -69,12 +77,18 @@ pub(super) fn handle_check(schema: PathBuf, format: OutputFormat, list_files: bo
             }
             Ok(())
         }
-        Err(error) => match format {
-            OutputFormat::Human => Err(anyhow::anyhow!(render_schema_error(&error))),
+        Err(errors) => match format {
+            OutputFormat::Human => Err(anyhow::anyhow!(
+                errors
+                    .iter()
+                    .map(render_schema_error)
+                    .collect::<Vec<_>>()
+                    .join("\n")
+            )),
             OutputFormat::Json => {
                 println!(
                     "{}",
-                    serde_json::to_string_pretty(&json_check_failure(&schema, &error))?
+                    serde_json::to_string_pretty(&json_check_failures(&schema, &errors))?
                 );
                 std::process::exit(1);
             }

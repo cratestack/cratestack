@@ -84,6 +84,12 @@ pub(crate) const DROPPED_ATTRIBUTES: &[(&str, &str)] = &[
          and no byte of what an op's contract says",
     ),
     ("@@no_share", "as `@no_share`, on a model"),
+    (
+        "@share",
+        "says that an answer may share equal values between rows: no byte of a body, so \
+         nothing of what an op's contract says",
+    ),
+    ("@@share", "as `@share`, on a model"),
     ("@items", "validator: only rejects, as @length does"),
     ("@range", "validator"),
     ("@regex", "validator"),

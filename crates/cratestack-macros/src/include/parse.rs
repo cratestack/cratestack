@@ -61,6 +61,10 @@ pub(super) fn parse_schema_literal_with(
                 )
             })?;
     let schema = loaded.schema.clone();
+    // Nothing serves packed yet (`Schema::refuse_packed`): every include macro refuses it.
+    schema
+        .refuse_packed()
+        .map_err(|message| compile_error(schema_path, message))?;
 
     if !allow_composite_ids {
         reject_composite_primary_keys(schema_path, &schema)?;
