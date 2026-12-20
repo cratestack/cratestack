@@ -136,6 +136,11 @@ jobs:
           cargo check --locked -p cratestack-client --target wasm32-unknown-unknown
           # cratestack#1007: the signed client, whose signer is `?Send` here.
           cargo check --locked -p cratestack-client-rust --features cose --target wasm32-unknown-unknown
+      - name: cargo check (cratestack-codec-packed for wasm32-unknown-unknown)
+        # The packed codec is shared by the wasm client builds, and a host
+        # check cannot see what a 32-bit `usize` breaks: a constant such as
+        # `1 << 35` fails to evaluate there.
+        run: cargo check --locked -p cratestack-codec-packed --target wasm32-unknown-unknown
       - name: cargo check (cratestack-cose for wasm32-unknown-unknown)
         # The COSE envelope is shared by the wasm and napi client builds
         # (ADR 0006 §11), and it draws randomness (`cti`, `Cratestack-Nonce`)

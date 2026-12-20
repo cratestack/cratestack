@@ -115,6 +115,7 @@ cratestack-rusqlite = 2
 cratestack-redis = 2
 cratestack-codec-cbor = 2
 cratestack-codec-json = 2
+cratestack-codec-packed = 2
 # These two were the #475 violation (client-store-* -> client-rust, an
 # L2 -> L4 edge), tracked via the allowlist
 # (.ci/layer-direction-allowlist.toml) until #482 (0.7.10) moved
