@@ -79,7 +79,8 @@ fn variants(schema: &Schema) -> Vec<Schema> {
         out.push(s);
     }
     let mut switched = schema.clone();
-    switched.packed = true;
+    // Flipped, not set: some committed schemas switch it on already.
+    switched.packed = !schema.packed;
     out.push(switched);
     out
 }
