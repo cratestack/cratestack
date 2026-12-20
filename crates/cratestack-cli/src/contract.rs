@@ -10,15 +10,13 @@
 
 use std::path::PathBuf;
 
-use anyhow::{Result, bail};
+use anyhow::Result;
 use clap::Subcommand;
 
-use crate::cli_support::parse_schema_or_render;
-
+mod dispatch;
 mod lock_cmd;
 mod ops_cmd;
 mod reports;
-use reports::{digest_report, print_report};
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
@@ -43,6 +41,22 @@ pub(crate) enum ContractAction {
         /// `"<METHOD> <route template>"` (`GET /widgets/{id}`).
         #[arg(long)]
         op: String,
+    },
+    /// Print the wire shape of the ops: with no `--op` every op's shape digest
+    /// and key (an op whose shape cannot be made is listed with its reason),
+    /// with `--op` the canonical text that digest is taken over, the tool for
+    /// "why did this shape digest move". Read-only: the shape is what a packed
+    /// body is read by, and nothing serves it yet. It is another thing than the
+    /// op contract: a permission, a limit or an index leaves it alone.
+    Shape {
+        #[arg(long)]
+        schema: PathBuf,
+        /// The op key, as for `print`.
+        #[arg(long)]
+        op: Option<String>,
+        /// Machine-readable output: each op with its `digest` and `shape`.
+        #[arg(long)]
+        json: bool,
     },
     /// List every op with the roles its `@allow` rules name and whether it
     /// can be called with no principal, from the policy analysis the macros
@@ -118,78 +132,8 @@ pub(crate) enum ContractAction {
 }
 
 pub(crate) fn run(action: ContractAction) -> Result<()> {
-    dispatch(action).or_else(|error| {
+    dispatch::dispatch(action).or_else(|error| {
         eprintln!("error: {error:#}");
         std::process::exit(2)
     })
-}
-
-fn dispatch(action: ContractAction) -> Result<()> {
-    match action {
-        ContractAction::Digest { schema, json } => {
-            print!(
-                "{}",
-                digest_report(&parse_schema_or_render(&schema)?, json)?
-            );
-            Ok(())
-        }
-        ContractAction::Print { schema, op } => {
-            println!("{}", print_report(&parse_schema_or_render(&schema)?, &op)?);
-            Ok(())
-        }
-        ContractAction::Ops { schema, json } => ops_cmd::run(&schema, json),
-        ContractAction::Lock {
-            schema,
-            lock,
-            note,
-            date,
-        } => {
-            let date = date.unwrap_or_else(|| {
-                cratestack_core::DateTime::now()
-                    .to_civil_utc()
-                    .strftime("%Y-%m-%d")
-                    .to_string()
-            });
-            finish(lock_cmd::lock(
-                &parse_schema_or_render(&schema)?,
-                &lock,
-                &note,
-                &date,
-            )?)
-        }
-        ContractAction::Check { schema, lock, json } => {
-            let schema = match parse_schema_or_render(&schema) {
-                Ok(schema) => schema,
-                Err(error) if json => return finish(lock_cmd::json_tool_error(&error, None)),
-                Err(error) => return Err(error),
-            };
-            finish(lock_cmd::check(&schema, &lock, json)?)
-        }
-        ContractAction::Prune {
-            lock,
-            op,
-            before,
-            keep,
-            generation,
-        } => {
-            let what = match (op, before, keep, generation) {
-                (Some(op), ..) => lock_cmd::Prune::Op(op),
-                (_, Some(date), ..) => lock_cmd::Prune::Before(date),
-                (_, _, Some(keep), _) => lock_cmd::Prune::Keep(keep),
-                (.., Some(prefix)) => lock_cmd::Prune::Generation(prefix),
-                _ => bail!("give one of --op, --before, --keep, --generation"),
-            };
-            finish(lock_cmd::prune(&lock, what)?)
-        }
-    }
-}
-
-/// Print the report; a failed verdict exits 1, like `check` and `diff`, and
-/// a tool error 2.
-fn finish(outcome: lock_cmd::Outcome) -> Result<()> {
-    print!("{}", outcome.text);
-    match outcome.exit_code() {
-        0 => Ok(()),
-        code => std::process::exit(code),
-    }
 }

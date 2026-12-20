@@ -7,6 +7,7 @@
 ```bash
 cratestack contract digest --schema schemas/catalog.cstack [--json]
 cratestack contract print --schema schemas/catalog.cstack --op procedure.ping
+cratestack contract shape --schema schemas/catalog.cstack [--op procedure.ping] [--json]
 cratestack contract lock  --schema schemas/catalog.cstack --lock schemas/catalog.contracts.lock --note "store 1.4.7"
 cratestack contract check --schema schemas/catalog.cstack --lock schemas/catalog.contracts.lock [--json]
 cratestack contract prune --lock schemas/catalog.contracts.lock (--op KEY | --before YYYY-MM-DD | --keep N | --generation HEX)
@@ -19,6 +20,13 @@ validators, the `auth` block, `@server_only` fields, other ops and new
 declarations leave it alone. `print` shows the canonical JSON the digest is
 taken over, for "why did this op's digest move". `--op` takes the same key
 `digest` prints; a miss lists the known keys. Both are read-only.
+
+`shape` prints the *wire shape* of each op, the other fingerprint that a packed
+body is read by: one SHA-256 per op, or with `--op` the canonical text it is taken
+over. It leaves out more than the contract does (a permission, a limit, an index,
+the name of a type) and adds what a reader of a body needs, such as the fields in
+the order of their names and whether an enum is open. It is read-only, and
+nothing serves it yet.
 
 A server can keep accepting the contract an installed client was built
 against, while it stays wire-compatible with the current one: pass

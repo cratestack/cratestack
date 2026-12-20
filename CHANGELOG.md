@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Additive: `cratestack contract shape` prints the wire shape of each op, and `cratestack-core` derives it
+
+**Additive; nothing is served and no schema is asked for anything.** `cratestack-core` gains `wire_shape` (`wire_shape`, `wire_shapes`, `WireShape`, `WIRE_SHAPE_DOMAIN`): from a parsed schema, the canonical text of each operation's wire shape (what a reader of a packed body needs: the fields in the order of their names, the types, optional or list, the numbers of enums, `@no_share` as `apart`) and its SHA-256 digest. It is another number than the op contract's, and the op contract and its digest are unchanged. `cratestack contract shape --schema S [--op KEY] [--json]` shows the digests, or the text of one op. A permission, a limit or an index leaves the shape digest alone; a renamed field moves it.
+
+- **Tests:** `crates/cratestack-parser/tests/wire_shape_vectors.rs` derives the shape of every schema of the format's test vectors with the real parser and compares text and digest byte for byte, `wire_shape_committed.rs` has the packed codec read back the shape of every operation of every committed schema, and `wire_shape_edits.rs` pins what moves the digest.
+
 ## 0.25.0 (2026-12-18)
 
 ### Fix: `cratestack-macros` no longer depends on the `cratestack-migrate` tool crate (ADR 0014)
