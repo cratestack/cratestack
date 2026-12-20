@@ -31,6 +31,7 @@ use crate::validate::snake_case_collisions::{
 use crate::validate::type_names::{
     collect_type_decl_names, reject_type_decl_as_model_field_type, validate_type_ref,
 };
+use crate::validate::validators::items::reject_items_on_relation;
 use crate::validate::validators::validate_validator_attributes;
 
 /// Every model is validated independently, so one broken model does not hide
@@ -160,11 +161,7 @@ pub(super) fn validate_models_collecting(
                     },
                 )?;
                 reject_type_decl_as_model_field_type(&type_decl_names, &model.name, field)?;
-                super::validators::items::reject_items_on_relation(
-                    &model.name,
-                    field,
-                    &model_names,
-                )?;
+                reject_items_on_relation(&model.name, field, &model_names)?;
                 validate_validator_attributes(&model.name, field)?;
                 validate_field_policy_attributes(&model.name, field)?;
                 server_only::validate_model_field(schema, model, field, &model_names)?;
