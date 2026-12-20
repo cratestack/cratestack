@@ -41,7 +41,7 @@ fn a_procedure_that_returns_a_list_must_answer_and_the_message_names_it_and_the_
     let found = errors(&packed("procedure rows(): Row[]\n  @allow(true)\n"));
     assert_eq!(found.len(), 1, "{found:?}");
     for needle in [
-        "packed is switched on (line 1)",
+        "packed is switched on (line 1 of `s.cstack`)",
         "`rows` must say `@share` or `@no_share`: it returns a list",
         "@share     all rows belong to the caller",
         "@no_share  everything else, and when you are not sure",
@@ -154,7 +154,7 @@ fn a_subscription_demands_an_answer_only_for_a_list_inside_one_event() {
     let found = errors(bad);
     assert_eq!(found.len(), 1, "{found:?}");
     assert!(
-        found[0].contains("the events of subscription procedure `ticks` holds a list at `items`"),
+        found[0].contains("the events of subscription procedure `ticks` hold a list at `items`"),
         "{}",
         found[0]
     );

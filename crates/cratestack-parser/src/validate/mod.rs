@@ -242,12 +242,11 @@ pub(crate) fn validate_schema_collecting(
     self::type_validator_reach::validate_type_validator_reach(schema, &mut errors);
     // The packed answer: every operation that answers a list says `@share` or
     // `@no_share`, all named in one run (only when the schema switches packed on).
-    self::share_demand::validate_share_demand(schema, source, &mut errors);
+    self::share_demand::validate_share_demand(schema, path, source, &mut errors);
     // The device ceremonies read procedure argument and return types, so
     // they have to be known good.
     self::device_auth::validate_device_auth_collecting(schema, &mut errors);
 
-    let _ = path;
     errors
 }
 

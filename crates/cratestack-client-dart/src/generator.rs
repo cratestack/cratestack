@@ -18,6 +18,9 @@ pub fn generate_package(
     schema: &Schema,
     config: &DartGeneratorConfig,
 ) -> Result<GeneratedDartPackage, DartGeneratorError> {
+    if let Err(message) = schema.refuse_packed() {
+        return Err(DartGeneratorError::PackedNotServed(message.to_owned()));
+    }
     // Composite `@@id([...])` PKs: refuse with the same message the macro
     // path uses, BEFORE either preset builds a view. Every model builder
     // calls `primary_key_field(model).expect(...)`, so without this the

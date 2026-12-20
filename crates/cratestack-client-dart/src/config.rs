@@ -131,6 +131,10 @@ pub enum DartGeneratorError {
     /// a schema. Same rejection, same wording, as the macro path.
     #[error("{0}")]
     CompositePrimaryKeyUnsupported(String),
+    /// A schema that switches packed on (`transport rpc packed`): nothing serves
+    /// packed yet, so no generator takes it (`Schema::refuse_packed`).
+    #[error("{0}")]
+    PackedNotServed(String),
     /// `--fespalier-ref` is empty or holds whitespace or control characters,
     /// none of which a git ref can contain.
     #[error("invalid fespalier ref {0:?}: expected a git tag, branch or commit, e.g. v0.21.0")]

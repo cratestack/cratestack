@@ -12,6 +12,11 @@ pub fn generate_package(
     schema: &Schema,
     config: &TypeScriptGeneratorConfig,
 ) -> Result<GeneratedTypeScriptPackage, TypeScriptGeneratorError> {
+    if let Err(message) = schema.refuse_packed() {
+        return Err(TypeScriptGeneratorError::PackedNotServed(
+            message.to_owned(),
+        ));
+    }
     // Composite `@@id([...])` PKs: refuse with the same message the macro
     // path uses, BEFORE any view is built. Every downstream view builder
     // calls `primary_key_field(model).expect(...)`, so without this the

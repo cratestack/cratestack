@@ -4,25 +4,26 @@
 //! check names all that do not in one run. No default, no list of exceptions.
 //! Without the switch nothing is demanded.
 //!
-//! Which answers hold a list: a procedure that returns `T[]` (also of plain
-//! values), a `@stream`, a `Page<T>` or `CursorPage<T>`, or any answer with a
-//! list of structs inside, at any depth; a subscription only for a list inside
-//! one event; a model for its `list`, and for `get` and `subscribe` when a
-//! to-many relation can be included (also behind other relations). A list of
-//! plain values inside an answer has no bits for equal values and demands
-//! nothing. The arguments of an operation demand nothing: they come from one
-//! person. Also refused: both answers on one operation, and `@share` where no
-//! list stands (it would have no effect). `@no_share` is allowed anywhere.
+//! **Where the lists are is the wire shape's to say, and nobody else's.** An
+//! operation must answer when the shape this version derives for it holds a list
+//! (`WireShape::answer_list`): the answer is a list (also of plain values), or a
+//! list of structs or a to-many relation stands anywhere inside it, a `@computed`
+//! field's included; a list of plain values inside an answer does not count. A
+//! model answers for all its operations at once. `@share` where the shape holds
+//! none would have no effect and is refused. The arguments of an operation ask
+//! nothing: they come from one person. A model with a composite key has no
+//! shape yet and is not asked (the shape cannot be had). `@no_share` is allowed
+//! anywhere.
+//!
+//! Both answers on one operation are refused with or without the switch.
 
-use std::collections::BTreeSet;
-
-use cratestack_core::{Attribute, Model, ModelVerb, Procedure, Schema};
+use cratestack_core::{Attribute, ModelVerb, Procedure, Schema};
 
 use crate::diagnostics::{SchemaError, span_error};
 
-mod walk;
+mod answers;
 
-use self::walk::Walk;
+use self::answers::{Answers, answers, switch_at};
 
 const WHICH: &str = "\n  @share     all rows belong to the caller, and nobody else can choose a value in them\n  @no_share  everything else, and when you are not sure";
 const WHICH_MODEL: &str = "\n  @@share     all rows belong to the caller, and nobody else can choose a value in them\n  @@no_share  everything else, and when you are not sure";
@@ -31,29 +32,17 @@ fn has(attributes: &[Attribute], raw: &str) -> bool {
     attributes.iter().any(|a| a.raw == raw)
 }
 
-/// The line of the `transport` line that says `packed`, when the source is known.
-fn switch_line(source: &str) -> Option<usize> {
-    source
-        .lines()
-        .position(|l| {
-            let l = l.trim();
-            l.starts_with("transport ") && l.split_whitespace().any(|w| w == "packed")
-        })
-        .map(|index| index + 1)
-}
-
 fn procedure(
-    walk: &Walk<'_>,
     p: &Procedure,
     event: bool,
-    line: &str,
+    list: Option<&String>,
+    at: &str,
     errors: &mut Vec<SchemaError>,
 ) {
     let (share, no_share) = (
         has(&p.attributes, "@share"),
         has(&p.attributes, "@no_share"),
     );
-    let answer = walk.answer_list(&p.return_type, event);
     let kind = if event {
         "subscription procedure"
     } else {
@@ -65,49 +54,42 @@ fn procedure(
             "{kind} `{}` says both `@share` and `@no_share`. Keep one.",
             p.name
         ));
-    } else if share && answer.is_none() {
+    } else if share && list.is_none() {
         push(format!(
             "{kind} `{}` returns no list, so `@share` has no effect. Remove it.",
             p.name
         ));
     } else if !share
         && !no_share
-        && let Some(why) = answer
+        && let Some(list) = list
     {
-        let message = if why.starts_with("holds") {
+        let ask = "It must say `@share` or `@no_share`.";
+        push(if list.is_empty() {
+            format!(
+                "packed is switched on{at}, so {kind} `{}` must say `@share` or `@no_share`: it returns a list.{WHICH}",
+                p.name
+            )
+        } else {
             let whose = if event {
                 "the events of"
             } else {
                 "the answer of"
             };
+            let verb = if event { "hold" } else { "holds" };
             format!(
-                "packed is switched on{line}: {whose} {kind} `{}` {why}. It must say `@share` or `@no_share`.{WHICH}",
+                "packed is switched on{at}: {whose} {kind} `{}` {verb} a list at `{list}`. {ask}{WHICH}",
                 p.name
             )
-        } else {
-            format!(
-                "packed is switched on{line}, so `{}` must say `@share` or `@no_share`: {why}.{WHICH}",
-                p.name
-            )
-        };
-        push(message);
+        });
     }
 }
 
-fn model(walk: &Walk<'_>, m: &Model, line: &str, errors: &mut Vec<SchemaError>) {
-    let verbs = cratestack_core::model_verbs(m);
-    let relation = walk.relation_list(m, "", &mut BTreeSet::new());
-    let mut where_ = Vec::new();
-    if verbs.contains(&ModelVerb::List) {
-        where_.push("`list`".to_owned());
-    }
-    if let Some(path) = &relation {
-        for verb in [ModelVerb::Get, ModelVerb::Subscribe] {
-            if verbs.contains(&verb) {
-                where_.push(format!("`{}` at `{path}`", verb.as_str()));
-            }
-        }
-    }
+fn model(
+    m: &cratestack_core::Model,
+    held: Option<&(Vec<(ModelVerb, String)>, bool)>,
+    at: &str,
+    errors: &mut Vec<SchemaError>,
+) {
     let (share, no_share) = (
         has(&m.attributes, "@@share"),
         has(&m.attributes, "@@no_share"),
@@ -118,35 +100,70 @@ fn model(walk: &Walk<'_>, m: &Model, line: &str, errors: &mut Vec<SchemaError>) 
             "model `{}` says both `@@share` and `@@no_share`. Keep one.",
             m.name
         ));
-    } else if share && where_.is_empty() {
+        return;
+    }
+    let (verbs, has_shape) = held.map_or((&[][..], false), |(v, s)| (v.as_slice(), *s));
+    if verbs.is_empty() {
+        // Without a shape (a composite key) nothing can be judged.
+        if share && has_shape {
+            push(format!(
+                "model `{}` answers no list, so `@@share` has no effect. Remove it.",
+                m.name
+            ));
+        }
+    } else if !share && !no_share {
+        let mut ordered = verbs.to_vec();
+        ordered.sort();
+        let listed: Vec<String> = ordered
+            .iter()
+            .map(|(verb, path)| match path.as_str() {
+                "" => format!("`{}`", verb.as_str()),
+                path => format!("`{}` at `{path}`", verb.as_str()),
+            })
+            .collect();
         push(format!(
-            "model `{}` answers no list, so `@@share` has no effect. Remove it.",
-            m.name
-        ));
-    } else if !share && !no_share && !where_.is_empty() {
-        push(format!(
-            "packed is switched on{line}: model `{}` answers lists ({}). It must say `@@share` or `@@no_share`.{WHICH_MODEL}",
+            "packed is switched on{at}: model `{}` answers lists ({}). It must say `@@share` or `@@no_share`.{WHICH_MODEL}",
             m.name,
-            where_.join("; ")
+            listed.join("; ")
         ));
     }
 }
 
-pub(super) fn validate_share_demand(schema: &Schema, source: &str, errors: &mut Vec<SchemaError>) {
-    if !schema.packed {
-        return;
-    }
-    let line = switch_line(source)
-        .map(|n| format!(" (line {n})"))
-        .unwrap_or_default();
-    let walk = Walk { schema };
-    for p in &schema.procedures {
-        procedure(&walk, p, false, &line, errors);
-    }
-    for p in &schema.subscription_procedures {
-        procedure(&walk, p, true, &line, errors);
+pub(super) fn validate_share_demand(
+    schema: &Schema,
+    path: &str,
+    source: &str,
+    errors: &mut Vec<SchemaError>,
+) {
+    // Both answers on one operation are an error with or without the switch.
+    let packed = schema.packed;
+    let held = if packed {
+        answers(schema)
+    } else {
+        Answers::default()
+    };
+    let at = if packed {
+        switch_at(path, source)
+    } else {
+        String::new()
+    };
+    for (event, list) in [
+        (false, &schema.procedures),
+        (true, &schema.subscription_procedures),
+    ] {
+        for p in list {
+            if packed {
+                procedure(p, event, held.procedures.get(&p.name), &at, errors);
+            } else if has(&p.attributes, "@share") && has(&p.attributes, "@no_share") {
+                procedure(p, event, None, &at, errors);
+            }
+        }
     }
     for m in &schema.models {
-        model(&walk, m, &line, errors);
+        if packed {
+            model(m, held.models.get(&m.name), &at, errors);
+        } else if has(&m.attributes, "@@share") && has(&m.attributes, "@@no_share") {
+            model(m, None, &at, errors);
+        }
     }
 }

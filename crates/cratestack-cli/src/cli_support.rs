@@ -87,16 +87,6 @@ pub(crate) fn parse_schema_or_render(schema: &PathBuf) -> Result<cratestack_core
         .map_err(|error| anyhow!(render_schema_error(&error)))
 }
 
-/// [`parse_schema_or_render`] for the generators of clients and mocks: nothing
-/// serves packed yet, so a schema that switches it on is refused with the
-/// sentence the macros use (`Schema::refuse_packed`). `check`, `contract`,
-/// `diff` and `print-ir` only read a schema and keep working.
-pub(crate) fn parse_generable_schema(schema: &PathBuf) -> Result<cratestack_core::Schema> {
-    let parsed = parse_schema_or_render(schema)?;
-    parsed.refuse_packed().map_err(|message| anyhow!(message))?;
-    Ok(parsed)
-}
-
 #[cfg(test)]
 mod tests {
     const WIDGET: &str = "model Widget {\n  id Int @id\n}\n";
