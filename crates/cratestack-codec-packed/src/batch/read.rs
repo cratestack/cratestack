@@ -120,7 +120,10 @@ fn frame<'b>(body: &'b [u8], limits: &Limits) -> Result<Vec<Frame<'b>>, Refused>
         return Err(Refused::invalid("a batch holds at least two calls"));
     }
     if calls > limits.calls() {
-        return Err(Refused::unprocessable("more than 1000 calls"));
+        return Err(Refused::unprocessable(format!(
+            "more than {} calls",
+            limits.calls()
+        )));
     }
     Ok(frames)
 }

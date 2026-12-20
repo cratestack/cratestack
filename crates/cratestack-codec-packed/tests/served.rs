@@ -50,3 +50,15 @@ fn a_set_has_no_lifetime_and_can_stand_in_the_state_of_a_server() {
     assert_eq!(copy.shapes().len(), 1);
     assert!(copy.get(&served.shapes()[0].prefix()).is_some());
 }
+
+#[test]
+fn a_shape_without_open_enums_is_the_same_with_or_without_an_empty_list_of_sets() {
+    let plain = support::build::one_arg(json!("Int"), vec![]);
+    let with = plain
+        .clone()
+        .with_open_numbers(vec![])
+        .expect("no open enum, no set");
+    assert_eq!(plain.digest(), with.digest());
+    assert!(Served::new([plain.clone(), with.clone()]).is_ok());
+    assert!(Served::new([with, plain]).is_ok());
+}

@@ -47,11 +47,6 @@ impl Refused {
         Self::with(426, "contract_unsupported", reason)
     }
 
-    /// 500: the set of served shapes is wrong, which no body can mend.
-    pub fn internal(reason: impl Into<String>) -> Self {
-        Self::with(500, "internal", reason)
-    }
-
     /// 401: a call that must be signed arrived without a signature.
     pub fn unauthenticated() -> Self {
         Self::with(401, "unauthenticated", "request could not be authenticated")

@@ -37,7 +37,10 @@ impl Writer<'_> {
         level: u32,
     ) -> Result<(), WriteError> {
         if level > self.limits.depth() {
-            return self.fail("a selection nests deeper than 128");
+            return self.fail(format!(
+                "a selection nests deeper than {}",
+                self.limits.depth()
+            ));
         }
         let shape = self.shape;
         let Some(def) = shape.def(row) else {

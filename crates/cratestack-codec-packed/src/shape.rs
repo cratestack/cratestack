@@ -139,7 +139,9 @@ impl Shape {
 
     /// Whether two copies of one shape know the same numbers of their open enums.
     pub(crate) fn same_open_numbers(&self, other: &Shape) -> bool {
-        self.known == other.known
+        // A shape without open enums knows nothing either way: no numbers given and an
+        // empty list of sets are the same.
+        self.open_count == 0 || self.known == other.known
     }
 
     pub(crate) fn has_known_numbers(&self) -> bool {
