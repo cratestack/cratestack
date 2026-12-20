@@ -108,6 +108,7 @@ See [Field Attributes](https://cratestack.dev/reference/field-attributes) for th
   update inputs, on the `type`s and `model`s a procedure takes as arguments, and on a `@computed`
   field's `?computedParams=`; refused on a `type` no client input reaches)
 - `@db_enforce` (the validators `@range`, `@length`, `@iso4217` as a `CHECK`; refused beside none of them)
+- `@no_share`, `@@no_share` (change the wire shape that `cratestack contract shape` prints, and nothing else: no effect on any body until packed bodies are served)
 - `@@allow(action, expr)`, `@@deny(action, expr)`
 - `@@audit`, `@@soft_delete`
 - `@@emit(created, updated, deleted)`

@@ -40,6 +40,23 @@ pub(super) const TAIL_READERS: &[(&str, &[&str])] = &[
             "cratestack-studio/src/validators/predicates.rs",
         ],
     ),
+    // Read by the wire shape (`wire_shape/`), which is its own fingerprint: the
+    // `apart` node. No wire type, route or op id of the contract moves.
+    (
+        "@no_share",
+        &[
+            "cratestack-core/src/wire_shape/attrs.rs",
+            "cratestack-core/src/wire_shape/build.rs",
+            "cratestack-core/src/wire_shape/procedure.rs",
+        ],
+    ),
+    (
+        "@@no_share",
+        &[
+            "cratestack-core/src/wire_shape/attrs.rs",
+            "cratestack-core/src/wire_shape/build.rs",
+        ],
+    ),
     (
         "@range",
         &[

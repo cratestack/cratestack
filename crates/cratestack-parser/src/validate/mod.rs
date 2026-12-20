@@ -50,6 +50,7 @@ mod reserved_claims;
 mod reserved_idents;
 mod route_collisions;
 mod server_only_placement;
+pub(crate) mod share_attributes;
 mod snake_case_collisions;
 mod spatial_type;
 mod storage_map;
