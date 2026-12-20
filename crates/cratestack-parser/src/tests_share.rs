@@ -15,8 +15,12 @@ mod no_share;
 mod packed_switch;
 #[path = "tests_share_demand.rs"]
 mod share_demand;
+#[path = "tests_share_demand_models.rs"]
+mod share_demand_models;
 #[path = "tests_share_demand_shape.rs"]
 mod share_demand_shape;
+#[path = "tests_share_demand_table.rs"]
+mod share_demand_table;
 
 const PG: &str =
     "datasource db {\n  provider = \"postgresql\"\n  url = env(\"DATABASE_URL\")\n}\n\n";

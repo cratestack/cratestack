@@ -34,7 +34,7 @@ fn names(source: &str, what: &str) -> Vec<String> {
 
 const BADGE: &str = "type Badge {\n  label String\n}\n";
 
-/// The reviewer's hole: a list inside a model's own `@computed` field.
+/// A list inside a model's own `@computed` field is asked for, even where `list` is internal.
 #[test]
 fn a_computed_list_in_a_model_is_asked_for_even_when_list_is_internal() {
     let source = format!(

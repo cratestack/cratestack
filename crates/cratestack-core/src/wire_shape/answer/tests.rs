@@ -104,3 +104,22 @@ fn what_counts_as_a_list() {
         Some("comments".to_owned())
     );
 }
+
+/// `apart` (`@no_share`) says how a field stands, not whether it is a list: a
+/// list behind it, and behind an optional, a patch, or all three, is found.
+#[test]
+fn a_list_behind_apart_and_the_other_wrappers_is_found() {
+    for wrap in [
+        (|n| Node::Apart(Box::new(n))) as fn(Node) -> Node,
+        |n| Node::Opt(Box::new(n)),
+        |n| Node::Patch(Box::new(n)),
+        |n| Node::Apart(Box::new(Node::Opt(Box::new(n)))),
+    ] {
+        let field = Struct {
+            fields: vec![("bs".into(), wrap(Node::List(Box::new(Node::Struct(1)))))],
+            relations: Vec::new(),
+        };
+        let found = list_at(&parts(Node::Struct(0), vec![field, plain("x")]));
+        assert_eq!(found.0, Some("bs".to_owned()));
+    }
+}

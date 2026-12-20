@@ -13,6 +13,9 @@ use std::process::Command;
 use cratestack_core::{OpTarget, client_ops, wire_shapes};
 use serde_json::Value;
 
+/// Operations whose answer could not be judged at all: none is expected.
+static SKIPPED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
 const VECTORS: &str = include_str!("../../cratestack-codec-packed/tests/vectors/vectors.json");
 
 /// Whether the answer of a shape holds a list, read from the canonical text.
@@ -91,10 +94,29 @@ fn compare(name: &str, source: &str) -> Option<usize> {
     let mut expected = BTreeSet::new();
     let shapes: Vec<_> = wire_shapes(&schema).into_iter().collect();
     for op in client_ops(&schema) {
-        let Some((_, Ok(shape))) = shapes.iter().find(|(k, _)| *k == op.key) else {
-            continue;
+        let found = shapes.iter().find(|(k, _)| *k == op.key);
+        let holds = match found {
+            Some((_, Ok(shape))) => answer_holds_list(&shape.canonical),
+            // No shape: the only reason today is a composite key, and such a model
+            // is asked all the same (cannot be told, so asked). Anything else
+            // with no shape is counted as skipped, and the tests expect none.
+            Some((_, Err(_))) => match op.target {
+                OpTarget::Model(m, _)
+                    if m.attributes.iter().any(|a| a.raw.starts_with("@@id(")) =>
+                {
+                    true
+                }
+                _ => {
+                    SKIPPED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    continue;
+                }
+            },
+            None => {
+                SKIPPED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                continue;
+            }
         };
-        if answer_holds_list(&shape.canonical) {
+        if holds {
             let who = match op.target {
                 OpTarget::Model(m, _) => format!("model {}", m.name),
                 OpTarget::Procedure(p) | OpTarget::SubscriptionProcedure(p) => {
@@ -221,6 +243,11 @@ fn on_every_vector_schema_the_check_asks_exactly_what_the_shape_holds() {
         }
     }
     assert!(compared > 20, "{compared} vector schemas compared");
+    assert_eq!(
+        SKIPPED.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "operations skipped for want of a shape"
+    );
 }
 
 /// `@no_share` on a field is more specific than `@@share` on its model: the

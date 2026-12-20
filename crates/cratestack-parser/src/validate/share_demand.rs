@@ -11,19 +11,22 @@
 //! field's included; a list of plain values inside an answer does not count. A
 //! model answers for all its operations at once. `@share` where the shape holds
 //! none would have no effect and is refused. The arguments of an operation ask
-//! nothing: they come from one person. A model with a composite key has no
-//! shape yet and is not asked (the shape cannot be had). `@no_share` is allowed
-//! anywhere.
+//! nothing: they come from one person. **No shape is never silence:** an
+//! operation that has no shape (a model with a composite key, today the only
+//! reason) is asked for an answer all the same, and the message says that it has
+//! no packed shape yet and is answered in the other encodings only; where it
+//! cannot be told whether its answer holds a list, it is asked. `@no_share` is
+//! allowed anywhere.
 //!
 //! Both answers on one operation are refused with or without the switch.
 
-use cratestack_core::{Attribute, ModelVerb, Procedure, Schema};
+use cratestack_core::{Attribute, Procedure, Schema};
 
 use crate::diagnostics::{SchemaError, span_error};
 
 mod answers;
 
-use self::answers::{Answers, answers, switch_at};
+use self::answers::{Answers, ModelAnswers, answers, switch_at};
 
 const WHICH: &str = "\n  @share     all rows belong to the caller, and nobody else can choose a value in them\n  @no_share  everything else, and when you are not sure";
 const WHICH_MODEL: &str = "\n  @@share     all rows belong to the caller, and nobody else can choose a value in them\n  @@no_share  everything else, and when you are not sure";
@@ -36,6 +39,7 @@ fn procedure(
     p: &Procedure,
     event: bool,
     list: Option<&String>,
+    unshaped: Option<&String>,
     at: &str,
     errors: &mut Vec<SchemaError>,
 ) {
@@ -54,9 +58,17 @@ fn procedure(
             "{kind} `{}` says both `@share` and `@no_share`. Keep one.",
             p.name
         ));
-    } else if share && list.is_none() {
+    } else if share && list.is_none() && unshaped.is_none() {
         push(format!(
             "{kind} `{}` returns no list, so `@share` has no effect. Remove it.",
+            p.name
+        ));
+    } else if !share
+        && !no_share
+        && let Some(why) = unshaped
+    {
+        push(format!(
+            "packed is switched on{at}: {kind} `{}` has no packed shape yet ({why}), so it is answered in the other encodings only, and it must say `@share` or `@no_share` all the same.{WHICH}",
             p.name
         ));
     } else if !share
@@ -86,7 +98,7 @@ fn procedure(
 
 fn model(
     m: &cratestack_core::Model,
-    held: Option<&(Vec<(ModelVerb, String)>, bool)>,
+    held: Option<&ModelAnswers>,
     at: &str,
     errors: &mut Vec<SchemaError>,
 ) {
@@ -102,10 +114,20 @@ fn model(
         ));
         return;
     }
-    let (verbs, has_shape) = held.map_or((&[][..], false), |(v, s)| (v.as_slice(), *s));
-    if verbs.is_empty() {
-        // Without a shape (a composite key) nothing can be judged.
-        if share && has_shape {
+    let none = ModelAnswers::default();
+    let held = held.unwrap_or(&none);
+    let verbs = held.verbs.as_slice();
+    if let Some(why) = &held.unshaped {
+        // No shape is never silence: where it cannot be told whether the answer
+        // holds a list, it is asked all the same.
+        if !share && !no_share {
+            push(format!(
+                "packed is switched on{at}: model `{}` has no packed shape yet ({why}), so it is answered in the other encodings only, and it must say `@@share` or `@@no_share` all the same.{WHICH_MODEL}",
+                m.name
+            ));
+        }
+    } else if verbs.is_empty() {
+        if share && held.has_shape {
             push(format!(
                 "model `{}` answers no list, so `@@share` has no effect. Remove it.",
                 m.name
@@ -153,9 +175,16 @@ pub(super) fn validate_share_demand(
     ] {
         for p in list {
             if packed {
-                procedure(p, event, held.procedures.get(&p.name), &at, errors);
+                procedure(
+                    p,
+                    event,
+                    held.procedures.get(&p.name),
+                    held.unshaped_procedures.get(&p.name),
+                    &at,
+                    errors,
+                );
             } else if has(&p.attributes, "@share") && has(&p.attributes, "@no_share") {
-                procedure(p, event, None, &at, errors);
+                procedure(p, event, None, None, &at, errors);
             }
         }
     }
