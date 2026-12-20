@@ -108,7 +108,6 @@ mod tests_model_unique;
 mod tests_multi_error;
 #[cfg(test)]
 mod tests_multifile_reserved_keywords;
-#[cfg(test)]
 mod tests_no_share;
 #[cfg(test)]
 mod tests_optional_builtin_args;
@@ -182,7 +181,6 @@ mod tests_view_from;
 #[cfg(test)]
 mod tests_views;
 mod validate;
-
 pub use diagnostics::SchemaError;
 pub use diagnostics_related::RelatedSpan;
 pub use directive_targets::{DirectiveKind, directive_targets};
