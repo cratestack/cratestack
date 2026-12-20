@@ -153,3 +153,29 @@ fn the_status_of_an_answer_is_no_byte_of_its_body() {
         b[0].digest
     );
 }
+
+/// `@items(max: n)` is checked after the whole body is read, so it is no
+/// byte of one. It is on the op contract's drop list, where `@length` is,
+/// and the shape of a list type is the same with it, with another limit and
+/// without it. A list is in the shape at all (the control).
+#[test]
+fn a_list_limit_is_no_byte_of_its_body() {
+    let source = |attribute: &str| {
+        format!(
+            "transport rest\ntype T {{\n  a String[] {attribute}\n}}\nprocedure make(args: T): T\n"
+        )
+    };
+    let shapes = |source: &str| {
+        let schema = cratestack_parser::parse_schema(source).expect("parses");
+        wire_shapes(&schema)
+            .into_iter()
+            .map(|(_, s)| s.expect("a shape"))
+            .map(|s| (s.canonical, s.digest))
+            .collect::<Vec<_>>()
+    };
+    let plain = shapes(&source(""));
+    assert!(plain[0].0.contains("String"), "{}", plain[0].0);
+    for attribute in ["@items(max: 3)", "@items(max: 300)"] {
+        assert_eq!(shapes(&source(attribute)), plain, "{attribute}");
+    }
+}

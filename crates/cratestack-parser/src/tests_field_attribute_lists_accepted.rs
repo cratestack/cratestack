@@ -23,6 +23,7 @@ fn every_listed_name_is_accepted_on_its_kind() {
                 "@identity" => ("Int", "@identity"),
                 "@generated" => ("Int", "@generated(\"1\")"),
                 "@length" => ("String", "@length(min: 1, max: 5)"),
+                "@items" => ("String[]", "@items(max: 5)"),
                 "@range" => ("Int", "@range(min: 0, max: 5)"),
                 "@regex" => ("String", "@regex(\"^a$\")"),
                 "@rename" => ("String", "@rename(from = \"old\")"),

@@ -22,6 +22,12 @@ type TransferInput {
   amount Int @range(min: 1)
 }
 
+// `@items(max: n)` on an argument `type`: enforced for a tool call as for REST
+// and RPC (`tests/mcp_tools.rs`).
+type Parcel {
+  names String[] @items(max: 2)
+}
+
 type Receipt {
   amount Int
   run Int
@@ -53,6 +59,11 @@ mutation procedure touch(args: TransferInput): Receipt
 
 procedure badge(label: String): Badge
   @allow(true)
+  @mcp(tool)
+
+// Teller only: a clerk whose list is too long must be told so, not refused.
+mutation procedure parcel(args: Parcel): Receipt
+  @allow(auth().role == "teller")
   @mcp(tool)
 
 // Not a tool: must appear nowhere in `tools/list`.

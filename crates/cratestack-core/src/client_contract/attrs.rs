@@ -78,6 +78,7 @@ pub(crate) const DROPPED_ATTRIBUTES: &[(&str, &str)] = &[
          no wire type, route, op id or decode",
     ),
     ("@length", "validator: only rejects"),
+    ("@items", "validator: only rejects, as @length does"),
     ("@range", "validator"),
     ("@regex", "validator"),
     ("@email", "validator"),

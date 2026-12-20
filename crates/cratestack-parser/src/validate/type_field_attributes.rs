@@ -15,6 +15,7 @@
 //! - A validator checks one value. On a list field it would have to mean the
 //!   list or each element, and the generated check does neither; a `type`
 //!   with the validated field, taken as a list, does the element-wise check.
+//!   `@items(max: n)` is the one attribute that is about the list itself.
 
 use cratestack_core::{Field, TypeArity, field_attribute_name};
 

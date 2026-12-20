@@ -21,6 +21,45 @@ pub(crate) fn parse_length_args(raw: &str) -> Result<(Option<u32>, Option<u32>),
     Ok((min, max))
 }
 
+/// Parse `@items(max: N)` into `N`. Only `max` exists: `min`, any other key,
+/// a repeated `max`, zero, a negative, a non-integer and a number that does
+/// not fit in a `u32` each get their own message.
+pub(crate) fn parse_items_args(raw: &str) -> Result<u32, String> {
+    let inner = strip_attribute_parens(raw, "items")?;
+    let mut max = None;
+    for part in split_kv_args(&inner) {
+        let (key, value) = split_kv(&part)?;
+        if key != "max" {
+            return Err(format!(
+                "@items takes only `max`, as in @items(max: 200); `{key}` is not an argument of it"
+            ));
+        }
+        if max.is_some() {
+            return Err("@items: `max` is given more than once".to_owned());
+        }
+        max = Some(parse_items_max(&value)?);
+    }
+    max.ok_or_else(|| "@items requires `max`, like @items(max: 200)".to_owned())
+}
+
+fn parse_items_max(value: &str) -> Result<u32, String> {
+    let digits = value.strip_prefix('-').unwrap_or(value);
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return Err(format!(
+            "@items expects `max` as a whole number of at least 1, got `{value}`"
+        ));
+    }
+    if value.starts_with('-') || digits.bytes().all(|b| b == b'0') {
+        return Err(format!("@items `max` must be at least 1, got `{value}`"));
+    }
+    value.parse::<u32>().map_err(|_| {
+        format!(
+            "@items `max` {value} does not fit: the largest limit is {}",
+            u32::MAX
+        )
+    })
+}
+
 /// Parse `@range(min: N, max: N)` into `(min, max)` with both bounds optional
 /// and signed.
 pub(crate) fn parse_range_args(raw: &str) -> Result<(Option<i64>, Option<i64>), String> {

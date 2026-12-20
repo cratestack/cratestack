@@ -12,16 +12,17 @@
 
 use core::fmt::Display;
 
-use crate::decimal::DecimalValue;
 use crate::error::CratestackError;
 
 mod fields;
 mod path;
+mod range;
 #[cfg(test)]
 mod tests;
 
 pub use fields::ValidateFields;
 pub use path::FieldPath;
+pub use range::{validate_range_decimal, validate_range_i64};
 
 pub fn validate_length(
     field: &(impl Display + ?Sized),
@@ -81,66 +82,20 @@ pub fn validate_length_bytes(
     Ok(())
 }
 
-pub fn validate_range_i64(
+/// `@items(max: n)` on a list field: the item count against the limit. The
+/// message has the shape of the too-long text one (`length 9 exceeds maximum
+/// 8`), names the field and never echoes an item. Called with `value.len()`,
+/// so no item is looked at: the list is already decoded when this runs, and
+/// the check is one comparison.
+pub fn validate_items(
     field: &(impl Display + ?Sized),
-    value: i64,
-    min: Option<i64>,
-    max: Option<i64>,
+    count: usize,
+    max: usize,
 ) -> Result<(), CratestackError> {
-    if let Some(min) = min
-        && value < min
-    {
+    if count > max {
         return Err(CratestackError::Validation(format!(
-            "field '{field}' is below minimum {min}",
+            "field '{field}' item count {count} exceeds maximum {max}",
         )));
-    }
-    if let Some(max) = max
-        && value > max
-    {
-        return Err(CratestackError::Validation(format!(
-            "field '{field}' exceeds maximum {max}",
-        )));
-    }
-    Ok(())
-}
-
-/// Decimal-typed `@range` enforcement. The parser accepts integer
-/// bounds (`@range(min: 0, max: 100)`) on both Int and Decimal
-/// fields; the i64 bounds are promoted to Decimal here so monetary
-/// fields can declare the same shape as integer counters. Banks
-/// routinely write things like `amount Decimal @range(min: 0)` to
-/// forbid negative amounts at the framework layer — without this,
-/// the validator silently no-ops and out-of-range values reach the
-/// database.
-///
-/// Generic over [`DecimalValue`] (cratestack#505 Direction 2) rather than
-/// the crate's single `Decimal` alias, so this function is unconditional —
-/// no `#[cfg]` gate, no dependency on either backend feature — and works
-/// identically for `RustDecimal`, `BigDecimal`, or any other type
-/// satisfying the bound. Generated code calls this with `value` already
-/// typed as the field's own concrete decimal type, so `D` is inferred at
-/// the call site; no turbofish needed.
-pub fn validate_range_decimal<D: DecimalValue>(
-    field: &(impl Display + ?Sized),
-    value: &D,
-    min: Option<i64>,
-    max: Option<i64>,
-) -> Result<(), CratestackError> {
-    if let Some(min) = min {
-        let bound = D::from(min);
-        if *value < bound {
-            return Err(CratestackError::Validation(format!(
-                "field '{field}' is below minimum {min}",
-            )));
-        }
-    }
-    if let Some(max) = max {
-        let bound = D::from(max);
-        if *value > bound {
-            return Err(CratestackError::Validation(format!(
-                "field '{field}' exceeds maximum {max}",
-            )));
-        }
     }
     Ok(())
 }

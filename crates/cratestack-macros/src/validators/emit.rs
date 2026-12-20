@@ -81,6 +81,7 @@ fn emit_one(
 ) -> TokenStream {
     match v {
         FieldValidator::Length { min, max } => emit_length(name, scalar, *min, *max),
+        FieldValidator::Items { max } => items::emit_items(name, *max),
         FieldValidator::Range { min, max } if field.ty.int_width().is_some() => {
             widened::emit_range(name, *min, *max)
         }
@@ -98,12 +99,10 @@ fn emit_one(
     }
 }
 
-// Dispatches on the field's scalar the same way `emit_range` dispatches
-// `Int`/`BigInt`/`Decimal` — see cratestack#572. `String` and `Bytes` are the only
-// scalars the parser accepts `@length` on
-// (`crates/cratestack-parser/src/validate/validators.rs::check_length`);
-// `Bytes` generates as `Vec<u8>` and needs `&[u8]`, not `&str`, so a
-// single `validate_length(field, value, ..)` call can't type-check both.
+// Dispatches on the field's scalar as `emit_range` does (cratestack#572).
+// `String` and `Bytes` are the only scalars the parser accepts `@length` on
+// (`cratestack-parser/src/validate/validators.rs::check_length`); `Bytes` is
+// `Vec<u8>` and needs `&[u8]`, not `&str`, so one call can't type-check both.
 fn emit_length(
     name: &TokenStream,
     scalar: &str,
@@ -195,6 +194,7 @@ fn optional_i64(value: Option<i64>) -> TokenStream {
     }
 }
 
+mod items;
 #[cfg(test)]
 mod tests_bigint;
 mod widened;

@@ -1,5 +1,5 @@
 //! Generate the body of `validate(&self) -> Result<(), CratestackError>` for
-//! the given input fields, based on `@length`, `@range`, `@regex`,
+//! the given input fields, based on `@length`, `@items`, `@range`, `@regex`,
 //! `@email`, `@uri`, `@iso4217` attributes.
 //!
 //! The same field validators run in two places, one emitter for both
@@ -12,6 +12,8 @@ mod parse;
 #[cfg(test)]
 mod tests_fixture;
 #[cfg(test)]
+mod tests_items;
+#[cfg(test)]
 mod tests_models;
 #[cfg(test)]
 mod tests_types;
@@ -23,7 +25,7 @@ use proc_macro2::TokenStream;
 use quote::quote;
 
 use emit::emit_field_validators;
-use parse::{parse_length_args, parse_range_args, parse_regex_arg};
+use parse::{parse_items_args, parse_length_args, parse_range_args, parse_regex_arg};
 
 pub(crate) use types::{
     generate_args_validate_impl, generate_model_validate_impl, generate_type_validate_impl,
@@ -44,9 +46,21 @@ pub(super) enum FieldScope {
 
 #[derive(Debug, Clone)]
 pub(super) enum FieldValidator {
-    Length { min: Option<u32>, max: Option<u32> },
-    Range { min: Option<i64>, max: Option<i64> },
-    Regex { pattern: String },
+    Length {
+        min: Option<u32>,
+        max: Option<u32>,
+    },
+    /// `@items(max: n)`: the most items a list field holds.
+    Items {
+        max: u32,
+    },
+    Range {
+        min: Option<i64>,
+        max: Option<i64>,
+    },
+    Regex {
+        pattern: String,
+    },
     Email,
     Uri,
     Iso4217,
@@ -98,6 +112,11 @@ fn parse_field_validators(field: &Field) -> Vec<FieldValidator> {
             ("length", true) => {
                 if let Ok((min, max)) = parse_length_args(raw) {
                     validators.push(FieldValidator::Length { min, max });
+                }
+            }
+            ("items", true) => {
+                if let Ok(max) = parse_items_args(raw) {
+                    validators.push(FieldValidator::Items { max });
                 }
             }
             ("range", true) => {

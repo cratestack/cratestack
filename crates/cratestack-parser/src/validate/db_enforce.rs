@@ -17,7 +17,7 @@ use crate::diagnostics::{SchemaError, span_error};
 const ELIGIBLE: [&str; 3] = ["range", "length", "iso4217"];
 
 /// Validators with no SQL form: they run in the application only.
-const APPLICATION_ONLY: [&str; 3] = ["email", "uri", "regex"];
+const APPLICATION_ONLY: [&str; 4] = ["email", "uri", "regex", "items"];
 
 pub(super) fn validate_db_enforce(model_name: &str, field: &Field) -> Result<(), SchemaError> {
     let Some(attribute) = field
@@ -53,8 +53,8 @@ pub(super) fn validate_db_enforce(model_name: &str, field: &Field) -> Result<(),
     Err(span_error(
         format!(
             "field `{at}` declares `@db_enforce`, but {because}. `@db_enforce` turns `@range`, \
-             `@length` or `@iso4217` into a database CHECK constraint; `@email`, `@uri` and \
-             `@regex` have no SQL form and run in the application only. `migrate diff` would \
+             `@length` or `@iso4217` into a database CHECK constraint; `@email`, `@uri`, \
+             `@regex` and `@items` have no SQL form and run in the application only. `migrate diff` would \
              emit no constraint for this field, so it has no effect and is refused. Add \
              `@range`, `@length` or `@iso4217` to the field, or remove `@db_enforce`",
         ),

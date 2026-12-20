@@ -44,6 +44,7 @@ impl p::ProcedureRegistry for Procedures {
     reply!(walk);
     reply!(meet);
     reply!(deep);
+    reply!(fill);
 }
 
 #[derive(Clone)]
@@ -254,4 +255,77 @@ fn a_validated_type_and_the_arguments_that_hold_one_implement_the_trait() {
     implements::<p::relabel::Args>();
     let tag = cratestack_schema::Tag { label: "x".into() };
     assert!(tag.validate().is_err());
+}
+
+/// `@items` runs where the other validators do, so it precedes `@allow`: an
+/// anonymous caller with a list one over its limit learns the list is too
+/// long, and one at the limit learns it is not allowed. Exactly the limit
+/// passes, one above does not.
+#[tokio::test]
+async fn a_list_over_its_limit_is_refused_before_allow_and_the_body() {
+    let db = cratestack_schema::Cratestack::builder().build();
+    let signed_in = CratestackContext::authenticated([("id".into(), cratestack::Value::Int(1))]);
+    let anonymous = CratestackContext::anonymous();
+    let args = |names: usize| p::fill::Args {
+        args: cratestack_schema::Basket {
+            names: vec!["n".to_owned(); names],
+            lines: Vec::new(),
+        },
+    };
+    let too_long = "field 'args.names' item count 4 exceeds maximum 3";
+
+    for ctx in [&signed_in, &anonymous] {
+        let error = p::fill::authorize_with_db(&db, &args(4), ctx)
+            .await
+            .unwrap_err();
+        assert!(
+            matches!(&error, CratestackError::Validation(m) if m == too_long),
+            "{error:?}"
+        );
+        assert!(matches!(
+            p::fill::invoke_with_db(&db, &args(4), ctx, |_| async { Ok(()) })
+                .await
+                .unwrap_err(),
+            CratestackError::Validation(_)
+        ));
+    }
+    p::fill::authorize_with_db(&db, &args(3), &signed_in)
+        .await
+        .expect("exactly the limit passes");
+    assert!(matches!(
+        p::fill::authorize_with_db(&db, &args(3), &anonymous)
+            .await
+            .unwrap_err(),
+        CratestackError::Forbidden(_)
+    ));
+}
+
+/// What a list far over its limit costs today, pinned so a change is seen:
+/// the body (at the default limit, 2 MiB) is decoded in full, a `Vec` of every
+/// item is built, and only then is the count read. The message carries the
+/// whole list's size, which is the witness: counting did not stop at the limit
+/// plus one. The body-size limit is what bounds the work, not `@items`.
+#[tokio::test]
+async fn a_body_of_small_items_is_decoded_in_full_before_the_count_is_read() {
+    let items = (cratestack::DEFAULT_BODY_LIMIT_BYTES - 64) / 4; // `"a",` is 4 bytes
+    let mut body = String::from(r#"{"args":{"lines":[],"names":["#);
+    body.push_str(&vec!["\"a\""; items].join(","));
+    body.push_str("]}}");
+    assert!(
+        body.len() <= cratestack::DEFAULT_BODY_LIMIT_BYTES,
+        "within the body limit"
+    );
+    let (status, bytes) = post(
+        router(JsonCodec),
+        JsonCodec::CONTENT_TYPE,
+        "fill",
+        body.into_bytes(),
+    )
+    .await;
+    assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+    let error: cratestack::CratestackErrorResponse = JsonCodec.decode(&bytes).expect("envelope");
+    assert_eq!(
+        error.message,
+        format!("field 'args.names' item count {items} exceeds maximum 3")
+    );
 }

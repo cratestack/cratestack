@@ -2,11 +2,13 @@ use crate::diagnostics::{SchemaError, span_error};
 use crate::validate::validator_args::{parse_length_args, parse_range_args, parse_regex_arg};
 
 mod bigint_default;
+pub(super) mod items;
 
 use self::bigint_default::check_bigint_default;
+use self::items::check_items;
 
-/// Recognise the validation attribute family (`@length`, `@range`, `@regex`,
-/// `@email`, `@uri`, `@iso4217`) and reject combinations that don't match the
+/// Recognise the validation attribute family (`@length`, `@items`, `@range`,
+/// `@regex`, `@email`, `@uri`, `@iso4217`) and reject combinations that don't match the
 /// field's scalar type. This is parse-time only — runtime enforcement happens
 /// in generated `validate` impls on a model's Create/Update inputs, and in
 /// the `ValidateFields` impls on the `type`s a procedure takes as arguments.
@@ -16,6 +18,7 @@ pub(super) fn validate_validator_attributes(
     field: &cratestack_core::Field,
 ) -> Result<(), SchemaError> {
     let scalar = field.ty.name.as_str();
+    let mut seen_items = false;
     for attribute in &field.attributes {
         let raw = attribute.raw.as_str();
         let (name, has_args) = if let Some(open) = raw.find('(') {
@@ -25,6 +28,10 @@ pub(super) fn validate_validator_attributes(
         };
         match name {
             "length" => check_length(model_name, field, scalar, raw, has_args)?,
+            "items" => {
+                check_items(model_name, field, raw, has_args, seen_items)?;
+                seen_items = true;
+            }
             "range" => check_range(model_name, field, scalar, raw, has_args)?,
             "regex" => check_regex(model_name, field, scalar, raw, has_args)?,
             "email" | "uri" | "iso4217" => {
@@ -49,6 +56,17 @@ fn check_length(
             format!(
                 "field `{}.{}` @length requires arguments like @length(min: 1, max: 200)",
                 model_name, field.name,
+            ),
+            field.span,
+        ));
+    }
+    if field.ty.arity == cratestack_core::TypeArity::List {
+        return Err(span_error(
+            format!(
+                "@length on `{}.{}` is not valid on a list field (`{}[]`): it counts the \
+                 characters of a String or the bytes of a Bytes value. To limit how many items \
+                 the list holds, use @items(max: n)",
+                model_name, field.name, field.ty.name,
             ),
             field.span,
         ));
