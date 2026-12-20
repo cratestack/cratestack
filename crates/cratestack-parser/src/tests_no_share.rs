@@ -2,7 +2,7 @@
 //! `@no_share` and `@@no_share`: where the parser takes them and where it
 //! refuses them, and what the refusal says. An attribute does something or is
 //! refused. Here "does something" means one thing: it changes the wire shape
-//! (the `apart` node that `cratestack contract shape` prints) and nothing else.
+//! (the `apart` node that `cratestack contract shape` prints) and the schema's own digest, and no byte of a body.
 //! `@share` and `@@share` stay refused.
 
 use super::parse_schema;
@@ -61,8 +61,9 @@ fn says_where_it_may_stand(message: &str) {
         "a field of a model, a type or a mixin",
         "a procedure",
         "`@@no_share` on a model",
-        "changes the wire shape",
-        "nothing else",
+        "shows in the wire shape",
+        "the schema's own digest",
+        "changes no byte of any body",
     ] {
         assert!(message.contains(needle), "missing `{needle}`: {message}");
     }
@@ -128,4 +129,27 @@ fn share_and_double_share_stay_refused_and_say_they_come_with_the_packed_format(
         assert!(message.contains("packed format"), "{message}");
         assert!(!message.contains("`@share` may stand"), "{message}");
     }
+}
+
+/// Neither spelling takes arguments, on a model, a procedure or a field.
+#[test]
+fn no_spelling_takes_arguments() {
+    for source in [
+        format!("{PG}model M {{\n  id Int @id\n  @@no_share(x)\n}}\n"),
+        "type T {\n  a Int\n}\nprocedure p(): T\n  @no_share(x)\n".to_owned(),
+        format!("{PG}model M {{\n  id Int @id\n  mail String @no_share(x)\n}}\n"),
+    ] {
+        let message = refused(&source);
+        assert!(message.contains("does not take arguments"), "{message}");
+    }
+}
+
+/// A computed value is sent like any other, so leaving it out of `@no_share`
+/// would be a decision made by accident: it stays refused for now (the ADR page
+/// lists it among the open points), and `@@no_share` or a procedure's
+/// `@no_share` covers it.
+#[test]
+fn a_computed_field_refuses_it_for_now() {
+    let message = refused("type T {\n  a Int\n  b Int @computed @no_share\n}\nprocedure p(): T\n");
+    assert!(message.contains("@computed"), "{message}");
 }

@@ -172,6 +172,12 @@ fn push_attribute_change(
 ) {
     let is_paged = key == "@@paged";
     let is_internal = key.starts_with("@@internal(");
+    let is_no_share = key == "@@no_share";
+    let no_share_verb = if matches!(change, AttributeChange::Added(_)) {
+        "gained"
+    } else {
+        "lost"
+    };
     let (severity, message) = match change {
         AttributeChange::Added(raw) if is_paged => (
             Severity::Breaking,
@@ -209,6 +215,14 @@ fn push_attribute_change(
                  whitespace-only edit of the same suppressed action (a change to which \
                  action is suppressed always keys as a separate Added/Removed pair, never \
                  lands here; no tracked wire-shape effect)"
+            ),
+        ),
+        // It moves the wire shape and the schema's own digest, and no served body.
+        AttributeChange::Added(raw) | AttributeChange::Removed(raw) if is_no_share => (
+            Severity::Internal,
+            format!(
+                "model `{model_name}` {no_share_verb} `{raw}` (the wire shape and the schema's own \
+                     digest change; no served body does)"
             ),
         ),
         AttributeChange::Added(raw) => (

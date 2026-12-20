@@ -54,6 +54,7 @@ mod tests_attributes;
 mod tests_enums;
 #[cfg(test)]
 mod tests_models;
+mod tests_no_share;
 #[cfg(test)]
 mod tests_procedures;
 #[cfg(test)]

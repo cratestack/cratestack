@@ -2,10 +2,11 @@
 //! (packed wire format, ADR 0027, "The state today").
 //!
 //! An attribute does something or is refused. For `@no_share` "does something"
-//! means one thing: it changes the wire shape (the `apart` node that
-//! `cratestack contract shape` prints) and nothing else. It changes no byte of any
-//! body until packed bodies are served, and it is no check, no policy and no
-//! validator. So it stands where a shape holds it:
+//! means this: it changes the wire shape (the `apart` node that
+//! `cratestack contract shape` prints). Like every attribute it is also part of the
+//! schema's own digest (`SCHEMA_SHA256`), so adding one moves that digest. It changes
+//! no byte of any body until packed bodies are served, and it is no check, no policy
+//! and no validator. So it stands where a shape holds it:
 //!
 //! | Attribute | Where | Reader |
 //! |-----------|-------|--------|
@@ -32,9 +33,10 @@ pub(crate) fn share_hint(written: &str) -> Option<String> {
         "@no_share" | "@@no_share" => Some(
             " `@no_share` may stand on a field of a model, a type or a mixin, on a procedure \
              (also a mutation or a subscription procedure), and as `@@no_share` on a model. It \
-             changes the wire shape (the `apart` node that `cratestack contract shape` prints) \
-             and nothing else, so it is refused where no shape holds it: a view, an auth block, \
-             a query, or a `@@` line of anything but a model"
+             shows in the wire shape (the `apart` node that `cratestack contract shape` prints) \
+             and in the schema's own digest, and it changes no byte of any body and no check, so \
+             it is refused where no shape holds it: a view, an auth block, a query, or a `@@` \
+             line of anything but a model"
                 .to_owned(),
         ),
         "@share" | "@@share" => Some(

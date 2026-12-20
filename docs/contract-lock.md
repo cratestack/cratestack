@@ -34,17 +34,21 @@ why such an op has none and still exits 0; the note that counts them goes to std
 so that a script can read the listing from stdout. It is read-only, and nothing
 serves the shape yet.
 
-`@no_share` and `@@no_share` change the shape and nothing else. A field of a model,
+`@no_share` and `@@no_share` show in the shape. A field of a model,
 a type or a mixin, a procedure (also a mutation or a subscription procedure) and a
 model may carry them, and the shape then writes an `apart` node around the field,
 relation or answer, or around every field and relation of the model. **They have no
 effect on any body until packed bodies are served**: no byte that a server sends or
 reads today changes, and no check, policy or validator runs differently. They are
 accepted now so that a schema can be prepared, and they move the shape digest, so
-adding or removing one is visible in `shape`. They do not move the op contract digest,
+adding or removing one is visible in `shape`. They also move the schema's own digest
+(`SCHEMA_SHA256`, taken over the whole schema, attributes included), as any schema edit
+does, with identical SQL: an existing embedded store built before the edit is refused by
+`bootstrap`, and `bootstrap_or_reset` empties it. They do not move the op contract digest,
 which `digest` and the lock use, so clients that are locked today are not cut off.
 The parser refuses them where no shape holds them (a view, an auth block, a query)
-and on a `@server_only` field, which is on no wire. A field of a type that no
+and on a `@server_only` field, which is on no wire. A `@computed` field refuses it for now (put `@@no_share` on the model or `@no_share` on the
+procedure). A field of a type that no
 operation uses is accepted and shows in no shape yet. `@share` and `@@share` are
 refused for now.
 
