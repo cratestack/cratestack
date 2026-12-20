@@ -9,6 +9,7 @@
 
 use super::attribute_shape::Known;
 use super::misspelled_attributes::closest_name;
+use super::share_attributes::share_hint;
 
 /// `a` or `an`, for the construct names in the messages (`a procedure`, `an
 /// auth block field`).
@@ -81,10 +82,13 @@ pub(super) fn unsupported_attribute(
             })
             .unwrap_or_default(),
     };
+    let share = share_hint(written)
+        .map(|text| format!(".{text}"))
+        .unwrap_or_default();
     if known.is_empty() {
         return format!(
             "unsupported attribute `{written}` on {a} {construct}{hint}. {sentence_a} {construct} accepts \
-             no attributes: nothing reads them, so one would have no effect",
+             no attributes: nothing reads them, so one would have no effect{share}",
         );
     }
     let list = known
@@ -95,7 +99,7 @@ pub(super) fn unsupported_attribute(
     format!(
         "unsupported attribute `{written}` on {a} {construct}{hint}. {sentence_a} {construct} accepts \
          only {list}, spelled exactly so, and an attribute nothing reads would have no \
-         effect{}",
+         effect{}{share}",
         consequence(known),
     )
 }

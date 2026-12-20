@@ -78,6 +78,12 @@ pub(crate) const DROPPED_ATTRIBUTES: &[(&str, &str)] = &[
          no wire type, route, op id or decode",
     ),
     ("@length", "validator: only rejects"),
+    (
+        "@no_share",
+        "changes the wire shape (an `apart` node, `wire_shape`), which is its own fingerprint, \
+         and no byte of what an op's contract says",
+    ),
+    ("@@no_share", "as `@no_share`, on a model"),
     ("@items", "validator: only rejects, as @length does"),
     ("@range", "validator"),
     ("@regex", "validator"),

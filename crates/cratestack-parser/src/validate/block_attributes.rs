@@ -32,6 +32,7 @@
 //! | model | `@@internal` | required | `cratestack-core/src/schema/internal_attribute.rs:138` |
 //! | model | `@@rename` | required, exactly `from = "<old_table>"`, at most once (`super::rename_attributes`) | `cratestack-migrate/src/convert/renames.rs:12` (migrations only), through `cratestack-core/src/schema/rename_attribute.rs` |
 //! | model | `@@map` | required, one double-quoted SQL table name, at most once (`super::storage_map`) | `cratestack-core/src/schema/storage_names.rs` (`Model::sql_table_name`) |
+//! | model | `@@no_share` | none | `cratestack-core/src/wire_shape/build.rs` (`kept`); see `super::share_attributes` |
 //! | view | `@@server_sql` | required | `cratestack-core/src/schema/view.rs:56` |
 //! | view | `@@embedded_sql` | required | `cratestack-core/src/schema/view.rs:65` |
 //! | view | `@@sql` | required | `cratestack-core/src/schema/view.rs:57` |
@@ -71,6 +72,7 @@ const MODEL_BLOCK_ATTRIBUTES: &[Known] = &[
     ("@@internal", Arguments::Required),
     ("@@rename", Arguments::Required),
     ("@@map", Arguments::Required),
+    ("@@no_share", Arguments::None),
 ];
 
 const VIEW_BLOCK_ATTRIBUTES: &[Known] = &[

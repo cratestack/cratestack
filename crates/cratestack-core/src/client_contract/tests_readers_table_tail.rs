@@ -40,6 +40,24 @@ pub(super) const TAIL_READERS: &[(&str, &[&str])] = &[
             "cratestack-studio/src/validators/predicates.rs",
         ],
     ),
+    // Read by the wire shape (`wire_shape/`), which is its own fingerprint: the
+    // `apart` node. No wire type, route or op id of the contract moves.
+    (
+        "@no_share",
+        &[
+            "cratestack-core/src/wire_shape/attrs.rs",
+            "cratestack-core/src/wire_shape/build.rs",
+            "cratestack-core/src/wire_shape/procedure.rs",
+        ],
+    ),
+    (
+        "@@no_share",
+        &[
+            "cratestack-cli/src/schema_diff/models.rs",
+            "cratestack-core/src/wire_shape/attrs.rs",
+            "cratestack-core/src/wire_shape/build.rs",
+        ],
+    ),
     // Only checked, never decoded: the macros read the limit for the generated
     // `validate`. Studio does not mirror it: it writes no list field
     // (`validators.rs::is_writable_field`).

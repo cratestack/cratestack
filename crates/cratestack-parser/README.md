@@ -109,6 +109,7 @@ See [Field Attributes](https://cratestack.dev/reference/field-attributes) for th
   field's `?computedParams=`; refused on a `type` no client input reaches)
 - `@items(max: n)` (the same validator family, for a list field: at most `n` items)
 - `@db_enforce` (the validators `@range`, `@length`, `@iso4217` as a `CHECK`; refused beside none of them)
+- `@no_share`, `@@no_share` (show in the wire shape that `cratestack contract shape` prints; no effect on any body until packed bodies are served; like any schema edit they move `SCHEMA_SHA256`, so an older embedded store is refused by `bootstrap` and emptied by `bootstrap_or_reset`)
 - `@@allow(action, expr)`, `@@deny(action, expr)`
 - `@@audit`, `@@soft_delete`
 - `@@emit(created, updated, deleted)`

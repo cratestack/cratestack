@@ -6,7 +6,7 @@
 
 use super::{FieldHost, field_attribute_names, parse_schema};
 
-pub(crate) const UNION: [&str; 25] = [
+pub(crate) const UNION: [&str; 26] = [
     "@id",
     "@unique",
     "@default",
@@ -20,6 +20,7 @@ pub(crate) const UNION: [&str; 25] = [
     "@pii",
     "@sensitive",
     "@db_enforce",
+    "@no_share",
     "@email",
     "@uri",
     "@iso4217",
