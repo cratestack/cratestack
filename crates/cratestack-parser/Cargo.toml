@@ -35,5 +35,8 @@ regex.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]
+# The shape text that core writes is read by the codec in a test: core never calls
+# the codec, and a dev-dependency is exempt from the layer check.
+cratestack-codec-packed = { path = "../cratestack-codec-packed" }
 serde_json.workspace = true
 sha2.workspace = true
