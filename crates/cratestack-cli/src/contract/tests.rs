@@ -51,7 +51,7 @@ fn print_shows_the_canonical_json_and_names_the_ops_on_a_miss() {
 
 #[test]
 fn shape_lists_every_op_with_its_shape_digest() {
-    let out = shape_report(&schema(SCHEMA), None, false).unwrap();
+    let out = shape_report(&schema(SCHEMA), None, false).unwrap().out;
     assert_eq!(out.lines().count(), 6);
     for key in ["model.Widget.list", "model.Widget.delete", "procedure.ping"] {
         assert!(out.contains(key), "{out}");
@@ -64,13 +64,15 @@ fn shape_lists_every_op_with_its_shape_digest() {
 
 #[test]
 fn shape_shows_the_canonical_text_of_one_op_and_a_json_document_of_all() {
-    let text = shape_report(&schema(SCHEMA), Some("procedure.ping"), false).unwrap();
+    let text = shape_report(&schema(SCHEMA), Some("procedure.ping"), false)
+        .unwrap()
+        .out;
     assert!(
         text.starts_with(r#"{"key":"procedure.ping","kind":"unary""#),
         "{text}"
     );
     let doc: serde_json::Value =
-        serde_json::from_str(&shape_report(&schema(SCHEMA), None, true).unwrap()).unwrap();
+        serde_json::from_str(&shape_report(&schema(SCHEMA), None, true).unwrap().out).unwrap();
     assert_eq!(
         doc["ops"]["procedure.ping"]["shape"].as_str().unwrap(),
         text.trim_end()
@@ -93,8 +95,8 @@ fn a_policy_edit_leaves_the_printed_shape_digests_alone() {
         "model Widget {\n  id Int @id\n\n  @@allow(\"read\", true)\n",
     );
     assert_eq!(
-        shape_report(&schema(SCHEMA), None, false).unwrap(),
-        shape_report(&schema(&edited), None, false).unwrap()
+        shape_report(&schema(SCHEMA), None, false).unwrap().out,
+        shape_report(&schema(&edited), None, false).unwrap().out
     );
 }
 
@@ -103,12 +105,17 @@ const COMPOSITE: &str = "transport rpc\n\nmodel Pair {\n  a Int\n  b Int\n  @@id
 
 #[test]
 fn shape_of_one_op_as_json_has_its_key_digest_and_text() {
-    let doc: serde_json::Value =
-        serde_json::from_str(&shape_report(&schema(SCHEMA), Some("procedure.ping"), true).unwrap())
-            .unwrap();
+    let doc: serde_json::Value = serde_json::from_str(
+        &shape_report(&schema(SCHEMA), Some("procedure.ping"), true)
+            .unwrap()
+            .out,
+    )
+    .unwrap();
     assert_eq!(doc["key"], "procedure.ping");
     assert_eq!(doc["digest"].as_str().unwrap().len(), 64);
-    let text = shape_report(&schema(SCHEMA), Some("procedure.ping"), false).unwrap();
+    let text = shape_report(&schema(SCHEMA), Some("procedure.ping"), false)
+        .unwrap()
+        .out;
     assert_eq!(doc["shape"].as_str().unwrap(), text.trim_end());
 }
 
@@ -134,17 +141,28 @@ fn an_op_that_was_asked_for_and_has_no_shape_is_an_error_and_a_listing_is_not() 
         assert!(err.contains("composite keys are not covered yet"), "{err}");
     }
     // A listing gives what it can, says why for the rest, and succeeds.
-    let out = shape_report(&composite, None, false).unwrap();
+    let report = shape_report(&composite, None, false).unwrap();
+    let out = &report.out;
     assert!(
         out.lines().filter(|l| l.starts_with("- ")).count() == 5,
         "{out}"
     );
+    assert!(out.contains("procedure.ping"), "{out}");
+    // The note is apart from the listing, so that a script can read the listing.
+    assert!(!out.contains("note:"), "{out}");
+    let note = report.note.expect("a note");
     assert!(
-        out.contains("procedure.ping") && out.contains("note: 5 ops above have no wire shape"),
-        "{out}"
+        note.starts_with("note: 5 ops above have no wire shape"),
+        "{note}"
+    );
+    assert!(
+        shape_report(&schema(SCHEMA), None, false)
+            .unwrap()
+            .note
+            .is_none()
     );
     let doc: serde_json::Value =
-        serde_json::from_str(&shape_report(&composite, None, true).unwrap()).unwrap();
+        serde_json::from_str(&shape_report(&composite, None, true).unwrap().out).unwrap();
     assert!(doc["ops"]["model.Pair.get"]["error"].is_string());
     assert!(doc["ops"]["procedure.ping"]["digest"].is_string());
 }

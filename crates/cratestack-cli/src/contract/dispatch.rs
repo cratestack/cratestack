@@ -20,10 +20,11 @@ pub(super) fn dispatch(action: ContractAction) -> Result<()> {
             Ok(())
         }
         ContractAction::Shape { schema, op, json } => {
-            print!(
-                "{}",
-                shape_report(&parse_schema_or_render(&schema)?, op.as_deref(), json)?
-            );
+            let report = shape_report(&parse_schema_or_render(&schema)?, op.as_deref(), json)?;
+            print!("{}", report.out);
+            if let Some(note) = report.note {
+                eprintln!("{note}");
+            }
             Ok(())
         }
         ContractAction::Ops { schema, json } => ops_cmd::run(&schema, json),

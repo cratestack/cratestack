@@ -3,15 +3,20 @@
 //! from the shape; and an attribute that nobody has judged is reported in the
 //! shape, so that it moves the digest until a person has looked at it.
 //!
-//! The list is the parser's own: for each place that takes attributes, a made-up
-//! attribute is refused with the message that names everything the place accepts,
-//! and the names are read from that message. A new attribute that the parser
-//! accepts and that no one has judged fails the first test below.
+//! The list is the parser's own. The attributes of a field come from the parser's
+//! exported lists, one for each kind of declaration that has fields (`FieldHost`:
+//! model, view, mixin, type, auth block), so a kind that the parser adds is read
+//! without an edit here. The places that have no exported list (the attributes of a
+//! model, a view, a procedure, a subscription) are read from the message that refuses
+//! a made-up attribute there, which names everything the place accepts. A new
+//! attribute that the parser accepts and that no one has judged fails the first test
+//! below.
 
 use std::collections::BTreeSet;
 
 use cratestack_core::wire_shape::{AttributeEffect, attribute_effect};
 use cratestack_core::{wire_shape, wire_shapes};
+use cratestack_parser::{FieldHost, field_attribute_names};
 
 const BASE: &str = "transport rpc\nmodel Note {\n  id Int @id\n  body String\n}\n\
     type Args {\n  a Int\n}\n";
@@ -25,6 +30,7 @@ const PLACES: &[&str] = &[
     "subscription procedure s(): Args\n  @zzz\n",
     "view V from Note {\n  id Int @id @from(Note.id)\n  @@zzz\n}\n",
     "view V from Note {\n  id Int @id @from(Note.id) @zzz\n}\n",
+    "mixin S {\n  a Int @zzz\n}\n",
 ];
 
 fn accepted_by(place: &str) -> BTreeSet<String> {
@@ -49,6 +55,10 @@ fn every_attribute_that_the_parser_accepts_has_been_judged() {
     for place in PLACES {
         all.extend(accepted_by(place));
     }
+    // The lists that the parser exports, for every kind of declaration that has fields.
+    for host in FieldHost::ALL {
+        all.extend(field_attribute_names(host).into_iter().map(str::to_owned));
+    }
     assert!(
         all.len() > 50,
         "{} names: is the list of the parser still read?",
@@ -62,6 +72,29 @@ fn every_attribute_that_the_parser_accepts_has_been_judged() {
         unjudged.is_empty(),
         "does it change a byte of a body? Judge it in `wire_shape/attrs.rs`: {unjudged:?}"
     );
+}
+
+/// The message that the places are read from lists what the parser exports, so
+/// reading it is a faithful way to cover the places that export nothing.
+#[test]
+fn the_message_of_a_field_place_names_what_the_parser_exports() {
+    let place = |host: FieldHost| -> Option<&str> {
+        Some(match host {
+            FieldHost::Model => PLACES[1],
+            FieldHost::Type => PLACES[2],
+            FieldHost::View => PLACES[6],
+            FieldHost::Mixin => PLACES[7],
+            _ => return None,
+        })
+    };
+    for host in FieldHost::ALL {
+        let Some(place) = place(host) else { continue };
+        let exported: BTreeSet<String> = field_attribute_names(host)
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(accepted_by(place), exported, "{}", host.label());
+    }
 }
 
 #[test]

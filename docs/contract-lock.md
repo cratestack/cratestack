@@ -24,12 +24,15 @@ taken over, for "why did this op's digest move". `--op` takes the same key
 `shape` prints the *wire shape* of each op, the other fingerprint that a packed
 body is read by: one SHA-256 per op, or with `--op` the canonical text it is taken
 over (`--json` gives `key`, `digest` and `shape`). The op contract leaves out
-permissions, limits and indexes too; the shape differs from it in what it adds, such
-as the fields in the order of their names and whether an enum is open, and in what it
-leaves out that the contract keeps, the names of types. An unknown `--op`, or an op
-whose shape cannot be made (a model with a composite key has none yet), exits 2. A
-listing says in a line why such an op has none and still exits 0, with a note at the
-end. It is read-only, and nothing serves the shape yet.
+permissions, limits and indexes too, and sorts the fields by name too. The shape
+differs from it by writing out what the contract leaves to Rust types (the fields of
+`Page` and `PageInput`, and the inputs of the RPC get, list, update and subscribe),
+by saying whether an enum is open and which version of the encoding it is, and by
+leaving out the names of types. An unknown `--op`, or an op whose shape cannot be
+made (a model with a composite key has none yet), exits 2. A listing says in a line
+why such an op has none and still exits 0; the note that counts them goes to stderr,
+so that a script can read the listing from stdout. It is read-only, and nothing
+serves the shape yet.
 
 A server can keep accepting the contract an installed client was built
 against, while it stays wire-compatible with the current one: pass

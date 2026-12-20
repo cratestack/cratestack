@@ -41,7 +41,21 @@ pub(super) fn print_report(schema: &Schema, op: &str) -> Result<String> {
 /// With `--op`, an op whose shape cannot be made is an error (exit 2): the shape
 /// was asked for. A listing gives every op that has one, says in a line why each
 /// of the others has none, and is still a success: what it printed is right.
-pub(super) fn shape_report(schema: &Schema, op: Option<&str>, json: bool) -> Result<String> {
+/// What `contract shape` prints: the listing or the text on stdout, and, apart from
+/// it, a note on stderr, so that a script can read the listing.
+#[derive(Debug)]
+pub(super) struct ShapeReport {
+    pub(super) out: String,
+    pub(super) note: Option<String>,
+}
+
+impl ShapeReport {
+    fn text(out: String) -> Self {
+        Self { out, note: None }
+    }
+}
+
+pub(super) fn shape_report(schema: &Schema, op: Option<&str>, json: bool) -> Result<ShapeReport> {
     let shapes = wire_shapes(schema);
     if let Some(key) = op {
         let Some((_, made)) = shapes.iter().find(|(k, _)| k == key) else {
@@ -55,9 +69,12 @@ pub(super) fn shape_report(schema: &Schema, op: Option<&str>, json: bool) -> Res
             let doc = serde_json::json!({
                 "key": key, "digest": digest_hex(&shape.digest), "shape": shape.canonical,
             });
-            return Ok(format!("{}\n", serde_json::to_string_pretty(&doc)?));
+            return Ok(ShapeReport::text(format!(
+                "{}\n",
+                serde_json::to_string_pretty(&doc)?
+            )));
         }
-        return Ok(format!("{}\n", shape.canonical));
+        return Ok(ShapeReport::text(format!("{}\n", shape.canonical)));
     }
     if json {
         let ops: serde_json::Map<String, serde_json::Value> = shapes
@@ -73,7 +90,10 @@ pub(super) fn shape_report(schema: &Schema, op: Option<&str>, json: bool) -> Res
             })
             .collect();
         let doc = serde_json::json!({ "ops": ops });
-        return Ok(format!("{}\n", serde_json::to_string_pretty(&doc)?));
+        return Ok(ShapeReport::text(format!(
+            "{}\n",
+            serde_json::to_string_pretty(&doc)?
+        )));
     }
     let mut out = String::new();
     let mut without = 0;
@@ -86,12 +106,12 @@ pub(super) fn shape_report(schema: &Schema, op: Option<&str>, json: bool) -> Res
             }
         }
     }
-    if without > 0 {
-        out.push_str(&format!(
-            "note: {without} op{} above {} no wire shape that can be made yet (the exit code is 0)\n",
+    let note = (without > 0).then(|| {
+        format!(
+            "note: {without} op{} above {} no wire shape that can be made yet (the exit code is 0)",
             if without == 1 { "" } else { "s" },
             if without == 1 { "has" } else { "have" },
-        ));
-    }
-    Ok(out)
+        )
+    });
+    Ok(ShapeReport { out, note })
 }
