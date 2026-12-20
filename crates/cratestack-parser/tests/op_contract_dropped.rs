@@ -214,3 +214,24 @@ fn a_view_fields_source_moves_nothing() {
     assert_unchanged(&viewed("@from(Note.body)"));
     assert_unchanged(&viewed("@from(Note.id)"));
 }
+
+/// `@items(max: n)` is a validator that only rejects, so it is dropped as
+/// `@length` is: adding it, or changing its limit, moves no op's digest. A
+/// plain list is the control, so the test cannot pass for a list that the
+/// digest never saw.
+#[test]
+fn items_moves_nothing() {
+    let listed = |attribute: &str| {
+        let model = format!("body String\n  labels String[] {attribute}\n}}");
+        let source = edit("body String\n}", &model).replace(
+            "type PingArgs {\n  message String\n}",
+            &format!("type PingArgs {{\n  message String\n  tags String[] {attribute}\n}}"),
+        );
+        digests(&source)
+    };
+    let plain = listed("");
+    assert_ne!(plain, digests(BASE), "the list is in the digest at all");
+    for attribute in ["@items(max: 3)", "@items(max: 9)"] {
+        assert_eq!(listed(attribute), plain, "{attribute}");
+    }
+}

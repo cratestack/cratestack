@@ -41,8 +41,6 @@ const ALSO_DROPPED: &[&str] = &[
     // schema's author, and no byte of its own.
     "@share",
     "@@share",
-    // A maximum that is only checked, after the whole body was read.
-    "@items",
     // The HTTP status of a REST answer, in a header: the body is the same.
     "@status",
     // Lifted out of the attributes by the parser before anything reads them, so

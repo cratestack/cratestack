@@ -45,7 +45,71 @@ fn merge(into: &mut Value, patch: Value) {
     }
 }
 
+/// A `Basket` with `names` and `lines` of the given sizes; each line has a
+/// valid `sku` and two notes unless `lines` says otherwise.
+fn basket(names: usize, lines: Value) -> Value {
+    json!({ "args": { "names": vec!["n"; names], "lines": lines } })
+}
+
+fn line(notes: usize) -> Value {
+    json!({ "sku": "a", "notes": vec!["x"; notes] })
+}
+
+/// `@items(max: n)`: at the limit and one above, on a list of scalars, a
+/// list of types, and a list inside an item of another list; a limit is
+/// checked before any item is visited.
+fn items_cases() -> Vec<Case> {
+    let case = |label, body, rejected| Case {
+        label,
+        procedure: "fill",
+        body,
+        rejected,
+    };
+    vec![
+        case(
+            "lists at their limits",
+            basket(3, json!([line(2), line(2)])),
+            None,
+        ),
+        case("empty lists", basket(0, json!([])), None),
+        case(
+            "one item over on a list of texts",
+            basket(4, json!([])),
+            Some("field 'args.names' item count 4 exceeds maximum 3"),
+        ),
+        case(
+            "one item over on a list of types",
+            basket(1, json!([line(0), line(0), line(0)])),
+            Some("field 'args.lines' item count 3 exceeds maximum 2"),
+        ),
+        case(
+            "one item over in a list inside an item of another list",
+            basket(1, json!([line(2), line(3)])),
+            Some("field 'args.lines[1].notes' item count 3 exceeds maximum 2"),
+        ),
+        case(
+            "the count is refused before the items are looked at",
+            basket(
+                1,
+                json!([{"sku": "", "notes": []}, {"sku": "", "notes": []}, {"sku": "", "notes": []}]),
+            ),
+            Some("field 'args.lines' item count 3 exceeds maximum 2"),
+        ),
+        case(
+            "an item's own validator still runs inside the limit",
+            basket(1, json!([{"sku": "", "notes": []}])),
+            Some("field 'args.lines[0].sku' length 0 is below minimum 1"),
+        ),
+    ]
+}
+
 pub fn cases() -> Vec<Case> {
+    let mut all = plain_cases();
+    all.extend(items_cases());
+    all
+}
+
+fn plain_cases() -> Vec<Case> {
     let case = |label, procedure, body, rejected| Case {
         label,
         procedure,

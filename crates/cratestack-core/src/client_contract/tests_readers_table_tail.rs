@@ -57,6 +57,10 @@ pub(super) const TAIL_READERS: &[(&str, &[&str])] = &[
             "cratestack-core/src/wire_shape/build.rs",
         ],
     ),
+    // Only checked, never decoded: the macros read the limit for the generated
+    // `validate`. Studio does not mirror it: it writes no list field
+    // (`validators.rs::is_writable_field`).
+    ("@items", &["cratestack-macros/src/validators/parse.rs"]),
     (
         "@range",
         &[

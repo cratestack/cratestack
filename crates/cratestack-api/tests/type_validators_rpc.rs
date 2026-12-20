@@ -45,6 +45,7 @@ impl p::ProcedureRegistry for Procedures {
     reply!(walk);
     reply!(meet);
     reply!(deep);
+    reply!(fill);
 }
 
 #[derive(Clone)]

@@ -190,9 +190,8 @@ pub use transport::{
     OpDescriptor, OpKind, RouteTransportCapabilities, RouteTransportDescriptor, canonical_query,
     canonical_request_string,
 };
-// `validate_range_decimal` is generic over `DecimalValue`, so it is unconditional.
 pub use validators::{
-    FieldPath, ValidateFields, validate_email, validate_iso4217, validate_length,
+    FieldPath, ValidateFields, validate_email, validate_iso4217, validate_items, validate_length,
     validate_length_bytes, validate_range_decimal, validate_range_i64, validate_uri,
 };
 pub use value::Value;

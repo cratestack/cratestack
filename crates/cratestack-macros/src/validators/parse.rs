@@ -19,6 +19,17 @@ pub(super) fn parse_length_args(raw: &str) -> Result<(Option<u32>, Option<u32>),
     Ok((min, max))
 }
 
+/// `@items(max: n)`: the parser refuses every other shape, so a malformed one
+/// is not expected here, and is left unchecked as `@length` is.
+pub(super) fn parse_items_args(raw: &str) -> Result<u32, String> {
+    let inner = strip_attr_parens(raw, "items")?;
+    let (key, value) = split_kv(&inner)?;
+    if key != "max" {
+        return Err(format!("unknown @items arg: {key}"));
+    }
+    value.parse().map_err(|_| format!("bad u32: {value}"))
+}
+
 pub(super) fn parse_range_args(raw: &str) -> Result<(Option<i64>, Option<i64>), String> {
     let inner = strip_attr_parens(raw, "range")?;
     let (mut min, mut max) = (None, None);
