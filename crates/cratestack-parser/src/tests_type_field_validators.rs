@@ -119,8 +119,9 @@ fn db_enforce_on_a_type_field_is_refused_with_the_reason() {
 
 #[test]
 fn a_validator_on_a_list_field_is_refused_and_a_list_of_a_validated_type_is_the_way() {
+    // `@length` on a list is refused by the scalar rule, which points at
+    // `@items` (`tests_items_validator`).
     for field in [
-        "String[] @length(max: 3)",
         "Int[] @range(min: 0)",
         "String[] @regex(\"a\")",
         "String[] @email",
@@ -153,7 +154,7 @@ fn the_other_model_attributes_are_still_refused_on_a_type_field() {
             "{name}: {message}"
         );
         assert!(
-            message.contains("`@iso4217`, `@length`, `@range`, `@regex`"),
+            message.contains("`@iso4217`, `@length`, `@items`, `@range`, `@regex`"),
             "{name}: {message}"
         );
     }

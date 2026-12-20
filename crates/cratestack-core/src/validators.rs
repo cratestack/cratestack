@@ -81,6 +81,24 @@ pub fn validate_length_bytes(
     Ok(())
 }
 
+/// `@items(max: n)` on a list field: the item count against the limit. The
+/// message has the shape of the too-long text one (`length 9 exceeds maximum
+/// 8`), names the field and never echoes an item. Called with `value.len()`,
+/// so no item is looked at: the list is already decoded when this runs, and
+/// the check is one comparison.
+pub fn validate_items(
+    field: &(impl Display + ?Sized),
+    count: usize,
+    max: usize,
+) -> Result<(), CratestackError> {
+    if count > max {
+        return Err(CratestackError::Validation(format!(
+            "field '{field}' item count {count} exceeds maximum {max}",
+        )));
+    }
+    Ok(())
+}
+
 pub fn validate_range_i64(
     field: &(impl Display + ?Sized),
     value: i64,

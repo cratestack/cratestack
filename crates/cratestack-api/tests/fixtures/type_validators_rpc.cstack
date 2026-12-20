@@ -69,6 +69,19 @@ type Inner {
   code String @length(min: 2)
 }
 
+// `@items(max: n)`: the most items a list field holds, checked before `@allow`
+// and before any item is visited. `Line.notes` is a list inside an item of
+// another list, and `Basket.extra` a list of types with their own validator.
+type Line {
+  sku   String @length(min: 1)
+  notes String[] @items(max: 2)
+}
+
+type Basket {
+  names String[] @items(max: 3)
+  lines Line[] @items(max: 2)
+}
+
 type Reply {
   ok Boolean
 }
@@ -94,4 +107,7 @@ procedure meet(args: Left): Reply
   @allow(auth() != null)
 
 procedure deep(args: Outer): Reply
+  @allow(auth() != null)
+
+procedure fill(args: Basket): Reply
   @allow(auth() != null)

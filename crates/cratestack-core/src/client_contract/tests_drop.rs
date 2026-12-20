@@ -20,6 +20,15 @@ fn attribute_names_are_exact() {
 }
 
 #[test]
+fn a_list_limit_is_dropped_as_a_text_limit_is() {
+    assert_eq!(attribute_name("@items(max: 3)"), "@items");
+    for raw in ["@items(max: 3)", "@length(max: 3)"] {
+        assert!(is_dropped(raw), "{raw}");
+    }
+    assert!(!is_dropped("@item(max: 3)"), "a near name stays in");
+}
+
+#[test]
 fn a_server_only_field_is_on_no_contract() {
     let base = sample();
     let mut schema = base.clone();

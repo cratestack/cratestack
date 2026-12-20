@@ -107,6 +107,7 @@ See [Field Attributes](https://cratestack.dev/reference/field-attributes) for th
 - `@length`, `@range`, `@email`, `@regex`, `@uri`, `@iso4217` (validators: enforced on a model's create and
   update inputs, on the `type`s and `model`s a procedure takes as arguments, and on a `@computed`
   field's `?computedParams=`; refused on a `type` no client input reaches)
+- `@items(max: n)` (the same validator family, for a list field: at most `n` items)
 - `@db_enforce` (the validators `@range`, `@length`, `@iso4217` as a `CHECK`; refused beside none of them)
 - `@@allow(action, expr)`, `@@deny(action, expr)`
 - `@@audit`, `@@soft_delete`

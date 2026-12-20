@@ -70,6 +70,8 @@ mod tests_hidden_breaks;
 #[cfg(test)]
 mod tests_isolation_scope;
 #[cfg(test)]
+mod tests_items_validator;
+#[cfg(test)]
 mod tests_key_relation_attrs;
 #[cfg(test)]
 mod tests_key_relation_interplay;

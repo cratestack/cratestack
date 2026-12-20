@@ -20,7 +20,9 @@ use cratestack_core::{
 
 use crate::diagnostics::{SchemaError, span_error};
 
-const VALIDATORS: [&str; 6] = ["length", "range", "regex", "email", "uri", "iso4217"];
+const VALIDATORS: [&str; 7] = [
+    "length", "range", "regex", "email", "uri", "iso4217", "items",
+];
 
 /// The names a client's value can be, or contain: what the procedures take
 /// as arguments and what a model's `?computedParams=` decodes into, and
