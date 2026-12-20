@@ -12,7 +12,9 @@ title = "cratestack quality-pipeline gitleaks config"
 [extend]
 useDefault = true
 
-[allowlist]
+# Every entry is an [[allowlists]] table: gitleaks (8.25 and later) refuses a
+# config that mixes the old single [allowlist] with [[allowlists]].
+[[allowlists]]
 description = "Known false positives — see .ci/baselines/README.md"
 
 # cratestack#516 / cratestack#507: `generic-api-key` flagged two SQLite
