@@ -2,8 +2,7 @@
 
 use anyhow::{Result, bail};
 use cratestack_core::{
-    Schema, client_contract_digest, digest_hex, op_contract_digests, op_contract_json, wire_shape,
-    wire_shapes,
+    Schema, client_contract_digest, digest_hex, op_contract_digests, op_contract_json, wire_shapes,
 };
 
 pub(super) fn digest_report(schema: &Schema, json: bool) -> Result<String> {
@@ -37,21 +36,32 @@ pub(super) fn print_report(schema: &Schema, op: &str) -> Result<String> {
     }
 }
 
-/// The wire shapes: one op's canonical text, or every op's digest.
+/// The wire shapes: one op's canonical text and digest, or every op's digest.
+///
+/// With `--op`, an op whose shape cannot be made is an error (exit 2): the shape
+/// was asked for. A listing gives every op that has one, says in a line why each
+/// of the others has none, and is still a success: what it printed is right.
 pub(super) fn shape_report(schema: &Schema, op: Option<&str>, json: bool) -> Result<String> {
+    let shapes = wire_shapes(schema);
     if let Some(key) = op {
-        let shape = wire_shape(schema, key)?;
+        let Some((_, made)) = shapes.iter().find(|(k, _)| k == key) else {
+            let known: Vec<&str> = shapes.iter().map(|(k, _)| k.as_str()).collect();
+            bail!("no op `{key}` in this schema; ops: {}", known.join(", "))
+        };
+        let shape = made
+            .as_ref()
+            .map_err(|e| anyhow::anyhow!("op `{key}` has no wire shape: {e}"))?;
+        if json {
+            let doc = serde_json::json!({
+                "key": key, "digest": digest_hex(&shape.digest), "shape": shape.canonical,
+            });
+            return Ok(format!("{}\n", serde_json::to_string_pretty(&doc)?));
+        }
         return Ok(format!("{}\n", shape.canonical));
     }
-    let keys: Vec<String> = op_contract_digests(schema)
-        .into_iter()
-        .map(|(k, _)| k)
-        .collect();
-    let shapes = wire_shapes(schema);
     if json {
-        let ops: serde_json::Map<String, serde_json::Value> = keys
+        let ops: serde_json::Map<String, serde_json::Value> = shapes
             .iter()
-            .zip(&shapes)
             .map(|(key, made)| {
                 let entry = match made {
                     Ok(s) => {
@@ -62,17 +72,26 @@ pub(super) fn shape_report(schema: &Schema, op: Option<&str>, json: bool) -> Res
                 (key.clone(), entry)
             })
             .collect();
-        return Ok(format!(
-            "{}\n",
-            serde_json::to_string_pretty(&serde_json::json!({ "ops": ops }))?
-        ));
+        let doc = serde_json::json!({ "ops": ops });
+        return Ok(format!("{}\n", serde_json::to_string_pretty(&doc)?));
     }
     let mut out = String::new();
-    for (key, made) in keys.iter().zip(&shapes) {
+    let mut without = 0;
+    for (key, made) in &shapes {
         match made {
             Ok(s) => out.push_str(&format!("{}  {key}\n", digest_hex(&s.digest))),
-            Err(e) => out.push_str(&format!("{:<64}  {key}  ({e})\n", "-")),
+            Err(e) => {
+                without += 1;
+                out.push_str(&format!("{:<64}  {key}  ({e})\n", "-"));
+            }
         }
+    }
+    if without > 0 {
+        out.push_str(&format!(
+            "note: {without} op{} above {} no wire shape that can be made yet (the exit code is 0)\n",
+            if without == 1 { "" } else { "s" },
+            if without == 1 { "has" } else { "have" },
+        ));
     }
     Ok(out)
 }

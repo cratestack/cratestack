@@ -56,15 +56,15 @@ fn every_operation_of_every_committed_schema_has_a_shape_that_the_codec_reads() 
             continue;
         };
         schemas += 1;
-        for made in wire_shapes(&schema) {
+        for (key, made) in wire_shapes(&schema) {
             let shape = match made {
                 Ok(shape) => shape,
                 Err(e @ WireShapeError::NoSingleId { .. }) => {
-                    unsupported.push(format!("{name}: {e}"));
+                    unsupported.push(format!("{name} {key}: {e}"));
                     continue;
                 }
                 Err(e) => {
-                    broken.push(format!("{name}: {e}"));
+                    broken.push(format!("{name} {key}: {e}"));
                     continue;
                 }
             };

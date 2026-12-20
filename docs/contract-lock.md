@@ -23,10 +23,13 @@ taken over, for "why did this op's digest move". `--op` takes the same key
 
 `shape` prints the *wire shape* of each op, the other fingerprint that a packed
 body is read by: one SHA-256 per op, or with `--op` the canonical text it is taken
-over. It leaves out more than the contract does (a permission, a limit, an index,
-the name of a type) and adds what a reader of a body needs, such as the fields in
-the order of their names and whether an enum is open. It is read-only, and
-nothing serves it yet.
+over (`--json` gives `key`, `digest` and `shape`). The op contract leaves out
+permissions, limits and indexes too; the shape differs from it in what it adds, such
+as the fields in the order of their names and whether an enum is open, and in what it
+leaves out that the contract keeps, the names of types. An unknown `--op`, or an op
+whose shape cannot be made (a model with a composite key has none yet), exits 2. A
+listing says in a line why such an op has none and still exits 0, with a note at the
+end. It is read-only, and nothing serves the shape yet.
 
 A server can keep accepting the contract an installed client was built
 against, while it stays wire-compatible with the current one: pass

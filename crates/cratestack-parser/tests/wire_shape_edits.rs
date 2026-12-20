@@ -15,10 +15,7 @@ fn digests(source: &str) -> BTreeMap<String, String> {
     let schema = cratestack_parser::parse_schema(source).expect("schema parses");
     wire_shapes(&schema)
         .into_iter()
-        .map(|made| {
-            let shape = made.expect("a shape");
-            (shape.key, digest_hex(&shape.digest))
-        })
+        .map(|(key, made)| (key, digest_hex(&made.expect("a shape").digest)))
         .collect()
 }
 

@@ -26,6 +26,7 @@ use sha2::{Digest, Sha256};
 
 use crate::client_contract::{ClientOp, OpTarget, client_ops};
 use crate::schema::{Schema, TransportStyle};
+pub use attrs::{AttributeEffect, attribute_effect};
 use build::Builder;
 use node::Parts;
 
@@ -55,8 +56,8 @@ pub enum WireShapeError {
     /// A type that no declaration, enum or built-in type names.
     #[error("the type `{0}` is not declared")]
     UnknownType(String),
-    /// A model without one `@id` field: a composite key is not covered yet.
-    #[error("the model `{model}` has no single `@id` field")]
+    /// A model without one `@id` field, so with a composite key (`@@id`) or none.
+    #[error("the model `{model}` has no single `@id` field: composite keys are not covered yet")]
     NoSingleId { model: String },
 }
 
@@ -74,11 +75,12 @@ pub fn wire_shape(schema: &Schema, key: &str) -> Result<WireShape, WireShapeErro
     shape_of(schema, op)
 }
 
-/// The shape of every operation of the schema, in the order of their keys.
-pub fn wire_shapes(schema: &Schema) -> Vec<Result<WireShape, WireShapeError>> {
+/// The shape of every operation of the schema, in the order of their keys, each
+/// with its key: one that cannot be made says why, and the others are still given.
+pub fn wire_shapes(schema: &Schema) -> Vec<(String, Result<WireShape, WireShapeError>)> {
     client_ops(schema)
         .iter()
-        .map(|op| shape_of(schema, op))
+        .map(|op| (op.key.clone(), shape_of(schema, op)))
         .collect()
 }
 

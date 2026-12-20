@@ -46,6 +46,9 @@ impl<'a> Builder<'a> {
             .into_iter()
             .filter(|f| !attrs::has(&f.attributes, "@computed"))
             .collect();
+        // Every operation of a model has the key of the model in its shape, or can: with a
+        // composite key none of its operations is covered, and REST says so as well.
+        self.id_node(&stored, &m.name)?;
         let without = |names: &[&str]| -> Vec<&'a Field> {
             stored
                 .iter()

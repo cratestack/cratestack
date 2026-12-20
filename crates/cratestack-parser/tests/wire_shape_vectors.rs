@@ -5,10 +5,12 @@
 //! that `cratestack-codec-packed` computes from that text, which is how the two
 //! crates meet: core never calls the codec.
 //!
-//! The parser refuses 20 of the 81 schemas today (an attribute that no cut has
-//! added yet, a form it does not take). They are not left out and the parser is not
-//! bent: `wire_shape_support` parses them without the refused part and puts the part
-//! into the IR afterwards. `--nocapture` lists each with the parser's own error.
+//! The real parser refuses 20 of the 81 schemas today: 61 go through it as they
+//! are, and the other 20 are completed in code. A vector uses `@no_share`, which the
+//! parser does not accept yet, or an attribute that it does not know, or a form that
+//! it does not take. Those are not left out and the parser is not bent:
+//! `wire_shape_support` parses the schema without the refused part and puts the
+//! part into the IR afterwards. `--nocapture` lists each with the parser's own error.
 
 use std::collections::{BTreeMap, BTreeSet};
 

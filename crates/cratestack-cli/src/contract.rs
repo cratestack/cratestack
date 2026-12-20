@@ -42,19 +42,21 @@ pub(crate) enum ContractAction {
         #[arg(long)]
         op: String,
     },
-    /// Print the wire shape of the ops: with no `--op` every op's shape digest
-    /// and key (an op whose shape cannot be made is listed with its reason),
-    /// with `--op` the canonical text that digest is taken over, the tool for
-    /// "why did this shape digest move". Read-only: the shape is what a packed
-    /// body is read by, and nothing serves it yet. It is another thing than the
-    /// op contract: a permission, a limit or an index leaves it alone.
+    /// Print the wire shape of the ops, the other fingerprint that a packed body
+    /// is read by: with no `--op` every op's shape digest and key (an op whose
+    /// shape cannot be made yet is listed with its reason and a note, and the
+    /// exit code is still 0), with `--op` the canonical text that digest is taken
+    /// over, the tool for "why did this shape digest move". An unknown `--op`, or
+    /// an op whose shape cannot be made, exits 2. Read-only: nothing serves the
+    /// shape yet. It is another thing than the op contract.
     Shape {
         #[arg(long)]
         schema: PathBuf,
         /// The op key, as for `print`.
         #[arg(long)]
         op: Option<String>,
-        /// Machine-readable output: each op with its `digest` and `shape`.
+        /// Machine-readable output: `key`, `digest` and `shape` of the op, or
+        /// each op with its `digest` and `shape` (or its `error`).
         #[arg(long)]
         json: bool,
     },
