@@ -24,6 +24,7 @@ fn schema(models: Vec<cratestack_core::Model>, types: Vec<cratestack_core::TypeD
         subscription_procedures: Vec::new(),
         topics: Vec::new(),
         cbor_only: false,
+        packed: false,
         transport: TransportStyle::Rest,
         declared_extensions: Default::default(),
         mcp: None,

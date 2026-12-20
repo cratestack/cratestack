@@ -3,7 +3,9 @@ use std::path::PathBuf;
 
 use anyhow::{Context, Result, bail};
 
-use crate::cli_support::{into_generated_files, parse_schema_or_render, write_generated_files};
+use crate::cli_support::{
+    into_generated_files, parse_generable_schema, parse_schema_or_render, write_generated_files,
+};
 use crate::cli_types::{Cli, Command, DartPresetArg, MigrateAction, StudioCmd};
 use crate::drift::check_drift;
 
@@ -111,7 +113,7 @@ fn handle_generate_dart(
     if fespalier_ref.is_some() && preset != DartPresetArg::Fespalier {
         bail!("--fespalier-ref only applies to --preset fespalier");
     }
-    let parsed = parse_schema_or_render(&schema)?;
+    let parsed = parse_generable_schema(&schema)?;
     let schema_sha256 = cratestack_core::schema_digest_hex(&parsed);
     let package = cratestack_client_dart::generate_package(
         &parsed,
@@ -159,7 +161,7 @@ fn handle_generate_typescript(
     tanstack: bool,
     rtk: bool,
 ) -> Result<()> {
-    let parsed = parse_schema_or_render(&schema)?;
+    let parsed = parse_generable_schema(&schema)?;
     let schema_sha256 = cratestack_core::schema_digest_hex(&parsed);
     let package = cratestack_client_typescript::generate_package(
         &parsed,
@@ -192,7 +194,7 @@ fn handle_generate_wiremock(
     base_path: String,
     check: bool,
 ) -> Result<()> {
-    let parsed = parse_schema_or_render(&schema)?;
+    let parsed = parse_generable_schema(&schema)?;
     let package = cratestack_mock_wiremock::generate_package(
         &parsed,
         &cratestack_mock_wiremock::WireMockGeneratorConfig { base_path },

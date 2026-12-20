@@ -16,7 +16,8 @@
 //!
 //! It is accepted on a procedure that returns no list too: it then wraps the whole
 //! answer in `apart`, which is the safe side and stays right when a list comes later.
-//! `@share` and `@@share` are not accepted yet: they come with the packed format.
+//! `@share` (a procedure) and `@@share` (a model) are the other answer, read only by
+//! the packed check (`super::share_demand`) and accepted with or without the switch.
 //!
 //! The lists themselves are in `super::field_attribute_tables`,
 //! `super::block_attributes`, `super::procedure_attributes` and
@@ -40,7 +41,11 @@ pub(crate) fn share_hint(written: &str) -> Option<String> {
                 .to_owned(),
         ),
         "@share" | "@@share" => Some(
-            " `@share` and `@@share` come with the packed format and are refused until then"
+            " `@share` may stand on a procedure (also a mutation or a subscription procedure), \
+             and as `@@share` on a model; it is not a field attribute (`@no_share` is). It has \
+             no effect on any request until packed is served, it changes no byte of a body and \
+             no check, and like any attribute it is part of the schema's own digest, so it is \
+             refused where nothing reads it: a field, a view, an auth block, a query"
                 .to_owned(),
         ),
         _ => None,

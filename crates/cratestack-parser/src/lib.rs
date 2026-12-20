@@ -108,7 +108,6 @@ mod tests_model_unique;
 mod tests_multi_error;
 #[cfg(test)]
 mod tests_multifile_reserved_keywords;
-mod tests_no_share;
 #[cfg(test)]
 mod tests_optional_builtin_args;
 mod tests_patch_touch_flag_collisions;
@@ -150,6 +149,7 @@ mod tests_reserved_keywords;
 mod tests_server_only_placement;
 #[cfg(test)]
 mod tests_server_only_spelling;
+mod tests_share;
 #[cfg(test)]
 mod tests_single_source_directives;
 #[cfg(test)]

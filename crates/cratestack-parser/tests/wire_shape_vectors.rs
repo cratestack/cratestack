@@ -5,9 +5,9 @@
 //! that `cratestack-codec-packed` computes from that text, which is how the two
 //! crates meet: core never calls the codec.
 //!
-//! The real parser refuses 15 of the 81 schemas today: 66 go through it as they
-//! are, and the other 15 are completed in code. A vector uses `@share` or `@@share`,
-//! which the parser does not accept yet, or an attribute that it does not know, or a
+//! The real parser refuses 13 of the 81 schemas today: 68 go through it as they
+//! are, and the other 13 are completed in code. A vector uses an attribute that the
+//! parser does not know, or a
 //! form that it does not take. (`@no_share` is accepted: five vectors that used to be
 //! completed in code go through the parser now.) Those are not left out and the parser is not bent:
 //! `wire_shape_support` parses the schema without the refused part and puts the
@@ -166,11 +166,11 @@ fn every_vector_schema_gives_the_text_and_the_digest_of_the_vectors() {
         wrong.join("\n")
     );
     assert_eq!(schemas.len(), 81, "the schemas of vectors.json");
-    // What is left refuses `@share` or `@@share`, which are not accepted yet, or an
-    // attribute that the parser does not know, or a form that it does not take.
+    // What is left uses an attribute that the parser does not know, or a form that
+    // it does not take.
     assert_eq!(
         bent.len(),
-        15,
+        13,
         "the parser accepted more or less over time; update the note, not the parser"
     );
     assert_eq!(

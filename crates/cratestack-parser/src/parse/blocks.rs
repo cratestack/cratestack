@@ -3,17 +3,45 @@ use cratestack_core::{ConfigBlock, SourceSpan, TransportStyle};
 use crate::diagnostics::SchemaError;
 use crate::line_helpers::{Line, span_from_lines};
 
-/// The `transport` line: the style, and whether the `cbor_only` option
-/// followed it (`transport rpc cbor_only`).
-pub(super) fn parse_transport_directive(
-    line: &Line<'_>,
-) -> Result<(TransportStyle, bool), SchemaError> {
-    let rest = line.trimmed.strip_prefix("transport").unwrap_or("").trim();
-    let (rest, cbor_only) = match rest.split_once(char::is_whitespace) {
-        Some((style, option)) if option.trim() == "cbor_only" => (style, true),
-        _ => (rest, false),
-    };
+/// The `transport` line: the style and its options. `transport rpc packed
+/// cbor_only` takes more than one, in any order, each once; `cbor_only` is for
+/// `rpc` alone, `packed` is for `rpc` and `rest`.
+pub(super) struct TransportLine {
+    pub(super) style: TransportStyle,
+    pub(super) cbor_only: bool,
+    pub(super) packed: bool,
+}
+
+pub(super) fn parse_transport_directive(line: &Line<'_>) -> Result<TransportLine, SchemaError> {
+    let text = line.trimmed.strip_prefix("transport").unwrap_or("").trim();
+    let mut words = text.split_whitespace();
+    let rest = words.next().unwrap_or("");
     let whole = line.start..line.start + line.raw.len();
+    let (mut cbor_only, mut packed) = (false, false);
+    for option in words {
+        let seen = match option {
+            "cbor_only" => &mut cbor_only,
+            "packed" => &mut packed,
+            other => {
+                return Err(SchemaError::new(
+                    format!(
+                        "unknown `transport` option `{other}` (the options are `packed` and \
+                         `cbor_only`, in any order, each once)"
+                    ),
+                    whole,
+                    line.number,
+                ));
+            }
+        };
+        if *seen {
+            return Err(SchemaError::new(
+                format!("`transport` option `{option}` is written more than once"),
+                whole,
+                line.number,
+            ));
+        }
+        *seen = true;
+    }
     if cbor_only && rest != "rpc" {
         return Err(SchemaError::new(
             format!(
@@ -32,8 +60,16 @@ pub(super) fn parse_transport_directive(
         ));
     }
     match rest {
-        "rest" => Ok((TransportStyle::Rest, false)),
-        "rpc" => Ok((TransportStyle::Rpc, cbor_only)),
+        "rest" => Ok(TransportLine {
+            style: TransportStyle::Rest,
+            cbor_only,
+            packed,
+        }),
+        "rpc" => Ok(TransportLine {
+            style: TransportStyle::Rpc,
+            cbor_only,
+            packed,
+        }),
         // `grpc` is called out by name rather than falling into the generic
         // arm below: it was a supported transport through 0.8.4, so a schema
         // still declaring it is a migrating consumer, not a typo, and the

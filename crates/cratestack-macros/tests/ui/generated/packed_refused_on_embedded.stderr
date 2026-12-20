@@ -1,0 +1,5 @@
+error: packed is not served by this version yet: remove `packed` from the `transport` line (`cratestack check` still reads it)
+ --> tests/ui/generated/packed_refused_on_embedded.rs
+  |
+  | cratestack_macros::include_embedded_schema!("/tmp/cratestack-macros-ui-packed-switch/packed_switch_sqlite.cstack");
+  |                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

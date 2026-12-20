@@ -124,6 +124,11 @@ const FORBIDDEN: &[(&str, &str, &str)] = &[
     ),
     ("auth Who {\n  id Int\n}\n", "auth Who", "auth Who {"),
     ("transport rpc\n", "transport", "transport rpc"),
+    (
+        "transport rpc packed\n",
+        "transport",
+        "transport rpc packed",
+    ),
     ("mcp {\n  expose = [tools]\n}\n", "mcp", "mcp {"),
     (
         "extension pgvector {\n}\n",

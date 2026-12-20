@@ -33,7 +33,9 @@ use crate::line_helpers::{
 };
 
 use self::attribute_run::{declaration_label, detached_group_error};
-use self::blocks::{parse_body_block, parse_named_config_block, parse_transport_directive};
+use self::blocks::{
+    TransportLine, parse_body_block, parse_named_config_block, parse_transport_directive,
+};
 use self::directives::record_directive;
 pub(crate) use self::directives::{directive_keyword, parse_path_directive};
 use self::enum_body::parse_enum_body;
@@ -72,6 +74,7 @@ pub(crate) fn parse_file_at(source: &str, base: usize) -> Result<ParsedFile, Sch
     let mut transport: Option<TransportStyle> = None;
     let mut transport_line: Option<usize> = None;
     let mut cbor_only = false;
+    let mut packed = false;
     let mut directives = FileDirectives::default();
     let mut declared_extensions: BTreeSet<ExtensionKind> = BTreeSet::new();
     let mut previous: Option<String> = None;
@@ -225,7 +228,11 @@ pub(crate) fn parse_file_at(source: &str, base: usize) -> Result<ParsedFile, Sch
         }
 
         if line.trimmed.starts_with("transport ") || line.trimmed == "transport" {
-            let (style, only) = parse_transport_directive(line)?;
+            let TransportLine {
+                style,
+                cbor_only: only,
+                packed: switched,
+            } = parse_transport_directive(line)?;
             if let Some(prev) = transport_line {
                 return Err(SchemaError::new(
                     format!("duplicate `transport` directive (first declared on line {prev})"),
@@ -235,6 +242,7 @@ pub(crate) fn parse_file_at(source: &str, base: usize) -> Result<ParsedFile, Sch
             }
             transport = Some(style);
             cbor_only = only;
+            packed = switched;
             transport_line = Some(line.number);
             directives.transport_span = Some(trimmed_span(line));
             pending_docs.clear();
@@ -312,6 +320,7 @@ pub(crate) fn parse_file_at(source: &str, base: usize) -> Result<ParsedFile, Sch
         topics,
         transport: transport.unwrap_or_default(),
         cbor_only,
+        packed,
         declared_extensions,
         mcp,
     };

@@ -226,6 +226,7 @@ fn root_only_blocks_in_a_part_are_m5() {
         ),
         ("auth", "auth Principal {\n  id Int\n}"),
         ("transport", "transport rpc"),
+        ("transport", "transport rpc packed cbor_only"),
         ("mcp", "mcp {\n  name = \"blog\"\n  expose = [tools]\n}"),
     ];
     for (kind, block) in cases {

@@ -17,6 +17,7 @@
 //! | `@no_idempotency` | none      | `cratestack-macros/src/transport/idempotency.rs` |
 //! | `@no_rate_limit`  | none      | `cratestack-macros/src/transport/rate_limit.rs` |
 //! | `@no_share`      | none      | `cratestack-core/src/wire_shape/procedure.rs`: the `apart` node around the answer; see `super::share_attributes` |
+//! | `@share`         | none      | read by the packed check, `super::share_demand`; no byte of a body (see `super::share_attributes`) |
 //! | `@isolation`      | required  | `super::procedures`; enforced by the generated dispatch (`cratestack-macros` `procedure/instrument/invoke_isolated.rs`) |
 //! | `@mcp`            | required  | `crate::parse::mcp` (moved to `Procedure::mcp` while parsing) |
 //! | `@authn`          | required  | `cratestack_core::parse_authn_attribute`; enforced by the generated authorize step (`cratestack-macros` `procedure/authn.rs`) |
@@ -45,6 +46,7 @@ const PROCEDURE_ATTRIBUTES: &[Known] = &[
     ("@no_idempotency", Arguments::None),
     ("@no_rate_limit", Arguments::None),
     ("@no_share", Arguments::None),
+    ("@share", Arguments::None),
     ("@isolation", Arguments::Required),
     ("@mcp", Arguments::Required),
     ("@authn", Arguments::Required),

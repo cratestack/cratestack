@@ -19,6 +19,9 @@ pub(super) struct CSchema<'a> {
     pub(super) mcp: Option<CMcpConfig<'a>>,
     pub(super) mixins: Vec<CFields<'a>>,
     pub(super) models: Vec<CModel<'a>>,
+    /// Absent, not `false`, for a schema that does not switch packed on.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(super) packed: bool,
     pub(super) procedures: Vec<CProcedure<'a>>,
     pub(super) queries: Vec<CQuery<'a>>,
     /// Absent, not empty, for a schema without any: the identity of every

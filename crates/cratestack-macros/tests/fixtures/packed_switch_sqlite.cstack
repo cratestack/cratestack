@@ -1,0 +1,13 @@
+// The embedded macro's twin of `packed_switch.cstack`.
+
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+transport rpc packed
+
+model Note {
+  id Int @id
+  @@no_share
+}
