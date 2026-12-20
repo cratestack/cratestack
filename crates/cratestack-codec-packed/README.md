@@ -40,10 +40,11 @@ what a reader with the same limits would refuse.
 
 **The default budget lets a few bytes claim much memory.** A request may stand
 for 1,048,576 values and an answer for 4,194,304, and a body of four bytes can
-claim that many: the reader then reserves tens of megabytes before it has read
-anything that is there. A server that does not need long lists for an operation
-sets `request_values` for that operation alone, and passes the same `Limits` to
-its writer for it:
+claim that many: the reader then reserves memory before it has read anything
+that is there. Measured, four bytes made a request take about 75 MB, and an
+answer took about 252 MB. A server that does not need long lists for an
+operation sets `request_values` for that operation alone, and passes the same
+`Limits` to its writer for it:
 
 ```rust
 use cratestack_codec_packed::Limits;
@@ -55,8 +56,34 @@ assert_eq!(limits.request_values(), 10_000);
 assert_eq!(Limits::default().with_depth(1_000_000).depth(), 128);
 ```
 
+**A batch has one `Limits` for all its groups**, because it is one message. So
+a low `request_values` that you set for one operation does not hold inside a
+batch: its calls are read with the limits that `read_batch` was given. A server
+can give a batch the lowest `request_values` of the operations it serves, or
+give it the highest and then check each group against the limit of its own
+operation (the number of its calls, and the values in them) before it runs a
+call.
+
 `Limits` is made with `Limits::default()` and its `with_*` methods
 (`request_values`, `answer_values`, `block_values`, `depth`, `calls`).
+
+## What a shape holds, and what a value is
+
+A value stands by position, like the bytes: no name travels, so a struct is the
+list of its fields in the order of the shape. The nodes of a shape and the
+values that go with them:
+
+| Node of the shape | What it is | Value |
+|---|---|---|
+| `"Int"`, `"String"`, `"Uuid"`, ... and `["Int",16]`, `["Vector",3]` | a scalar, or one with a size | `Int`, `Text`, `Uuid`, `Vector`, ... |
+| `["opt",n]` | an optional | `Null` when absent, else the value of `n` |
+| `["list",n]` | a list | `List` |
+| `["patch",n]` | a field of an update | `Untouched` when the field is left alone; for `["patch",["opt",n]]` also `Null` for a field that is cleared |
+| `["apart",n]` | `n`, which is never shared between rows; it stands only outermost, around a whole field or the whole answer | the value of `n` |
+| `["struct",i]`, `["model",i]` | struct number `i`, or a row of a model | `Struct`: the fields in order, then the included relations |
+| `["one",i]`, `["many",i]` | a relation to one row, or to many, among the relations of a struct | `Struct` or `Null`, `List` |
+| `["enum",[...]]` | a closed enum, with or without numbers | `Place(p)`: the place `p` in the sorted list of the shape, from 0 |
+| `["enum","open"]` | an open enum, whose numbers the digest does not name | `Number(n)`: the number itself; a server that knows its numbers (`with_open_numbers`) answers 422 for another |
 
 ## A request
 
@@ -113,32 +140,56 @@ use cratestack_codec_packed::{
 };
 
 # fn main() -> Result<(), Box<dyn std::error::Error>> {
-let shape = Shape::from_canonical(
+// `procedure f(count: Int, name: String)` must be signed; `procedure g()` need not be.
+let f = Shape::from_canonical(
     r#"{"key":"POST /$procs/f","kind":"unary","request":["struct",0],"response":"Boolean","selectable":false,"structs":[[[["count","Int"],["name","String"]],[]]]}"#,
 )?;
+let g = Shape::from_canonical(
+    r#"{"key":"POST /$procs/g","kind":"unary","request":["struct",0],"response":"Boolean","selectable":false,"structs":[[[],[]]]}"#,
+)?;
 // Built once, at start; it refuses a wrong set.
-let served = Served::new([shape.clone()])?;
+let served = Served::new([f.clone(), g.clone()])?;
 let limits = Limits::default();
+// The server's own list of what must be signed. `&|_| false` would mean that nothing
+// must be, and no request would ever be answered with a 401.
+let must_sign = |shape: &Shape| shape.key() == "POST /$procs/f";
 
-let call = |count| Call {
+let call_f = |count| Call {
     input: Value::Struct(vec![Value::Int(count), Value::Text("Ada".into())]),
     key: None, // or an idempotency key
 };
-let calls = [call(1), call(2)];
-let body = write_batch(&[(&shape, &calls)], &limits)?;
+let calls_f = [call_f(1), call_f(2)];
+let calls_g = [Call { input: Value::Struct(vec![]), key: None }, Call { input: Value::Struct(vec![]), key: None }];
+let with_f = write_batch(&[(&f, &calls_f)], &limits)?;
+let only_g = write_batch(&[(&g, &calls_g)], &limits)?;
 
 // The header of a batch is made by the crate and checked by it.
 check_batch_header(Some(&batch_header_value()))?;
-let groups = read_batch(&served, &body, Signature::Verified, &|_| false, &limits)?;
-assert_eq!(groups.len(), 1);
+
+// A batch with `f` and no checked signature is refused with a 401, and nothing runs.
+let refused = read_batch(&served, &with_f, Signature::Missing, &must_sign, &limits).unwrap_err();
+assert_eq!(refused.status, 401);
+// A batch of `g` alone needs none.
+assert!(read_batch(&served, &only_g, Signature::Missing, &must_sign, &limits).is_ok());
+// `Verified` is only for a request whose signature was checked before this call.
+let groups = read_batch(&served, &with_f, Signature::Verified, &must_sign, &limits)?;
 assert_eq!(groups[0].calls.len(), 2);
 # Ok(())
 # }
 ```
 
+`Signature::Verified` says that the layer above has already checked the signature
+of this request; if it has not, pass `Signature::Missing`. `must_sign` is the
+server's own answer to "must this operation be signed?", and the crate cannot know
+it: copy the line that builds it and not an empty one.
+
 ## Tests
 
 `tests/vectors/vectors.json` holds the examples, shapes and refusals that every
-implementation must pass. `tools/differential.py` compares the reader with the
-reference implementation in Python on random and mutated bodies. A person runs
-it; it is not part of `cargo test`.
+implementation must pass; they are public and `cargo test` runs them.
+
+`tools/differential.py` compares the reader with a reference implementation in
+Python on random and mutated bodies. **The written specification of the format
+and that reference codec are not public yet, so nobody outside the project can
+run this script today.** It is here so that it can be run once they are. It is
+not part of `cargo test`.
