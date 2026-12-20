@@ -132,10 +132,10 @@ fn every_vector_schema_gives_the_text_and_the_digest_of_the_vectors() {
                 if shape.digest != from_codec {
                     wrong.push(format!("{id} {key}: digest differs from the codec's"));
                 }
-                if let Some(d) = digest {
-                    if &digest_hex(&shape.digest) != d {
-                        wrong.push(format!("{id} {key}: digest differs from the vector's"));
-                    }
+                if let Some(d) = digest
+                    && &digest_hex(&shape.digest) != d
+                {
+                    wrong.push(format!("{id} {key}: digest differs from the vector's"));
                 }
             }
         }

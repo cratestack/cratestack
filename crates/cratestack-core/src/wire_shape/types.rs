@@ -22,7 +22,6 @@ const SCALARS: &[&str] = &[
     "Geography",
     "Geometry",
 ];
-/// The types a `where` of a `FindMany` has a filter for, besides enums.
 
 impl<'a> Builder<'a> {
     pub(super) fn ref_(&mut self, ty: &'a TypeRef, item: bool) -> Result<Node, WireShapeError> {

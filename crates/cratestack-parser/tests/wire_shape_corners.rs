@@ -38,7 +38,9 @@ fn shape(source: &str, key: &str) -> String {
 fn key_with(source: &str, prefix: &str) -> String {
     let schema = cratestack_parser::parse_schema(source).expect("the schema parses");
     let keys = cratestack_core::op_keys(&schema);
-    keys.into_iter().find(|k| k.starts_with(prefix)).expect("an op")
+    keys.into_iter()
+        .find(|k| k.starts_with(prefix))
+        .expect("an op")
 }
 
 #[test]
