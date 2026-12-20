@@ -160,3 +160,35 @@ fn items_is_application_only_so_db_enforce_alone_is_refused() {
         "{message}"
     );
 }
+
+/// A subscription procedure's arguments are decoded from a client and validated
+/// (`transport/subscription_module/procedure_feed.rs`), so a `type` that only a
+/// subscription takes is reached: `@length` and `@items` on it are accepted.
+#[test]
+fn a_type_only_a_subscription_takes_is_reached_by_a_client() {
+    for field in [
+        "names String[] @items(max: 2)",
+        "name String @length(min: 1)",
+    ] {
+        let source = format!(
+            "type Filter {{\n  {field}\n}}\ntype Tick {{\n  n Int\n}}\n\
+             subscription procedure ticks(args: Filter): Tick\n  @allow(true)\n"
+        );
+        parse_schema(&source).unwrap_or_else(|e| panic!("`{field}` refused: {e}"));
+    }
+}
+
+/// `@items` is refused on a to-many relation, so a `@length` there must not
+/// point at it: the message says the rows are not part of the input.
+#[test]
+fn length_on_a_to_many_relation_does_not_suggest_items() {
+    let source = format!(
+        "{PG}model A {{\n  id Int @id\n  bs B[] @relation(fields: [id], references: [aId]) @length(max: 3)\n}}\nmodel B {{\n  id Int @id\n  aId Int\n}}\n"
+    );
+    let message = parse_schema(&source).expect_err("relation").to_string();
+    assert!(
+        message.contains("@length on `A.bs`") && message.contains("to-many relation"),
+        "{message}"
+    );
+    assert!(!message.contains("@items"), "{message}");
+}

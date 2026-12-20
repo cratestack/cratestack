@@ -160,12 +160,12 @@ pub(super) fn validate_models_collecting(
                     },
                 )?;
                 reject_type_decl_as_model_field_type(&type_decl_names, &model.name, field)?;
-                validate_validator_attributes(&model.name, field)?;
                 super::validators::items::reject_items_on_relation(
                     &model.name,
                     field,
                     &model_names,
                 )?;
+                validate_validator_attributes(&model.name, field)?;
                 validate_field_policy_attributes(&model.name, field)?;
                 server_only::validate_model_field(schema, model, field, &model_names)?;
                 validate_default(schema, &model.name, field)?;

@@ -34,9 +34,12 @@ fn client_reachable(schema: &Schema) -> BTreeSet<&str> {
         .iter()
         .map(|ty| (ty.name.as_str(), ty))
         .collect();
+    // A subscription's arguments are decoded from the client that opens it and
+    // validated before `@allow` (`procedure_feed.rs`), as a procedure's are.
     let mut pending: Vec<&str> = schema
         .procedures
         .iter()
+        .chain(&schema.subscription_procedures)
         .flat_map(|procedure| procedure.args.iter())
         .map(|arg| arg.ty.name.as_str())
         .chain(
@@ -91,8 +94,8 @@ pub(super) fn validate_type_validator_reach(schema: &Schema, errors: &mut Vec<Sc
             format!(
                 "field `{}.{}` declares `{}`, but no client input reaches `{}`: validators run \
                  only on procedure arguments and `@computed` params, and `{}` is neither an \
-                 argument type, the params type of a model's `@computed` field, nor held by \
-                 one, so a client never sends a value of it and this validator would never run. \
+                 argument type of a procedure or a subscription, the params type of a model's \
+                 `@computed` field, nor held by one, so a client never sends a value of it and this validator would never run. \
                  It is refused. Take `{}` (or a `type` that holds it) as a procedure argument, \
                  or remove the validator",
                 ty.name, field.name, attribute.raw, ty.name, ty.name, ty.name,

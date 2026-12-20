@@ -71,7 +71,7 @@ type Inner {
 
 // `@items(max: n)`: the most items a list field holds, checked before `@allow`
 // and before any item is visited. `Line.notes` is a list inside an item of
-// another list, and `Basket.extra` a list of types with their own validator.
+// another list.
 type Line {
   sku   String @length(min: 1)
   notes String[] @items(max: 2)

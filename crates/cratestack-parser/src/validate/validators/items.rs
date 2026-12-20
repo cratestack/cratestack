@@ -50,27 +50,32 @@ pub(super) fn check_items(
 /// A to-many relation is a list of another model's rows. The client never
 /// sends it in a create or update input, so a limit on it would check
 /// nothing and is refused (an attribute either does something or fails
-/// `check`).
+/// `check`). `@length` there is refused with its own message: `@items` is
+/// refused on a relation too, so the usual pointer to it would be wrong.
 pub(in crate::validate) fn reject_items_on_relation(
     model_name: &str,
     field: &Field,
     model_names: &BTreeSet<&str>,
 ) -> Result<(), SchemaError> {
-    let Some(attribute) = field
-        .attributes
-        .iter()
-        .find(|attribute| attribute.raw == "@items" || attribute.raw.starts_with("@items("))
-    else {
-        return Ok(());
-    };
     if field.ty.arity != TypeArity::List || !model_names.contains(field.ty.name.as_str()) {
         return Ok(());
     }
+    let found = |name: &str| {
+        field
+            .attributes
+            .iter()
+            .find(|a| a.raw == name || a.raw.starts_with(&format!("{name}(")))
+    };
+    let (attribute, name) = match (found("@items"), found("@length")) {
+        (Some(attribute), _) => (attribute, "@items"),
+        (None, Some(attribute)) => (attribute, "@length"),
+        (None, None) => return Ok(()),
+    };
     Err(span_error(
         format!(
-            "@items on `{model_name}.{}` is on a to-many relation (`{}[]`): the rows of a \
+            "{name} on `{model_name}.{}` is on a to-many relation (`{}[]`): the rows of a \
              relation are not sent in the model's create or update input, so no limit would \
-             ever be checked. Remove @items",
+             ever be checked. Remove {name}",
             field.name, field.ty.name,
         ),
         attribute.span,
