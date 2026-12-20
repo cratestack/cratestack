@@ -29,8 +29,8 @@ fn no_nulls(inner: &Node, values: &[Value]) -> Result<(), Refused> {
     Ok(())
 }
 
-/// Puts the present values where their marks say, and `off` everywhere else.
-fn spread(marks: &[bool], values: Vec<Value>, off: &Value) -> Vec<Value> {
+/// Puts the present values where their marks say, and what `off` makes everywhere else.
+fn spread(marks: &[bool], values: Vec<Value>, off: fn() -> Value) -> Vec<Value> {
     let mut values = values.into_iter();
     marks
         .iter()
@@ -38,7 +38,7 @@ fn spread(marks: &[bool], values: Vec<Value>, off: &Value) -> Vec<Value> {
             if *m {
                 values.next().unwrap_or(Value::Null)
             } else {
-                off.clone()
+                off()
             }
         })
         .collect()
@@ -104,7 +104,7 @@ impl Reader<'_, '_> {
         let present = has.iter().filter(|h| **h).count();
         let values = self.run(inner, present, sel, share)?;
         no_nulls(inner, &values)?;
-        Ok(spread(&has, values, &Value::Null))
+        Ok(spread(&has, values, || Value::Null))
     }
 
     fn patch(
@@ -120,11 +120,11 @@ impl Reader<'_, '_> {
             let set = self.marks(count)?;
             let values = self.run(x, set.iter().filter(|s| **s).count(), sel, share)?;
             no_nulls(x, &values)?;
-            spread(&set, values, &Value::Null)
+            spread(&set, values, || Value::Null)
         } else {
             self.run(inner, count, sel, share)?
         };
-        Ok(spread(&touched, values, &Value::Untouched))
+        Ok(spread(&touched, values, || Value::Untouched))
     }
 
     /// Each list is a run of its own, so what its items share stays shared.

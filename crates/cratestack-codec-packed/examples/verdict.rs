@@ -56,11 +56,11 @@ fn refused(e: Refused) -> String {
     format!("refused {}", e.status)
 }
 
-fn single(shape: &Shape, side: &str, body: &[u8]) -> String {
+fn single(shape: &Shape, side: &str, body: &[u8]) -> Result<String, String> {
     let limits = Limits::default();
     let again =
-        |r: Result<Vec<u8>, cratestack_codec_packed::WriteError>| r.map_err(|e| e.to_string());
-    match side {
+        |r: Result<Vec<u8>, cratestack_codec_packed::WriteError>| r.map_err(|e| format!("{e}"));
+    Ok(match side {
         "request" => match read_request(shape, body, &limits) {
             Ok(v) => verdict(
                 again(write_request(
@@ -96,8 +96,8 @@ fn single(shape: &Shape, side: &str, body: &[u8]) -> String {
             ),
             Err(e) => refused(e),
         },
-        other => panic!("unknown side {other}"),
-    }
+        other => return Err(format!("unknown side {other}")),
+    })
 }
 
 fn batch(shapes: &[Shape], case: &J, body: &[u8]) -> String {
@@ -135,7 +135,7 @@ fn batch(shapes: &[Shape], case: &J, body: &[u8]) -> String {
         .flat_map(|g| &g.calls)
         .map(|c| {
             c.as_ref()
-                .map_or_else(|e| e.status.to_string(), |_| "ok".to_owned())
+                .map_or_else(|e| format!("{}", e.status), |_| "ok".to_owned())
         })
         .collect();
     if outcomes.iter().any(|o| o != "ok") {
@@ -152,7 +152,7 @@ fn batch(shapes: &[Shape], case: &J, body: &[u8]) -> String {
         .collect();
     let view: Vec<(&Shape, &[Call])> = owned.iter().map(|(s, c)| (*s, c.as_slice())).collect();
     verdict(
-        write_batch(&view, &cratestack_codec_packed::Limits::default()).map_err(|e| e.to_string()),
+        write_batch(&view, &cratestack_codec_packed::Limits::default()).map_err(|e| format!("{e}")),
         body,
     )
 }
@@ -178,7 +178,7 @@ fn batch_answer(shapes: &[Shape], case: &J, body: &[u8]) -> String {
                 .collect();
             verdict(
                 write_batch_answer(&view, &cratestack_codec_packed::Limits::default())
-                    .map_err(|e| e.to_string()),
+                    .map_err(|e| format!("{e}")),
                 body,
             )
         }
@@ -201,11 +201,17 @@ fn main() {
         let answer = match side {
             "batch request" => batch(&shapes, &case, &body),
             "batch answer" => batch_answer(&shapes, &case, &body),
-            _ => single(
+            _ => match single(
                 &shapes[case["shape"].as_u64().expect("shape") as usize],
                 side,
                 &body,
-            ),
+            ) {
+                Ok(verdict) => verdict,
+                Err(why) => {
+                    eprintln!("{why}");
+                    std::process::exit(2);
+                }
+            },
         };
         writeln!(out, "{answer}").expect("stdout");
     }

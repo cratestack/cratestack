@@ -11,7 +11,7 @@ use crate::digest;
 use crate::error::ShapeError;
 
 pub(super) fn shape(text: &str) -> Result<Shape, ShapeError> {
-    let root: J = serde_json::from_str(text).map_err(|e| ShapeError::Json(e.to_string()))?;
+    let root: J = serde_json::from_str(text).map_err(|e| ShapeError::Json(format!("{e}")))?;
     let Some(obj) = root.as_object() else {
         return form("the shape is not an object");
     };
@@ -65,7 +65,14 @@ pub(super) fn shape(text: &str) -> Result<Shape, ShapeError> {
             return form("a relation outside the relations of a struct");
         }
     }
-    let derived = analyze::run(&key, selectable, request.as_ref(), &response, &structs)?;
+    let derived = analyze::run(
+        &key,
+        kind,
+        selectable,
+        request.as_ref(),
+        &response,
+        &structs,
+    )?;
     let parts = Parts {
         key: &key,
         kind,
@@ -95,6 +102,8 @@ pub(super) fn shape(text: &str) -> Result<Shape, ShapeError> {
         pair: derived.pair,
         model_row: derived.model_row,
         apart_in: derived.apart_in,
+        answer: derived.answer,
+        item: derived.item,
     })
 }
 

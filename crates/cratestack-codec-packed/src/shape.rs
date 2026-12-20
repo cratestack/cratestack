@@ -36,6 +36,8 @@ pub struct Shape {
     pair: Option<(usize, usize)>,
     model_row: Option<usize>,
     apart_in: Vec<bool>,
+    answer: Node,
+    item: Node,
 }
 
 impl Shape {
@@ -127,6 +129,18 @@ impl Shape {
     pub(crate) fn with_digest(mut self, digest: [u8; 32]) -> Shape {
         self.digest = digest;
         self
+    }
+
+    /// What an answer is, read as one body: the list of its items for a
+    /// `@stream`, whose shape names the item. Made once, with the shape.
+    pub(crate) fn answer_node(&self) -> &Node {
+        &self.answer
+    }
+
+    /// What a stream carries: one item, never the list, also for a list
+    /// operation that is no `@stream`. Made once, with the shape.
+    pub(crate) fn item_node(&self) -> &Node {
+        &self.item
     }
 
     pub(crate) fn def(&self, i: usize) -> Option<&StructDef> {

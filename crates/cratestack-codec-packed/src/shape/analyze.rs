@@ -2,17 +2,20 @@
 //! a selection starts with, the list `include_fields`, and where something
 //! that is never shared stands.
 
-use super::{Node, StructDef};
+use super::{Kind, Node, StructDef};
 use crate::error::ShapeError;
 
 pub(super) struct Derived {
     pub pair: Option<(usize, usize)>,
     pub model_row: Option<usize>,
     pub apart_in: Vec<bool>,
+    pub answer: Node,
+    pub item: Node,
 }
 
 pub(super) fn run(
     key: &str,
+    kind: Kind,
     selectable: bool,
     request: Option<&Node>,
     response: &Node,
@@ -33,6 +36,8 @@ pub(super) fn run(
         },
         model_row,
         apart_in: apart_closure(structs),
+        answer: answer_node(kind, response),
+        item: item_node(response),
     })
 }
 
@@ -102,5 +107,32 @@ fn apart_closure(structs: &[StructDef]) -> Vec<bool> {
         if !changed {
             return holds;
         }
+    }
+}
+
+// The two nodes below are built once for a shape, and a read or a write only borrows
+// them; the clones copy a node of a few words.
+
+fn answer_node(kind: Kind, response: &Node) -> Node {
+    match kind {
+        // nosemgrep: rust-clone-without-reason -- once for the shape, not for each message
+        Kind::Stream => Node::List(Box::new(response.clone())),
+        // nosemgrep: rust-clone-without-reason -- once for the shape, not for each message
+        _ => response.clone(),
+    }
+}
+
+fn item_node(response: &Node) -> Node {
+    match response {
+        Node::Apart(inner) => match &**inner {
+            // nosemgrep: rust-clone-without-reason -- once for the shape, not for each message
+            Node::List(item) => Node::Apart(item.clone()),
+            // nosemgrep: rust-clone-without-reason -- once for the shape, not for each message
+            other => Node::Apart(Box::new(other.clone())),
+        },
+        // nosemgrep: rust-clone-without-reason -- once for the shape, not for each message
+        Node::List(item) => (**item).clone(),
+        // nosemgrep: rust-clone-without-reason -- once for the shape, not for each message
+        other => other.clone(),
     }
 }

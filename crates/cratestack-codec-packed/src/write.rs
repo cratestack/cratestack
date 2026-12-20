@@ -21,8 +21,7 @@ pub(crate) use out::Out;
 use crate::limits::Limits;
 
 use crate::error::WriteError;
-use crate::read::{answer_node, item_node};
-use crate::shape::{Node, Shape};
+use crate::shape::Shape;
 use crate::value::{Selection, Value};
 
 /// What one write needs: the shape, the path of the field being written
@@ -75,7 +74,7 @@ impl<'s> Writer<'s> {
         value: &Value,
     ) -> Result<(), WriteError> {
         self.mark(out, sel)?;
-        self.run(out, &answer_node(self.shape), &[value], sel, true)
+        self.run(out, self.shape.answer_node(), &[value], sel, true)
     }
 }
 
@@ -126,7 +125,6 @@ pub fn write_block(
     out.varint(rows.len() as u128);
     w.spend(rows.len() as u64)?;
     let refs: Vec<&Value> = rows.iter().collect();
-    let node: Node = item_node(shape);
-    w.run(&mut out, &node, &refs, selection, true)?;
+    w.run(&mut out, shape.item_node(), &refs, selection, true)?;
     Ok(out.into_bytes())
 }
