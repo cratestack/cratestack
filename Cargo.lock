@@ -1705,6 +1705,7 @@ version = "0.25.0"
 dependencies = [
  "ariadne",
  "chumsky",
+ "cratestack-codec-packed",
  "cratestack-core",
  "regex",
  "serde_json",
