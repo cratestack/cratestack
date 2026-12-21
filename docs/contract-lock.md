@@ -7,6 +7,7 @@
 ```bash
 cratestack contract digest --schema schemas/catalog.cstack [--json]
 cratestack contract print --schema schemas/catalog.cstack --op procedure.ping
+cratestack contract shape --schema schemas/catalog.cstack [--op procedure.ping] [--json]
 cratestack contract lock  --schema schemas/catalog.cstack --lock schemas/catalog.contracts.lock --note "store 1.4.7"
 cratestack contract check --schema schemas/catalog.cstack --lock schemas/catalog.contracts.lock [--json]
 cratestack contract prune --lock schemas/catalog.contracts.lock (--op KEY | --before YYYY-MM-DD | --keep N | --generation HEX)
@@ -19,6 +20,38 @@ validators, the `auth` block, `@server_only` fields, other ops and new
 declarations leave it alone. `print` shows the canonical JSON the digest is
 taken over, for "why did this op's digest move". `--op` takes the same key
 `digest` prints; a miss lists the known keys. Both are read-only.
+
+`shape` prints the *wire shape* of each op, the other fingerprint that a packed
+body is read by: one SHA-256 per op, or with `--op` the canonical text it is taken
+over (`--json` gives `key`, `digest` and `shape`). The op contract leaves out
+permissions, limits and indexes too, and sorts the fields by name too. The shape
+differs from it by writing out what the contract leaves to Rust types (the fields of
+`Page` and `PageInput`, and the inputs of the RPC get, list, update and subscribe),
+by saying whether an enum is open and which version of the encoding it is, and by
+leaving out the names of types. An unknown `--op`, or an op whose shape cannot be
+made (a model with a composite key has none yet), exits 2. A listing says in a line
+why such an op has none and still exits 0; the note that counts them goes to stderr,
+so that a script can read the listing from stdout. It is read-only, and nothing
+serves the shape yet.
+
+`@no_share` and `@@no_share` show in the shape. A field of a model,
+a type or a mixin, a procedure (also a mutation or a subscription procedure) and a
+model may carry them, and the shape then writes an `apart` node around the field,
+relation or answer, or around every field and relation of the model. **They have no
+effect on any body until packed bodies are served**: no byte that a server sends or
+reads today changes, and no check, policy or validator runs differently. They are
+accepted now so that a schema can be prepared, and they move the shape digest, so
+adding or removing one is visible in `shape`. They also move the schema's own digest
+(`SCHEMA_SHA256`, taken over the whole schema, attributes included), as any schema edit
+does, with identical SQL: an existing embedded store built before the edit is refused by
+`bootstrap`, and `bootstrap_or_reset` empties it. They do not move the op contract digest,
+which `digest` and the lock use, so clients that are locked today are not cut off.
+The parser refuses them where no shape holds them (a view, an auth block, a query)
+and on a `@server_only` field, which is on no wire. A `@computed` field refuses it for now (put `@@no_share` on the model or `@no_share` on the
+procedure). A field of a type that no
+operation uses is accepted and shows in no shape yet.
+
+`@share` (on a procedure) and `@@share` (on a model) are the other answer. Like `@no_share` they have no effect on any request until packed is served, and they move the schema's own digest but no op contract digest and no shape. In a schema with `transport rpc packed`, `cratestack check` asks every operation whose answer holds a list (as the shape of that answer says: `contract shape`) to say one of the two, and names all that do not; `check`, `contract`, `diff`, `migrate` and `studio` read such a schema, but this version does not serve packed, so the macros and the generators of clients and mocks refuse it. Both on one operation are refused always, and a field's `@no_share` wins over its model's `@@share`.
 
 A server can keep accepting the contract an installed client was built
 against, while it stays wire-compatible with the current one: pass

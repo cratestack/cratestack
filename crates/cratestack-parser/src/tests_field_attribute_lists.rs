@@ -6,7 +6,7 @@
 
 use super::{FieldHost, field_attribute_names, parse_schema};
 
-pub(crate) const UNION: [&str; 24] = [
+pub(crate) const UNION: [&str; 26] = [
     "@id",
     "@unique",
     "@default",
@@ -20,10 +20,12 @@ pub(crate) const UNION: [&str; 24] = [
     "@pii",
     "@sensitive",
     "@db_enforce",
+    "@no_share",
     "@email",
     "@uri",
     "@iso4217",
     "@length",
+    "@items",
     "@range",
     "@regex",
     "@rename",
@@ -48,9 +50,11 @@ pub(crate) fn declaration(host: FieldHost, ty: &str, attribute: &str) -> String 
             // the `type`; a `@computed` field cannot be taken as input, so
             // every other attribute is checked on a `type` the procedure
             // only returns.
-            let validator = ["@length", "@range", "@regex", "@email", "@uri", "@iso4217"]
-                .iter()
-                .any(|name| attribute.starts_with(name));
+            let validator = [
+                "@length", "@items", "@range", "@regex", "@email", "@uri", "@iso4217",
+            ]
+            .iter()
+            .any(|name| attribute.starts_with(name));
             let args = if validator { "args: T" } else { "" };
             format!("type T {{\n  f {ty} {attribute}\n}}\nprocedure p({args}): T\n")
         }
@@ -133,6 +137,7 @@ fn a_name_of_another_kind_is_refused() {
                 "@default" => "@default(1)".to_owned(),
                 "@relation" => "@relation(fields: [a], references: [b])".to_owned(),
                 "@length" | "@range" => format!("{name}(min: 1)"),
+                "@items" => "@items(max: 1)".to_owned(),
                 "@regex" => "@regex(\"a\")".to_owned(),
                 "@rename" => "@rename(from = \"old\")".to_owned(),
                 "@map" => "@map(\"x\")".to_owned(),

@@ -9,8 +9,6 @@ mod parse;
 mod public_lists;
 mod relation_actions;
 mod relation_helpers;
-mod validate;
-
 #[cfg(test)]
 mod tests_attribute_run_comments;
 #[cfg(test)]
@@ -69,6 +67,7 @@ mod tests_format_characters_policy;
 mod tests_hidden_breaks;
 #[cfg(test)]
 mod tests_isolation_scope;
+mod tests_items_validator;
 #[cfg(test)]
 mod tests_key_relation_attrs;
 #[cfg(test)]
@@ -150,6 +149,7 @@ mod tests_reserved_keywords;
 mod tests_server_only_placement;
 #[cfg(test)]
 mod tests_server_only_spelling;
+mod tests_share;
 #[cfg(test)]
 mod tests_single_source_directives;
 #[cfg(test)]
@@ -180,7 +180,7 @@ mod tests_version;
 mod tests_view_from;
 #[cfg(test)]
 mod tests_views;
-
+mod validate;
 pub use diagnostics::SchemaError;
 pub use diagnostics_related::RelatedSpan;
 pub use directive_targets::{DirectiveKind, directive_targets};

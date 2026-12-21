@@ -8,7 +8,7 @@
 //! `model`, `view`, `mixin`, `type` or the `auth` block now accepts only the
 //! names below for its kind, checked by `super::attribute_shape::check_shape`.
 //!
-//! The union is 21 names. Each kind's list holds the names some reader
+//! The union is 26 names. Each kind's list holds the names some reader
 //! reads on a field of that kind (paths under `crates/`; `shared/attrs.rs`
 //! is `cratestack-macros/src/shared/attrs.rs`):
 //!
@@ -27,6 +27,8 @@
 //! | `@db_enforce` | none | model: `cratestack-migrate/src/convert/checks.rs:8` and `:23`; only beside `@range`, `@length` or `@iso4217`, the validators with a SQL form, see `super::db_enforce` |
 //! | `@email`, `@uri`, `@iso4217` | none | model: `cratestack-macros/src/validators.rs:113` to `:115`, `cratestack-studio/src/validators/predicates.rs`; `@iso4217` also `cratestack-migrate/src/convert/checks.rs:33`; type and model: `cratestack-macros/src/validators/types.rs:84` and `:117` through the same `validators.rs` arms |
 //! | `@length`, `@range`, `@regex` | required | model: `cratestack-macros/src/validators.rs:98` to `:112`; `@length` and `@range` also `cratestack-migrate/src/convert/checks.rs:27` and `:30`; type and model: `cratestack-macros/src/validators/types.rs:84` and `:117`, through the same arms |
+//! | `@no_share` | none | model, type, mixin: `cratestack-core/src/wire_shape/build.rs` (`kept`), the `apart` node of the wire shape and no byte of a body until packed is served; not on a `@server_only` field, see `super::share_attributes` |
+//! | `@items` | required, `max` only | model: `cratestack-macros/src/validators.rs`, `validators/parse.rs`, the same emitter as `@length`; type and model: `cratestack-macros/src/validators/types.rs`; Studio writes no list field, so it has no mirror; no SQL form, so not under `@db_enforce` |
 //! | `@rename` | required, exactly `from = "<old>"` (`super::rename_attributes`) | model: `cratestack-migrate/src/convert/renames.rs:25` |
 //! | `@from` | required | view: no generator reads it; its shape and target are checked, `super::view_from` |
 //!
@@ -60,7 +62,7 @@
 //! (`cratestack-macros/src/validators/types.rs`), and the two names with no
 //! reader are refused, each with its own message
 //! (`super::type_field_attributes`): `@default`, and `@db_enforce`, since a
-//! `type` has no table. A validator on a list field is refused there too, and
+//! `type` has no table. A validator on a list field is refused there too (`@items` is the one that is for a list), and
 //! so is a validator on a `type` that no client input reaches
 //! (`super::type_validator_reach`): a return-only `type` is built by the
 //! server, so its validators would never run.
@@ -84,10 +86,12 @@ pub(super) const MODEL_FIELD_ATTRIBUTES: &[Known] = &[
     ("@pii", Arguments::None),
     ("@sensitive", Arguments::None),
     ("@db_enforce", Arguments::None),
+    ("@no_share", Arguments::None),
     ("@email", Arguments::None),
     ("@uri", Arguments::None),
     ("@iso4217", Arguments::None),
     ("@length", Arguments::Required),
+    ("@items", Arguments::Required),
     ("@range", Arguments::Required),
     ("@regex", Arguments::Required),
     ("@rename", Arguments::Required),
@@ -114,10 +118,12 @@ pub(super) const MIXIN_FIELD_ATTRIBUTES: &[Known] = &[
     ("@pii", Arguments::None),
     ("@sensitive", Arguments::None),
     ("@db_enforce", Arguments::None),
+    ("@no_share", Arguments::None),
     ("@email", Arguments::None),
     ("@uri", Arguments::None),
     ("@iso4217", Arguments::None),
     ("@length", Arguments::Required),
+    ("@items", Arguments::Required),
     ("@range", Arguments::Required),
     ("@regex", Arguments::Required),
     ("@rename", Arguments::Required),
@@ -126,10 +132,12 @@ pub(super) const MIXIN_FIELD_ATTRIBUTES: &[Known] = &[
 
 pub(super) const TYPE_FIELD_ATTRIBUTES: &[Known] = &[
     ("@computed", Arguments::Optional),
+    ("@no_share", Arguments::None),
     ("@email", Arguments::None),
     ("@uri", Arguments::None),
     ("@iso4217", Arguments::None),
     ("@length", Arguments::Required),
+    ("@items", Arguments::Required),
     ("@range", Arguments::Required),
     ("@regex", Arguments::Required),
 ];

@@ -36,8 +36,12 @@ pub(super) fn parse_model_body(
             continue;
         }
         if line.trimmed.starts_with('@') {
+            let written = line.trimmed.split(['(', ' ']).next().unwrap_or_default();
+            let share = crate::validate::share_attributes::share_hint(written)
+                .map(|text| format!(".{text}"))
+                .unwrap_or_default();
             return Err(SchemaError::new(
-                format!("unsupported model directive `{}`", line.trimmed),
+                format!("unsupported model directive `{}`{share}", line.trimmed),
                 line.start..line.start + line.raw.len(),
                 line.number,
             ));

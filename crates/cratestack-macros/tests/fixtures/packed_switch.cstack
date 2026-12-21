@@ -1,0 +1,17 @@
+// `transport rpc packed` switches packed on, and nothing serves packed yet:
+// the macros refuse a schema that has the switch, with one plain sentence.
+// `tests/ui_packed.rs`.
+
+datasource db {
+  provider = "none"
+}
+
+transport rpc packed
+
+type Row {
+  id Int
+}
+
+procedure rows(): Row[]
+  @allow(true)
+  @no_share

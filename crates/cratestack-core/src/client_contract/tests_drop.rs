@@ -19,6 +19,36 @@ fn attribute_names_are_exact() {
     assert!(!is_dropped("@allow2(x)"));
 }
 
+/// `@no_share` changes the wire shape and no byte of what an op's contract
+/// says, so it is dropped here as `@length` is, or adding it would cut off
+/// every signed client.
+#[test]
+fn the_no_share_attributes_are_dropped() {
+    for raw in ["@no_share", "@@no_share"] {
+        assert!(is_dropped(raw), "{raw}");
+    }
+    assert!(!is_dropped("@no_shares"), "a near name stays in");
+}
+
+#[test]
+fn a_list_limit_is_dropped_as_a_text_limit_is() {
+    assert_eq!(attribute_name("@items(max: 3)"), "@items");
+    for raw in ["@items(max: 3)", "@length(max: 3)"] {
+        assert!(is_dropped(raw), "{raw}");
+    }
+    assert!(!is_dropped("@item(max: 3)"), "a near name stays in");
+}
+
+/// `@share` says only that equal values may show: no byte of a body, so no
+/// contract digest moves.
+#[test]
+fn the_share_attributes_are_dropped() {
+    for raw in ["@share", "@@share"] {
+        assert!(is_dropped(raw), "{raw}");
+    }
+    assert!(!is_dropped("@shared"), "a near name stays in");
+}
+
 #[test]
 fn a_server_only_field_is_on_no_contract() {
     let base = sample();

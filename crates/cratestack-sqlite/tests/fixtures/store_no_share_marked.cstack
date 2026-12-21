@@ -1,0 +1,14 @@
+// `store_no_share_digest.rs`: the same tables and the same SQL as its twin;
+// the one difference is `@no_share` on `title`.
+
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+model Notebook {
+  id Int @id
+  title String @no_share
+
+  @@map("notebooks")
+}

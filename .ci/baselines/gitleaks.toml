@@ -12,7 +12,9 @@ title = "cratestack quality-pipeline gitleaks config"
 [extend]
 useDefault = true
 
-[allowlist]
+# Every entry is an [[allowlists]] table: gitleaks (8.25 and later) refuses a
+# config that mixes the old single [allowlist] with [[allowlists]].
+[[allowlists]]
 description = "Known false positives — see .ci/baselines/README.md"
 
 # cratestack#516 / cratestack#507: `generic-api-key` flagged two SQLite
@@ -32,3 +34,22 @@ description = "Known false positives — see .ci/baselines/README.md"
 # Expires: 2026-11-11 (90 days out; remove once cratestack#516 merges,
 #   since squash-merging collapses this commit out of main's history).
 commits = ["2358563feaa9d21f096dee38a9d041b55f368be6"]
+
+# cratestack#1599: `generic-api-key` flags `"key": "6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88`
+# in crates/cratestack-codec-packed/tests/vectors/vectors.json. It is an
+# idempotency key of a test vector, an invented Uuid that the same file also uses
+# as an id of other rows; it is no credential, and it stands nowhere else in the
+# repository except in a test of the same crate. The file is shared with other
+# implementations of the format and must stay byte for byte as it is, so the value
+# cannot be changed; and gitleaks scans the history, so a later change would not
+# clear the finding anyway.
+# The entry is the narrowest: this one path AND this one value (`condition = "AND"`),
+# not the file, not the rule. A different secret planted in the same file, or this
+# value in another file, is still reported.
+# Reason: false positive, verified by reading the vector and grepping the repository.
+# Expires: 2027-06-20 (six months; remove when the vectors no longer carry this value).
+[[allowlists]]
+description = "an invented idempotency key in a test vector (cratestack#1599)"
+condition = "AND"
+paths = ['''^crates/cratestack-codec-packed/tests/vectors/vectors\.json$''']
+regexes = ['''^6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88$''']

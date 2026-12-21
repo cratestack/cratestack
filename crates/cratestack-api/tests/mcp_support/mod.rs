@@ -20,7 +20,7 @@ use cratestack::{CratestackContext, CratestackError, Value};
 
 include_server_schema!("tests/fixtures/mcp_tools.cstack", db = None);
 
-pub use cratestack_schema::procedures::{badge, internal_only, touch, transfer, whoami};
+pub use cratestack_schema::procedures::{badge, internal_only, parcel, touch, transfer, whoami};
 
 #[derive(Clone, Default)]
 pub struct Registry {
@@ -86,6 +86,19 @@ impl cratestack_schema::procedures::ProcedureRegistry for Registry {
     ) -> Result<badge::Output, CratestackError> {
         self.run();
         Ok(cratestack_schema::Badge { label: args.label })
+    }
+
+    async fn parcel(
+        &self,
+        _db: &cratestack_schema::Cratestack,
+        _ctx: &CratestackContext,
+        args: parcel::Args,
+        _authorized: parcel::Authorized,
+    ) -> Result<parcel::Output, CratestackError> {
+        Ok(cratestack_schema::Receipt {
+            amount: args.args.names.len() as i64,
+            run: self.run(),
+        })
     }
 
     async fn internal_only(

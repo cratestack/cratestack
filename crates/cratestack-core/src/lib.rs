@@ -55,6 +55,7 @@ pub mod transport;
 pub mod validators;
 pub mod value;
 pub mod wire_bytes;
+pub mod wire_shape;
 
 /// Body bytes carried through the transport layer.
 pub type CratestackBody = bytes::Bytes;
@@ -190,11 +191,9 @@ pub use transport::{
     canonical_request_string,
 };
 pub use validators::{
-    FieldPath, ValidateFields, validate_email, validate_iso4217, validate_length,
-    validate_length_bytes, validate_range_i64, validate_uri,
+    FieldPath, ValidateFields, validate_email, validate_iso4217, validate_items, validate_length,
+    validate_length_bytes, validate_range_decimal, validate_range_i64, validate_uri,
 };
-pub use wire_bytes::{BytesShape, WireBytes, serialize_bytes_shape};
-// `validate_range_decimal` is generic over `DecimalValue` (cratestack#505
-// Direction 2), so it's unconditional — no decimal feature required.
-pub use validators::validate_range_decimal;
 pub use value::Value;
+pub use wire_bytes::{BytesShape, WireBytes, serialize_bytes_shape};
+pub use wire_shape::{WIRE_SHAPE_DOMAIN, WireShape, WireShapeError, wire_shape, wire_shapes};

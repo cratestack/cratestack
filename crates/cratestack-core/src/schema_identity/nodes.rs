@@ -33,6 +33,7 @@ fn canonical_schema(schema: &Schema) -> CSchema<'_> {
         topics,
         transport,
         cbor_only,
+        packed,
         declared_extensions,
         mcp,
     } = schema;
@@ -46,6 +47,7 @@ fn canonical_schema(schema: &Schema) -> CSchema<'_> {
         mcp: mcp.as_ref().map(mcp_config),
         mixins: sorted(mixins, |m| &m.name, mixin),
         models: sorted(models, |m| &m.name, model),
+        packed: *packed,
         procedures: sorted(procedures, |p| &p.name, procedure),
         queries: sorted(queries, |q| &q.name, query),
         subscription_procedures: sorted(subscription_procedures, |p| &p.name, procedure),

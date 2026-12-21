@@ -30,7 +30,7 @@
 //! (an incompatible entry is a compile error). `cratestack contract
 //! lock|check|prune` maintain the file.
 
-mod attrs;
+pub(crate) mod attrs;
 mod build;
 mod canon;
 mod canonical_json;

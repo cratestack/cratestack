@@ -91,6 +91,11 @@ pub enum WireMockGeneratorError {
     #[error("{0}")]
     CompositePrimaryKeyUnsupported(String),
 
+    /// A schema that switches packed on (`transport rpc packed`): nothing serves
+    /// packed yet, so no generator takes it (`Schema::refuse_packed`).
+    #[error("{0}")]
+    PackedNotServed(String),
+
     /// Serializing the assembled mapping (schema-derived example value
     /// plus the request/response envelope) to JSON failed. `serde_json`
     /// only fails on a handful of programmer-error conditions (e.g. a

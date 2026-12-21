@@ -33,7 +33,7 @@ async fn tools_list_is_exactly_the_annotated_tools_in_declaration_order() {
     let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
     assert_eq!(
         names,
-        ["whoami", "transfer_funds", "touch", "badge"],
+        ["whoami", "transfer_funds", "touch", "badge", "parcel"],
         "declaration order; `internalOnly` has no `@mcp(tool)` and must not appear"
     );
 
@@ -163,6 +163,41 @@ async fn arguments_that_fail_a_type_validator_are_an_error_and_never_run() {
     assert_eq!(error["code"], "VALIDATION_ERROR");
     assert_eq!(error["message"], "field 'args.amount' is below minimum 1");
     assert_eq!(registry.runs(), 0);
+}
+
+/// `@items(max: n)` for an agent's call: exactly the limit runs, one above is
+/// an error naming the field, and it is the error a caller `@allow` refuses
+/// gets as well (the check is before `@allow`), with the implementation
+/// never run.
+#[tokio::test]
+async fn a_list_over_its_limit_is_an_error_before_allow_and_never_runs() {
+    let registry = Registry::default();
+    let mut teller = serve(&registry, caller("u-1", "teller"));
+    let ok = teller
+        .call("parcel", json!({ "args": { "names": ["a", "b"] } }), None)
+        .await;
+    assert_eq!(ok["structuredContent"], json!({ "amount": 2, "run": 1 }));
+
+    let over = json!({ "args": { "names": ["a", "b", "c"] } });
+    let error = envelope(&teller.call("parcel", over.clone(), None).await).clone();
+    assert_eq!(error["code"], "VALIDATION_ERROR");
+    assert_eq!(
+        error["message"],
+        "field 'args.names' item count 3 exceeds maximum 2"
+    );
+
+    let mut clerk = serve(&registry, caller("u-2", "clerk"));
+    let refused = clerk.call("parcel", over, None).await;
+    assert_eq!(
+        envelope(&refused)["code"],
+        "VALIDATION_ERROR",
+        "not FORBIDDEN"
+    );
+    let forbidden = clerk
+        .call("parcel", json!({ "args": { "names": ["a"] } }), None)
+        .await;
+    assert_eq!(envelope(&forbidden)["code"], "FORBIDDEN");
+    assert_eq!(registry.runs(), 1, "only the call at the limit ran");
 }
 
 /// ADR 0002 Q7: a `@computed` output is resolved by the same composition

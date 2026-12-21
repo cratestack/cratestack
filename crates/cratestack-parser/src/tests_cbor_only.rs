@@ -35,7 +35,10 @@ fn rest_refuses_the_option_and_says_why() {
 #[test]
 fn an_unknown_option_is_refused() {
     let error = parse("transport rpc json_only").expect_err("unknown option");
-    assert!(error.contains("unknown transport style"), "{error}");
+    assert!(
+        error.contains("unknown `transport` option `json_only`"),
+        "{error}"
+    );
 }
 
 #[test]

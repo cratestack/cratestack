@@ -1,0 +1,21 @@
+// `store_attribute_digest.rs`: the same tables and the same SQL as its twin;
+// the one difference is `@items` on the list field of `Tags`.
+
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+model Notebook {
+  id Int @id
+  title String
+
+  @@map("notebooks")
+}
+
+type Tags {
+  names String[] @items(max: 2)
+}
+
+procedure tag(args: Tags): Tags
+  @allow(true)

@@ -49,6 +49,8 @@ const ATTRIBUTES: &[Known] = &[
     ("@authorize", Arguments::Required),
     ("@api_version", Arguments::Required),
     ("@frames", Arguments::Required),
+    ("@no_share", Arguments::None),
+    ("@share", Arguments::None),
 ];
 
 /// Scalars a topic key may be: each renders as the channel's last segment.

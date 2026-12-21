@@ -1,0 +1,4061 @@
+{
+ "encoding": 1,
+ "vectors": [
+  {
+   "id": "V1",
+   "title": "A call without arguments",
+   "schema": "procedure getMe(): Boolean",
+   "op": "POST /$procs/getMe",
+   "side": "request",
+   "value": {},
+   "hex": "",
+   "digest": "db8e542aab4995e24c7e2eb4f8f41d729a2c0f383b9263fc6614fd4ca9ddc9c0",
+   "contract_header": "245UKqtJleI",
+   "shapes": [
+    {
+     "key": "POST /$procs/getMe",
+     "canonical": "{\"key\":\"POST /$procs/getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V2",
+   "title": "Text and a small number",
+   "schema": "type X {\n  count Int\n  name String\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "count": 5,
+     "name": "Ada"
+    }
+   },
+   "hex": "0a03416461",
+   "digest": "04fc81166bf4cc04687949b13381e28a4c76d0cacdcdc36485223d56c5c4f998",
+   "contract_header": "BPyBFmv0zAQ",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"count\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V3",
+   "title": "Booleans, required and optional",
+   "schema": "type X {\n  a Boolean\n  b Boolean?\n  c Boolean?\n  d Boolean?\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": true,
+     "b": null,
+     "c": false,
+     "d": true
+    }
+   },
+   "hex": "35",
+   "digest": "245ff0724186dfc9048af2e442991a90a994a19d4854c9e83c769d56aefb548e",
+   "contract_header": "JF_wckGG38k",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",\"Boolean\"],[\"b\",[\"opt\",\"Boolean\"]],[\"c\",[\"opt\",\"Boolean\"]],[\"d\",[\"opt\",\"Boolean\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V4",
+   "title": "The edges of Int",
+   "schema": "type X {\n  a Int\n  b Int\n  c Int\n  d Int\n  e Int\n  f Int\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": 0,
+     "b": -1,
+     "c": 63,
+     "d": 64,
+     "e": 9223372036854775807,
+     "f": -9223372036854775808
+    }
+   },
+   "hex": "00017e8001feffffffffffffffff01ffffffffffffffffff01",
+   "digest": "d3be25de654a2841487e9b9e36290b993aee5338051630e7346b7c9cfab0eeef",
+   "contract_header": "074l3mVKKEE",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",\"Int\"],[\"b\",\"Int\"],[\"c\",\"Int\"],[\"d\",\"Int\"],[\"e\",\"Int\"],[\"f\",\"Int\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V5",
+   "title": "BigInt and a 16-bit Int",
+   "schema": "type X {\n  big BigInt\n  small Int @db.SmallInt\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "big": 9007199254740993,
+     "small": -300
+    }
+   },
+   "hex": "8280808080808020d704",
+   "digest": "5b9a17609fb586621db6e0512a51da39c3deb657b5b67c494b0b727928722684",
+   "contract_header": "W5oXYJ-1hmI",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"big\",\"BigInt\"],[\"small\",[\"Int\",16]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V6",
+   "title": "Float",
+   "schema": "type X {\n  a Float\n  b Float\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": 1.5,
+     "b": -0.0
+    }
+   },
+   "hex": "000000000000f83f0000000000000080",
+   "digest": "6087971aebf65c664f8495f912bee93acd684f87f943115a805bab80c6da6aca",
+   "contract_header": "YIeXGuv2XGY",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",\"Float\"],[\"b\",\"Float\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V7",
+   "title": "Decimal",
+   "schema": "type X {\n  a Decimal\n  b Decimal\n  c Decimal\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": "24.90",
+     "b": "-0.005",
+     "c": "0.00"
+    }
+   },
+   "hex": "02f42603090200",
+   "digest": "16a9b51e32aebbe6156ff2e146218be15485e87d766f2ac6fbc6e32895274af4",
+   "contract_header": "Fqm1HjKuu-Y",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",\"Decimal\"],[\"b\",\"Decimal\"],[\"c\",\"Decimal\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V8",
+   "title": "The largest Decimals",
+   "schema": "type X {\n  a Decimal\n  b Decimal\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": "79228162514264337593543950335",
+     "b": "-7.9228162514264337593543950335"
+    }
+   },
+   "hex": "00feffffffffffffffffffffffff3f1cfdffffffffffffffffffffffff3f",
+   "digest": "03f35d11d0191e202ca0b1eb0782839c3e639a7a8942e1436f8238742c6db662",
+   "contract_header": "A_NdEdAZHiA",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",\"Decimal\"],[\"b\",\"Decimal\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V9",
+   "title": "DateTime, the short form",
+   "schema": "type X {\n  a DateTime\n  b DateTime\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": "2026-12-19T20:31:07.250Z",
+     "b": "1970-01-01T00:00:00Z"
+    }
+   },
+   "hex": "5009198102630600000000000000",
+   "digest": "52655088a4629d8feb6ca8624467f21e7783d44b692aa12a5fd5cf08b4357771",
+   "contract_header": "UmVQiKRinY8",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",\"DateTime\"],[\"b\",\"DateTime\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V10",
+   "title": "DateTime, the long form",
+   "schema": "type X {\n  a DateTime\n  b DateTime\n  c DateTime\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": "9999-12-31T23:59:59Z",
+     "b": "1969-07-20T20:17:40Z",
+     "c": "2026-12-19T20:31:07.123456789Z"
+    }
+   },
+   "hex": "ffffffffffffff7f41f4ff3a00000000000000ffffffffffffffe49527ffffffffff00000000ffffffffffffff8be9266b0000000015cd5b07",
+   "digest": "3af69df47604a8df3bd453ae996413b396c752dfdab49f2dfddbfe6d55e3e6c8",
+   "contract_header": "Ovad9HYEqN8",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",\"DateTime\"],[\"b\",\"DateTime\"],[\"c\",\"DateTime\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V11",
+   "title": "Uuid and Cuid",
+   "schema": "type X {\n  a Uuid\n  b Cuid\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+     "b": "go17t93z1vbd99yl5toj7eu5"
+    }
+   },
+   "hex": "0b7e4d2195a34f608c1e2a9d6b40e73118676f31377439337a317662643939796c35746f6a37657535",
+   "digest": "59cb1193ff70b838110ee1295c9c70919946bb3afb3fde89a09abf436643f763",
+   "contract_header": "WcsRk_9wuDg",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",\"Uuid\"],[\"b\",\"Cuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V12",
+   "title": "Bytes and a Vector",
+   "schema": "type X {\n  data Bytes\n  v Vector(3)\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "data": {
+      "bytes": "deadbeef"
+     },
+     "v": [
+      0.5,
+      -1.0,
+      2.0
+     ]
+    }
+   },
+   "hex": "04deadbeef0000003f000080bf00000040",
+   "digest": "06465af4c979f021fca49a22dcd922ad6a58c3eb03eec579e5267b4f6b986202",
+   "contract_header": "BkZa9Ml58CE",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"data\",\"Bytes\"],[\"v\",[\"Vector\",3]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V13",
+   "title": "Json",
+   "schema": "type X {\n  a Json\n  b Json?\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": {
+      "b": [
+       1,
+       null
+      ],
+      "a": "x"
+     },
+     "b": null
+    }
+   },
+   "hex": "0aa26161617861628201f600",
+   "digest": "c7c14fe5e2ca8564bf2795eccd0bf00bb196701a8a726fc252e874787f79f229",
+   "contract_header": "x8FP5eLKhWQ",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",\"Json\"],[\"b\",[\"opt\",\"Json\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V14",
+   "title": "Closed enums",
+   "schema": "enum Kind {\n  write\n  read\n  admin\n}\nenum Only {\n  one\n}\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 5\n}\ntype X {\n  k Kind\n  o Only\n  s State\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "k": "read",
+     "o": "one",
+     "s": 5
+    }
+   },
+   "hex": "09",
+   "digest": "00347910339a521d8a08c163e2d795e879ad51e755e9e0b67c129e009a646c46",
+   "contract_header": "ADR5EDOaUh0",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"k\",[\"enum\",[\"admin\",\"read\",\"write\"]]],[\"o\",[\"enum\",[\"one\"]]],[\"s\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[5,\"Gone\"]]]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V15",
+   "title": "An open enum with a number this client does not know",
+   "schema": "enum State {\n  Draft = 1\n  Live = 2\n  @@open\n}\ntype X {\n  s State\n}\nprocedure f(): X",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": {
+    "s": 7
+   },
+   "hex": "07",
+   "digest": "60b7040cdca2e049948ac3981cdd1a1f2620e47b5e1fba7bda4ebfaa8551616c",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"s\",[\"enum\",\"open\"]]],[]]]}",
+     "open": [
+      [
+       1,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "V16",
+   "title": "An absent and a present struct",
+   "schema": "type Y {\n  n Int\n  t String?\n}\ntype X {\n  a Y?\n  b Y?\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": null,
+     "b": {
+      "n": 1,
+      "t": null
+     }
+    }
+   },
+   "hex": "0202",
+   "digest": "2dc471124974b3e253c505d8cb65dba83a937cbe4d5ff852e1c1a9fd47645d46",
+   "contract_header": "LcRxEkl0s-I",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",[\"opt\",[\"struct\",2]]],[\"b\",[\"opt\",[\"struct\",2]]]],[]],[[[\"n\",\"Int\"],[\"t\",[\"opt\",\"String\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V17",
+   "title": "Lists",
+   "schema": "type X {\n  a Int[]\n  b Int[]\n  c String[]\n  d Boolean[]\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "a": [],
+     "b": [
+      7
+     ],
+     "c": [
+      "x",
+      ""
+     ],
+     "d": [
+      true,
+      false,
+      true
+     ]
+    }
+   },
+   "hex": "5e010e0201780003",
+   "digest": "92fa5c1d9b9b5c2f6ad03ae5466c003bc509ffc48fd0607e6a2e56a10e45469a",
+   "contract_header": "kvpcHZubXC8",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",[\"list\",\"Int\"]],[\"b\",[\"list\",\"Int\"]],[\"c\",[\"list\",\"String\"]],[\"d\",[\"list\",\"Boolean\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V18",
+   "title": "No rows",
+   "schema": "type Row {\n  at DateTime?\n  id Int\n  owner Uuid\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [],
+   "hex": "00",
+   "digest": "ab9d764cc12f0adb4de2ea5047a8b99ed7e54b1c524830d4409a55f95492fea7",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"at\",[\"opt\",\"DateTime\"]],[\"id\",\"Int\"],[\"owner\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V19",
+   "title": "One row",
+   "schema": "type Row {\n  at DateTime?\n  id Int\n  owner Uuid\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "at": "2026-12-19T00:00:00Z",
+     "id": 1,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    }
+   ],
+   "hex": "03010040444ef16206020b7e4d2195a34f608c1e2a9d6b40e731",
+   "digest": "ab9d764cc12f0adb4de2ea5047a8b99ed7e54b1c524830d4409a55f95492fea7",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"at\",[\"opt\",\"DateTime\"]],[\"id\",\"Int\"],[\"owner\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V20",
+   "title": "Two rows that share nothing",
+   "schema": "type Row {\n  at DateTime?\n  id Int\n  owner Uuid\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "at": null,
+     "id": 1,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    },
+    {
+     "at": "2026-12-19T00:00:00Z",
+     "id": 2,
+     "owner": "6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88"
+    }
+   ],
+   "hex": "09020040444ef1620602040b7e4d2195a34f608c1e2a9d6b40e7316f1c2a4e8b3d4c7a9e210d5b7f3a1c88",
+   "digest": "ab9d764cc12f0adb4de2ea5047a8b99ed7e54b1c524830d4409a55f95492fea7",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"at\",[\"opt\",\"DateTime\"]],[\"id\",\"Int\"],[\"owner\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V21",
+   "title": "Three rows with one owner",
+   "schema": "type Row {\n  at DateTime?\n  id Int\n  owner Uuid\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "at": "2026-12-19T00:00:00Z",
+     "id": 1,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    },
+    {
+     "at": "2026-12-19T00:00:00Z",
+     "id": 2,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    },
+    {
+     "at": "2026-12-19T00:00:00Z",
+     "id": 3,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    }
+   ],
+   "hex": "17030040444ef162060204060b7e4d2195a34f608c1e2a9d6b40e731",
+   "digest": "ab9d764cc12f0adb4de2ea5047a8b99ed7e54b1c524830d4409a55f95492fea7",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"at\",[\"opt\",\"DateTime\"]],[\"id\",\"Int\"],[\"owner\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V22",
+   "title": "A column that may be null",
+   "schema": "type Row {\n  at DateTime?\n  id Int\n  owner Uuid\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "at": null,
+     "id": 1,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    },
+    {
+     "at": "2026-12-19T00:00:00Z",
+     "id": 2,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    },
+    {
+     "at": null,
+     "id": 3,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    },
+    {
+     "at": "2026-12-20T00:00:00Z",
+     "id": 4,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    }
+   ],
+   "hex": "a9040040444ef1620600a01b6c056306020406080b7e4d2195a34f608c1e2a9d6b40e731",
+   "digest": "ab9d764cc12f0adb4de2ea5047a8b99ed7e54b1c524830d4409a55f95492fea7",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"at\",[\"opt\",\"DateTime\"]],[\"id\",\"Int\"],[\"owner\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V23",
+   "title": "Lists inside rows",
+   "schema": "type In {\n  a Int\n  b String\n}\ntype Row {\n  id Int\n  in In?\n  tags String[]\n  team In[]\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "id": 1,
+     "in": null,
+     "tags": [
+      "x",
+      "y"
+     ],
+     "team": []
+    },
+    {
+     "id": 2,
+     "in": null,
+     "tags": [],
+     "team": []
+    },
+    {
+     "id": 3,
+     "in": null,
+     "tags": [
+      "x"
+     ],
+     "team": []
+    }
+   ],
+   "hex": "a503020406020178017901017801",
+   "digest": "7438a2c4a28f49a72a99d2b2fdae2535e3413c09581461760af62903aa55085a",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"in\",[\"opt\",[\"struct\",2]]],[\"tags\",[\"list\",\"String\"]],[\"team\",[\"list\",[\"struct\",2]]]],[]],[[[\"a\",\"Int\"],[\"b\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V24",
+   "title": "Lists of structs inside rows",
+   "schema": "type In {\n  a Int\n  b String\n}\ntype Row {\n  id Int\n  in In?\n  tags String[]\n  team In[]\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "id": 1,
+     "in": null,
+     "tags": [],
+     "team": [
+      {
+       "a": 1,
+       "b": "red"
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "in": null,
+     "tags": [],
+     "team": [
+      {
+       "a": 2,
+       "b": "red"
+      },
+      {
+       "a": 3,
+       "b": "red"
+      }
+     ]
+    }
+   ],
+   "hex": "950202040501020372656402040603726564",
+   "digest": "7438a2c4a28f49a72a99d2b2fdae2535e3413c09581461760af62903aa55085a",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"in\",[\"opt\",[\"struct\",2]]],[\"tags\",[\"list\",\"String\"]],[\"team\",[\"list\",[\"struct\",2]]]],[]],[[[\"a\",\"Int\"],[\"b\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V25",
+   "title": "A struct inside rows that may be null",
+   "schema": "type In {\n  a Int\n  b String\n}\ntype Row {\n  id Int\n  in In?\n  tags String[]\n  team In[]\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "id": 1,
+     "in": {
+      "a": 1,
+      "b": "shared"
+     },
+     "tags": [],
+     "team": []
+    },
+    {
+     "id": 2,
+     "in": null,
+     "tags": [],
+     "team": []
+    },
+    {
+     "id": 3,
+     "in": {
+      "a": 2,
+      "b": "shared"
+     },
+     "tags": [],
+     "team": []
+    }
+   ],
+   "hex": "a90302040602040673686172656405",
+   "digest": "7438a2c4a28f49a72a99d2b2fdae2535e3413c09581461760af62903aa55085a",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"in\",[\"opt\",[\"struct\",2]]],[\"tags\",[\"list\",\"String\"]],[\"team\",[\"list\",[\"struct\",2]]]],[]],[[[\"a\",\"Int\"],[\"b\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V26",
+   "title": "Only one struct is there",
+   "schema": "type In {\n  a Int\n  b String\n}\ntype Row {\n  id Int\n  in In?\n  tags String[]\n  team In[]\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "id": 1,
+     "in": {
+      "a": 1,
+      "b": "alone"
+     },
+     "tags": [],
+     "team": []
+    },
+    {
+     "id": 2,
+     "in": null,
+     "tags": [],
+     "team": []
+    }
+   ],
+   "hex": "a90202040205616c6f6e6500",
+   "digest": "7438a2c4a28f49a72a99d2b2fdae2535e3413c09581461760af62903aa55085a",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"in\",[\"opt\",[\"struct\",2]]],[\"tags\",[\"list\",\"String\"]],[\"team\",[\"list\",[\"struct\",2]]]],[]],[[[\"a\",\"Int\"],[\"b\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V27",
+   "title": "A field that is never shared",
+   "schema": "type Row {\n  id Int\n  mail String @no_share\n  team String\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "id": 1,
+     "mail": "ada@example.org",
+     "team": "red"
+    },
+    {
+     "id": 2,
+     "mail": "ada@example.org",
+     "team": "red"
+    }
+   ],
+   "hex": "050202040f616461406578616d706c652e6f72670f616461406578616d706c652e6f726703726564",
+   "digest": "60748fad36ef8dd2ce96850d3beb469eb98ce83f22d4c35bbc0c8f92fc445b7b",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"mail\",[\"apart\",\"String\"]],[\"team\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V28",
+   "title": "A struct that holds a field that is never shared",
+   "schema": "type Who {\n  mail String @no_share\n  team String\n}\ntype Row {\n  id Int\n  who Who\n}\nprocedure f(): Row[]\n  @share",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "id": 1,
+     "who": {
+      "mail": "ada@example.org",
+      "team": "red"
+     }
+    },
+    {
+     "id": 2,
+     "who": {
+      "mail": "ada@example.org",
+      "team": "red"
+     }
+    }
+   ],
+   "hex": "050202040f616461406578616d706c652e6f72670f616461406578616d706c652e6f726703726564",
+   "digest": "9b3bf9e4b345bbce248650b6870c9a2b7f749d95b47f89d6ca4a6a3e041128d1",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"who\",[\"struct\",2]]],[]],[[[\"mail\",[\"apart\",\"String\"]],[\"team\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V29",
+   "title": "The same with another address",
+   "schema": "type Who {\n  mail String @no_share\n  team String\n}\ntype Row {\n  id Int\n  who Who\n}\nprocedure f(): Row[]\n  @share",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "id": 1,
+     "who": {
+      "mail": "ada@example.org",
+      "team": "red"
+     }
+    },
+    {
+     "id": 2,
+     "who": {
+      "mail": "ada@example.net",
+      "team": "red"
+     }
+    }
+   ],
+   "hex": "050202040f616461406578616d706c652e6f72670f616461406578616d706c652e6e657403726564",
+   "digest": "9b3bf9e4b345bbce248650b6870c9a2b7f749d95b47f89d6ca4a6a3e041128d1",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"who\",[\"struct\",2]]],[]],[[[\"mail\",[\"apart\",\"String\"]],[\"team\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V30",
+   "title": "A model that is never shared, as a relation",
+   "schema": "transport rpc\nmodel User {\n  id Int @id\n  mail String\n  @@no_share\n}\nmodel Post {\n  id Int @id\n  author User @relation(fields: [id], references: [id])\n  @@share\n}",
+   "op": "model.Post.list",
+   "side": "answer",
+   "value": [
+    {
+     "id": 1,
+     "author": {
+      "mail": "ada@example.org"
+     }
+    },
+    {
+     "id": 2,
+     "author": {
+      "mail": "ada@example.org"
+     }
+    }
+   ],
+   "hex": "b7020204010f616461406578616d706c652e6f72670f616461406578616d706c652e6f7267",
+   "digest": "3fc9f3d9ade5784292476349d67cb088241cdfe1726fb7c09ba2276f8daa0c8a",
+   "selection": {
+    "fields": [
+     "id"
+    ],
+    "include": {
+     "author": {
+      "fields": [
+       "mail"
+      ],
+      "include": {}
+     }
+    }
+   },
+   "shapes": [
+    {
+     "key": "model.Post.list",
+     "canonical": "{\"key\":\"model.Post.list\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"model\",3]],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"cursor\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"filters\",[\"list\",[\"struct\",1]]],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",2]]],[\"limit\",[\"opt\",\"Int\"]],[\"offset\",[\"opt\",\"Int\"]],[\"or\",[\"opt\",\"String\"]],[\"sort\",[\"opt\",\"String\"]],[\"where\",[\"opt\",\"String\"]]],[]],[[[\"key\",\"String\"],[\"value\",\"String\"]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"]],[[\"author\",[\"one\",4]]]],[[[\"id\",[\"apart\",\"Int\"]],[\"mail\",[\"apart\",\"String\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V31",
+   "title": "An answer that is never shared",
+   "schema": "type Row {\n  at DateTime?\n  id Int\n  owner Uuid\n}\nprocedure f(): Row[]\n  @no_share",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    {
+     "at": "2026-12-19T00:00:00Z",
+     "id": 1,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    },
+    {
+     "at": "2026-12-19T00:00:00Z",
+     "id": 2,
+     "owner": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731"
+    }
+   ],
+   "hex": "07020040444ef162060040444ef1620602040b7e4d2195a34f608c1e2a9d6b40e7310b7e4d2195a34f608c1e2a9d6b40e731",
+   "digest": "54198bdd2e352898312389c5ac91c16cb4f0aaf93bf28ebeadbf6646fe90b7ec",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"apart\",[\"list\",[\"struct\",1]]],\"selectable\":false,\"structs\":[[[],[]],[[[\"at\",[\"opt\",\"DateTime\"]],[\"id\",\"Int\"],[\"owner\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V32",
+   "title": "A type that holds itself",
+   "schema": "type Node {\n  kids Node[]\n  n Int\n}\nprocedure f(): Node",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": {
+    "kids": [
+     {
+      "kids": [
+       {
+        "kids": [],
+        "n": 3
+       }
+      ],
+      "n": 2
+     },
+     {
+      "kids": [],
+      "n": 2
+     }
+    ],
+    "n": 1
+   },
+   "hex": "250201060402",
+   "digest": "b21c5e4ec14a8c4d3b8b9bedaa5c2b3e13d20ee64f60b3ed6567de40ead237cf",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"kids\",[\"list\",[\"struct\",1]]],[\"n\",\"Int\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V33",
+   "title": "Three patches in one batch",
+   "schema": "transport rpc\nmodel Post {\n  id Int @id\n  note String?\n  title String\n}",
+   "op": null,
+   "side": "batch request",
+   "value": [
+    {
+     "model.Post.update": [
+      {
+       "id": 1,
+       "patch": {
+        "note": "a",
+        "title": "(untouched)"
+       }
+      },
+      {
+       "id": 2,
+       "patch": {
+        "note": null,
+        "title": "T"
+       }
+      },
+      {
+       "id": 3,
+       "patch": {
+        "note": "(untouched)",
+        "title": "T"
+       }
+      }
+     ]
+    }
+   ],
+   "hex": "0180e7f023fc51fc85030bb002040618016101540154",
+   "contract_header": "SbzzP4qhQoo",
+   "shapes": [
+    {
+     "key": "model.Post.update",
+     "canonical": "{\"key\":\"model.Post.update\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":false,\"structs\":[[[[\"id\",\"Int\"],[\"patch\",[\"struct\",1]]],[]],[[[\"note\",[\"patch\",[\"opt\",\"String\"]]],[\"title\",[\"patch\",\"String\"]]],[]],[[[\"id\",\"Int\"],[\"note\",[\"opt\",\"String\"]],[\"title\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V34",
+   "title": "A list that may be null, in a batch",
+   "schema": "transport rpc\nmodel Post {\n  id Int @id\n  note String?\n  title String\n}",
+   "op": null,
+   "side": "batch request",
+   "value": [
+    {
+     "model.Post.list": [
+      {
+       "computedParams": null,
+       "cursor": null,
+       "fields": [
+        "id"
+       ],
+       "filters": [],
+       "include": null,
+       "include_fields": [],
+       "limit": null,
+       "offset": null,
+       "or": null,
+       "sort": null,
+       "where": null
+      },
+      {
+       "computedParams": null,
+       "cursor": null,
+       "fields": [],
+       "filters": [],
+       "include": null,
+       "include_fields": [],
+       "limit": null,
+       "offset": null,
+       "or": null,
+       "sort": null,
+       "where": null
+      },
+      {
+       "computedParams": null,
+       "cursor": null,
+       "fields": null,
+       "filters": [],
+       "include": null,
+       "include_fields": [],
+       "limit": null,
+       "offset": null,
+       "or": null,
+       "sort": null,
+       "where": null
+      }
+     ]
+    }
+   ],
+   "hex": "0121f8a58145f8085d0308caaa01026964aa02",
+   "contract_header": "SbzzP4qhQoo",
+   "shapes": [
+    {
+     "key": "model.Post.list",
+     "canonical": "{\"key\":\"model.Post.list\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"model\",3]],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"cursor\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"filters\",[\"list\",[\"struct\",1]]],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",2]]],[\"limit\",[\"opt\",\"Int\"]],[\"offset\",[\"opt\",\"Int\"]],[\"or\",[\"opt\",\"String\"]],[\"sort\",[\"opt\",\"String\"]],[\"where\",[\"opt\",\"String\"]]],[]],[[[\"key\",\"String\"],[\"value\",\"String\"]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"],[\"note\",[\"opt\",\"String\"]],[\"title\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V35",
+   "title": "Create: fields with a default are not in the input",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@paged\n}",
+   "op": "model.Post.create",
+   "side": "request",
+   "value": {
+    "title": "Hi",
+    "note": null,
+    "authorId": "6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88"
+   },
+   "hex": "6f1c2a4e8b3d4c7a9e210d5b7f3a1c8800024869",
+   "digest": "97aaa7ae3fc9a93ea72689d6e69566cbf3773129749f6c0dc8889592197a96a2",
+   "contract_header": "l6qnrj_JqT4",
+   "shapes": [
+    {
+     "key": "model.Post.create",
+     "canonical": "{\"key\":\"model.Post.create\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",1],\"selectable\":false,\"structs\":[[[[\"authorId\",\"Uuid\"],[\"note\",[\"opt\",\"String\"]],[\"title\",\"String\"]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V36",
+   "title": "Update: the three states of a patch",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@paged\n}",
+   "op": "model.Post.update",
+   "side": "request",
+   "value": {
+    "id": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+    "patch": {
+     "authorId": "(untouched)",
+     "createdAt": "(untouched)",
+     "label": "(untouched)",
+     "note": null,
+     "pinned": "(untouched)",
+     "state": "(untouched)",
+     "title": "Hi",
+     "views": "(untouched)"
+    }
+   },
+   "hex": "0b7e4d2195a34f608c1e2a9d6b40e7318802486900",
+   "digest": "be7901a3d09b4b2456b6f733508ad64e7852b676c66254c01247f3ea06ff267d",
+   "contract_header": "vnkBo9CbSyQ",
+   "shapes": [
+    {
+     "key": "model.Post.update",
+     "canonical": "{\"key\":\"model.Post.update\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":false,\"structs\":[[[[\"id\",\"Uuid\"],[\"patch\",[\"struct\",1]]],[]],[[[\"authorId\",[\"patch\",\"Uuid\"]],[\"createdAt\",[\"patch\",\"DateTime\"]],[\"label\",[\"patch\",[\"opt\",\"String\"]]],[\"note\",[\"patch\",[\"opt\",\"String\"]]],[\"pinned\",[\"patch\",\"Boolean\"]],[\"state\",[\"patch\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]]],[\"title\",[\"patch\",\"String\"]],[\"views\",[\"patch\",\"Int\"]]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V37",
+   "title": "A row of a model",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@paged\n}",
+   "op": "model.Post.create",
+   "side": "answer",
+   "value": {
+    "id": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+    "title": "Hi",
+    "note": null,
+    "views": 0,
+    "pinned": false,
+    "state": 1,
+    "label": "new",
+    "authorId": "6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88",
+    "createdAt": "2026-12-19T20:00:00Z"
+   },
+   "hex": "6f1c2a4e8b3d4c7a9e210d5b7f3a1c880010cd110263060b7e4d2195a34f608c1e2a9d6b40e73101036e657702486900",
+   "digest": "97aaa7ae3fc9a93ea72689d6e69566cbf3773129749f6c0dc8889592197a96a2",
+   "shapes": [
+    {
+     "key": "model.Post.create",
+     "canonical": "{\"key\":\"model.Post.create\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",1],\"selectable\":false,\"structs\":[[[[\"authorId\",\"Uuid\"],[\"note\",[\"opt\",\"String\"]],[\"title\",\"String\"]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V38",
+   "title": "Subscribe: the input of a model feed",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@subscribe\n  @@emit(created, updated, deleted)\n}",
+   "op": "model.Post.subscribe",
+   "side": "request",
+   "value": {
+    "fields": null,
+    "filters": [
+     {
+      "key": "views__gt",
+      "value": "10"
+     }
+    ],
+    "operations": [
+     "created"
+    ],
+    "or": null,
+    "where": null
+   },
+   "hex": "0e010976696577735f5f6774023130010763726561746564",
+   "digest": "f59fdce137bae334fb8c5d4f9239e05e940dfa8f75036425249dbd923faa8193",
+   "contract_header": "9Z_c4Te64zQ",
+   "shapes": [
+    {
+     "key": "model.Post.subscribe",
+     "canonical": "{\"key\":\"model.Post.subscribe\",\"kind\":\"subscription\",\"request\":[\"struct\",0],\"response\":[\"struct\",2],\"selectable\":true,\"structs\":[[[[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"filters\",[\"list\",[\"struct\",1]]],[\"operations\",[\"opt\",[\"list\",\"String\"]]],[\"or\",[\"opt\",\"String\"]],[\"where\",[\"opt\",\"String\"]]],[]],[[[\"key\",\"String\"],[\"value\",\"String\"]],[]],[[[\"data\",[\"model\",3]],[\"event_id\",\"Uuid\"],[\"matches\",\"Boolean\"],[\"occurred_at\",\"DateTime\"],[\"operation\",[\"enum\",[\"Created\",\"Deleted\",\"Updated\"]]]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[[\"author\",[\"one\",4]]]],[[[\"id\",\"Uuid\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V39",
+   "title": "A Page",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@paged\n}",
+   "op": "model.Post.list",
+   "side": "answer",
+   "value": {
+    "items": [
+     {
+      "id": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+      "title": "Hi",
+      "note": null,
+      "views": 0,
+      "pinned": false,
+      "state": 1,
+      "label": "new",
+      "authorId": "6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88",
+      "createdAt": "2026-12-19T20:00:00Z"
+     },
+     {
+      "id": "3c905e17-a2b4-4d8f-b061-7e2c94d30a5f",
+      "title": "Yo",
+      "note": null,
+      "views": 0,
+      "pinned": false,
+      "state": 1,
+      "label": "new",
+      "authorId": "6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88",
+      "createdAt": "2026-12-19T20:00:00Z"
+     }
+    ],
+    "pageInfo": {
+     "hasNextPage": true,
+     "hasPreviousPage": false,
+     "limit": 2,
+     "nextCursor": null,
+     "offset": 0
+    },
+    "totalCount": 41
+   },
+   "hex": "ee026f1c2a4e8b3d4c7a9e210d5b7f3a1c880010cd110263060b7e4d2195a34f608c1e2a9d6b40e7313c905e17a2b44d8fb0617e2c94d30a5f036e65778a02486902596f0035040052",
+   "digest": "40abe722bf0369d9855877e1270315ee41abd7d5e6913d281fd6d765e0d85feb",
+   "shapes": [
+    {
+     "key": "model.Post.list",
+     "canonical": "{\"key\":\"model.Post.list\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",3],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"cursor\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"filters\",[\"list\",[\"struct\",1]]],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",2]]],[\"limit\",[\"opt\",\"Int\"]],[\"offset\",[\"opt\",\"Int\"]],[\"or\",[\"opt\",\"String\"]],[\"sort\",[\"opt\",\"String\"]],[\"where\",[\"opt\",\"String\"]]],[]],[[[\"key\",\"String\"],[\"value\",\"String\"]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"items\",[\"list\",[\"model\",4]]],[\"pageInfo\",[\"struct\",6]],[\"totalCount\",[\"opt\",\"Int\"]]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[[\"author\",[\"one\",5]]]],[[[\"id\",\"Uuid\"],[\"name\",\"String\"]],[]],[[[\"hasNextPage\",\"Boolean\"],[\"hasPreviousPage\",\"Boolean\"],[\"limit\",[\"opt\",\"Int\"]],[\"nextCursor\",[\"opt\",\"String\"]],[\"offset\",[\"opt\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V40",
+   "title": "A Page with a selection",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@paged\n}",
+   "op": "model.Post.list",
+   "side": "answer",
+   "value": {
+    "items": [
+     {
+      "title": "Hi",
+      "author": {
+       "name": "Ada"
+      }
+     },
+     {
+      "title": "Yo",
+      "author": {
+       "name": "Ada"
+      }
+     }
+    ],
+    "pageInfo": {
+     "hasNextPage": true,
+     "hasPreviousPage": false,
+     "limit": 2,
+     "nextCursor": null,
+     "offset": 0
+    },
+    "totalCount": 41
+   },
+   "hex": "01b50202486902596f6b03416461040052",
+   "digest": "40abe722bf0369d9855877e1270315ee41abd7d5e6913d281fd6d765e0d85feb",
+   "selection": {
+    "fields": [
+     "title"
+    ],
+    "include": {
+     "author": {
+      "fields": [
+       "name"
+      ],
+      "include": {}
+     }
+    }
+   },
+   "shapes": [
+    {
+     "key": "model.Post.list",
+     "canonical": "{\"key\":\"model.Post.list\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",3],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"cursor\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"filters\",[\"list\",[\"struct\",1]]],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",2]]],[\"limit\",[\"opt\",\"Int\"]],[\"offset\",[\"opt\",\"Int\"]],[\"or\",[\"opt\",\"String\"]],[\"sort\",[\"opt\",\"String\"]],[\"where\",[\"opt\",\"String\"]]],[]],[[[\"key\",\"String\"],[\"value\",\"String\"]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"items\",[\"list\",[\"model\",4]]],[\"pageInfo\",[\"struct\",6]],[\"totalCount\",[\"opt\",\"Int\"]]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[[\"author\",[\"one\",5]]]],[[[\"id\",\"Uuid\"],[\"name\",\"String\"]],[]],[[[\"hasNextPage\",\"Boolean\"],[\"hasPreviousPage\",\"Boolean\"],[\"limit\",[\"opt\",\"Int\"]],[\"nextCursor\",[\"opt\",\"String\"]],[\"offset\",[\"opt\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V41",
+   "title": "A model event with a selection",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@subscribe\n  @@emit(created, updated, deleted)\n}",
+   "op": "model.Post.subscribe",
+   "side": "answer",
+   "value": {
+    "data": {
+     "title": "Hi",
+     "author": {
+      "name": "Ada"
+     }
+    },
+    "event_id": "3c905e17-a2b4-4d8f-b061-7e2c94d30a5f",
+    "matches": true,
+    "occurred_at": "2026-12-19T20:00:01Z",
+    "operation": "Created"
+   },
+   "hex": "0175024869034164613c905e17a2b44d8fb0617e2c94d30a5f4052dc1102630600",
+   "digest": "f59fdce137bae334fb8c5d4f9239e05e940dfa8f75036425249dbd923faa8193",
+   "selection": {
+    "fields": [
+     "title"
+    ],
+    "include": {
+     "author": {
+      "fields": [
+       "name"
+      ],
+      "include": {}
+     }
+    }
+   },
+   "shapes": [
+    {
+     "key": "model.Post.subscribe",
+     "canonical": "{\"key\":\"model.Post.subscribe\",\"kind\":\"subscription\",\"request\":[\"struct\",0],\"response\":[\"struct\",2],\"selectable\":true,\"structs\":[[[[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"filters\",[\"list\",[\"struct\",1]]],[\"operations\",[\"opt\",[\"list\",\"String\"]]],[\"or\",[\"opt\",\"String\"]],[\"where\",[\"opt\",\"String\"]]],[]],[[[\"key\",\"String\"],[\"value\",\"String\"]],[]],[[[\"data\",[\"model\",3]],[\"event_id\",\"Uuid\"],[\"matches\",\"Boolean\"],[\"occurred_at\",\"DateTime\"],[\"operation\",[\"enum\",[\"Created\",\"Deleted\",\"Updated\"]]]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[[\"author\",[\"one\",4]]]],[[[\"id\",\"Uuid\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V42",
+   "title": "Get with a selection",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@paged\n}",
+   "op": "model.Post.get",
+   "side": "request",
+   "value": {
+    "id": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+    "fields": [
+     "title"
+    ],
+    "include": [
+     "author"
+    ],
+    "include_fields": [
+     {
+      "relation": "author",
+      "fields": [
+       "name"
+      ]
+     }
+    ],
+    "computedParams": null
+   },
+   "hex": "7e01057469746c650b7e4d2195a34f608c1e2a9d6b40e7310106617574686f720101046e616d6506617574686f72",
+   "digest": "367f417bb812c2602e97b7190ce07ae911877016fdd6194af5abc8e0d9892ba7",
+   "contract_header": "Nn9Be7gSwmA",
+   "shapes": [
+    {
+     "key": "model.Post.get",
+     "canonical": "{\"key\":\"model.Post.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Uuid\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[[\"author\",[\"one\",3]]]],[[[\"id\",\"Uuid\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V43",
+   "title": "An answer with a selection and a relation",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@paged\n}",
+   "op": "model.Post.get",
+   "side": "answer",
+   "value": {
+    "title": "Hi",
+    "author": {
+     "name": "Ada"
+    }
+   },
+   "hex": "013502486903416461",
+   "digest": "367f417bb812c2602e97b7190ce07ae911877016fdd6194af5abc8e0d9892ba7",
+   "selection": {
+    "fields": [
+     "title"
+    ],
+    "include": {
+     "author": {
+      "fields": [
+       "name"
+      ],
+      "include": {}
+     }
+    }
+   },
+   "shapes": [
+    {
+     "key": "model.Post.get",
+     "canonical": "{\"key\":\"model.Post.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Uuid\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[[\"author\",[\"one\",3]]]],[[[\"id\",\"Uuid\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V44",
+   "title": "A selection with two relations",
+   "schema": "transport rpc\nmodel User {\n  id Int @id\n  name String\n}\nmodel Job {\n  id Int @id\n  a User @relation(fields: [id], references: [id])\n  b User[] @relation\n}",
+   "op": "model.Job.get",
+   "side": "answer",
+   "value": {
+    "a": {
+     "name": "Ada"
+    },
+    "b": [
+     {
+      "id": 7
+     }
+    ]
+   },
+   "hex": "750303416461010e",
+   "digest": "d7e71700e6fea2dfd0bc354eec945fa0807ae972dd7557b4cfb4fe0e2d87b6fa",
+   "selection": {
+    "fields": [],
+    "include": {
+     "a": {
+      "fields": [
+       "name"
+      ],
+      "include": {}
+     },
+     "b": {
+      "fields": [
+       "id"
+      ],
+      "include": {}
+     }
+    }
+   },
+   "shapes": [
+    {
+     "key": "model.Job.get",
+     "canonical": "{\"key\":\"model.Job.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"]],[[\"a\",[\"one\",3]],[\"b\",[\"many\",3]]]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V45",
+   "title": "The list input",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@paged\n}",
+   "op": "model.Post.list",
+   "side": "request",
+   "value": {
+    "computedParams": null,
+    "cursor": null,
+    "fields": null,
+    "filters": [
+     {
+      "key": "views__gt",
+      "value": "10"
+     }
+    ],
+    "include": null,
+    "include_fields": [],
+    "limit": 20,
+    "offset": null,
+    "or": null,
+    "sort": "-createdAt",
+    "where": null
+   },
+   "hex": "48010976696577735f5f677402313028020a2d637265617465644174",
+   "digest": "40abe722bf0369d9855877e1270315ee41abd7d5e6913d281fd6d765e0d85feb",
+   "contract_header": "QKvnIr8Dadk",
+   "shapes": [
+    {
+     "key": "model.Post.list",
+     "canonical": "{\"key\":\"model.Post.list\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",3],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"cursor\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"filters\",[\"list\",[\"struct\",1]]],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",2]]],[\"limit\",[\"opt\",\"Int\"]],[\"offset\",[\"opt\",\"Int\"]],[\"or\",[\"opt\",\"String\"]],[\"sort\",[\"opt\",\"String\"]],[\"where\",[\"opt\",\"String\"]]],[]],[[[\"key\",\"String\"],[\"value\",\"String\"]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"items\",[\"list\",[\"model\",4]]],[\"pageInfo\",[\"struct\",6]],[\"totalCount\",[\"opt\",\"Int\"]]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[[\"author\",[\"one\",5]]]],[[[\"id\",\"Uuid\"],[\"name\",\"String\"]],[]],[[[\"hasNextPage\",\"Boolean\"],[\"hasPreviousPage\",\"Boolean\"],[\"limit\",[\"opt\",\"Int\"]],[\"nextCursor\",[\"opt\",\"String\"]],[\"offset\",[\"opt\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V46",
+   "title": "A model event",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@subscribe\n  @@emit(created, updated, deleted)\n}",
+   "op": "model.Post.subscribe",
+   "side": "answer",
+   "value": {
+    "data": {
+     "id": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+     "title": "Hi",
+     "note": null,
+     "views": 0,
+     "pinned": false,
+     "state": 1,
+     "label": "new",
+     "authorId": "6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88",
+     "createdAt": "2026-12-19T20:00:00Z"
+    },
+    "event_id": "3c905e17-a2b4-4d8f-b061-7e2c94d30a5f",
+    "matches": true,
+    "occurred_at": "2026-12-19T20:00:01Z",
+    "operation": "Created"
+   },
+   "hex": "426f1c2a4e8b3d4c7a9e210d5b7f3a1c880010cd110263060b7e4d2195a34f608c1e2a9d6b40e731036e6577024869003c905e17a2b44d8fb0617e2c94d30a5f4052dc1102630600",
+   "digest": "f59fdce137bae334fb8c5d4f9239e05e940dfa8f75036425249dbd923faa8193",
+   "shapes": [
+    {
+     "key": "model.Post.subscribe",
+     "canonical": "{\"key\":\"model.Post.subscribe\",\"kind\":\"subscription\",\"request\":[\"struct\",0],\"response\":[\"struct\",2],\"selectable\":true,\"structs\":[[[[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"filters\",[\"list\",[\"struct\",1]]],[\"operations\",[\"opt\",[\"list\",\"String\"]]],[\"or\",[\"opt\",\"String\"]],[\"where\",[\"opt\",\"String\"]]],[]],[[[\"key\",\"String\"],[\"value\",\"String\"]],[]],[[[\"data\",[\"model\",3]],[\"event_id\",\"Uuid\"],[\"matches\",\"Boolean\"],[\"occurred_at\",\"DateTime\"],[\"operation\",[\"enum\",[\"Created\",\"Deleted\",\"Updated\"]]]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[[\"author\",[\"one\",4]]]],[[[\"id\",\"Uuid\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V47",
+   "title": "FindMany with a PageInput",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@paged\n}\nprocedure find(query: FindMany<User>, page: PageInput): Page<User>",
+   "op": "procedure.find",
+   "side": "request",
+   "value": {
+    "query": {
+     "orderBy": [
+      {
+       "direction": "Desc",
+       "field": "name"
+      }
+     ],
+     "where": {
+      "id": null,
+      "name": {
+       "contains": null,
+       "eq": null,
+       "gt": null,
+       "gte": null,
+       "in": [
+        "Ada",
+        "Bob"
+       ],
+       "isNull": null,
+       "lt": null,
+       "lte": null,
+       "ne": null,
+       "startsWith": null
+      }
+     }
+    },
+    "page": {
+     "limit": 10,
+     "offset": null
+    }
+   },
+   "hex": "5f0118020341646103426f620414",
+   "digest": "eeca210f46431999a4313bc03898413f9cbc065c21e0c28c06dee8517b623f4f",
+   "contract_header": "7sohD0ZDGZk",
+   "shapes": [
+    {
+     "key": "procedure.find",
+     "canonical": "{\"key\":\"procedure.find\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",7],\"selectable\":false,\"structs\":[[[[\"query\",[\"struct\",1]],[\"page\",[\"struct\",6]]],[]],[[[\"orderBy\",[\"opt\",[\"list\",[\"struct\",2]]]],[\"where\",[\"opt\",[\"struct\",3]]]],[]],[[[\"direction\",[\"enum\",[\"Asc\",\"Desc\"]]],[\"field\",[\"enum\",[\"id\",\"name\"]]]],[]],[[[\"id\",[\"opt\",[\"struct\",4]]],[\"name\",[\"opt\",[\"struct\",5]]]],[]],[[[\"contains\",[\"opt\",\"String\"]],[\"eq\",[\"opt\",\"Uuid\"]],[\"gt\",[\"opt\",\"Uuid\"]],[\"gte\",[\"opt\",\"Uuid\"]],[\"in\",[\"opt\",[\"list\",\"Uuid\"]]],[\"isNull\",[\"opt\",\"Boolean\"]],[\"lt\",[\"opt\",\"Uuid\"]],[\"lte\",[\"opt\",\"Uuid\"]],[\"ne\",[\"opt\",\"Uuid\"]],[\"startsWith\",[\"opt\",\"String\"]]],[]],[[[\"contains\",[\"opt\",\"String\"]],[\"eq\",[\"opt\",\"String\"]],[\"gt\",[\"opt\",\"String\"]],[\"gte\",[\"opt\",\"String\"]],[\"in\",[\"opt\",[\"list\",\"String\"]]],[\"isNull\",[\"opt\",\"Boolean\"]],[\"lt\",[\"opt\",\"String\"]],[\"lte\",[\"opt\",\"String\"]],[\"ne\",[\"opt\",\"String\"]],[\"startsWith\",[\"opt\",\"String\"]]],[]],[[[\"limit\",[\"opt\",\"Int\"]],[\"offset\",[\"opt\",\"Int\"]]],[]],[[[\"items\",[\"list\",[\"struct\",8]]],[\"pageInfo\",[\"struct\",9]],[\"totalCount\",[\"opt\",\"Int\"]]],[]],[[[\"id\",\"Uuid\"],[\"name\",\"String\"]],[]],[[[\"hasNextPage\",\"Boolean\"],[\"hasPreviousPage\",\"Boolean\"],[\"limit\",[\"opt\",\"Int\"]],[\"nextCursor\",[\"opt\",\"String\"]],[\"offset\",[\"opt\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V48",
+   "title": "CursorPage",
+   "schema": "type Row {\n  id Int\n}\nprocedure f(page: CursorPageInput): CursorPage<Row>",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": {
+    "items": [
+     {
+      "id": 1
+     },
+     {
+      "id": 2
+     }
+    ],
+    "nextCursor": "c2"
+   },
+   "hex": "05020204026332",
+   "digest": "94614bf26cecdfbf3ce296045e54b70578528464b1cda4b7f348731cbf99313f",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",2],\"selectable\":false,\"structs\":[[[[\"page\",[\"struct\",1]]],[]],[[[\"cursor\",[\"opt\",\"String\"]],[\"limit\",[\"opt\",\"Int\"]]],[]],[[[\"items\",[\"list\",[\"struct\",3]]],[\"nextCursor\",[\"opt\",\"String\"]]],[]],[[[\"id\",\"Int\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V49",
+   "title": "A batch of three calls in two groups",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "value": [
+    {
+     "procedure.pay": [
+      {
+       "input": {
+        "amount": "5.00",
+        "payee": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+        "payer": "3c905e17-a2b4-4d8f-b061-7e2c94d30a5f"
+       }
+      },
+      {
+       "input": {
+        "amount": "7.50",
+        "payee": "6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88",
+        "payer": "3c905e17-a2b4-4d8f-b061-7e2c94d30a5f"
+       }
+      }
+     ]
+    },
+    {
+     "procedure.getMe": [
+      {}
+     ]
+    }
+   ],
+   "hex": "02ccab2af19d2fb32d02371002e80702dc0b0b7e4d2195a34f608c1e2a9d6b40e7316f1c2a4e8b3d4c7a9e210d5b7f3a1c883c905e17a2b44d8fb0617e2c94d30a5ff1edada36b85b72d010100",
+   "contract_header": "SbzzP4qhQoo",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V50",
+   "title": "One operation in two groups",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "value": [
+    {
+     "procedure.getMe": [
+      {}
+     ]
+    },
+    {
+     "procedure.pay": [
+      {
+       "input": {
+        "amount": "5.00",
+        "payee": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+        "payer": "3c905e17-a2b4-4d8f-b061-7e2c94d30a5f"
+       }
+      }
+     ]
+    },
+    {
+     "procedure.getMe": [
+      {}
+     ]
+    }
+   ],
+   "hex": "03f1edada36b85b72d010100ccab2af19d2fb32d01240002e8070b7e4d2195a34f608c1e2a9d6b40e7313c905e17a2b44d8fb0617e2c94d30a5ff1edada36b85b72d010100",
+   "contract_header": "SbzzP4qhQoo",
+   "shapes": [
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V51",
+   "title": "A batch with idempotency keys",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "value": [
+    {
+     "procedure.pay": [
+      {
+       "input": {
+        "input": {
+         "amount": "5.00",
+         "payee": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+         "payer": "3c905e17-a2b4-4d8f-b061-7e2c94d30a5f"
+        }
+       },
+       "key": "6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88"
+      },
+      {
+       "input": {
+        "input": {
+         "amount": "7.50",
+         "payee": "6f1c2a4e-8b3d-4c7a-9e21-0d5b7f3a1c88",
+         "payer": "3c905e17-a2b4-4d8f-b061-7e2c94d30a5f"
+        }
+       },
+       "key": "order-17"
+      }
+     ]
+    }
+   ],
+   "hex": "01ccab2af19d2fb32d02511b6f1c2a4e8b3d4c7a9e210d5b7f3a1c88086f726465722d313702e80702dc0b0b7e4d2195a34f608c1e2a9d6b40e7316f1c2a4e8b3d4c7a9e210d5b7f3a1c88013c905e17a2b44d8fb0617e2c94d30a5f",
+   "contract_header": "SbzzP4qhQoo",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V52",
+   "title": "The answer to the first batch, one call failed",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch answer",
+   "value": [
+    [
+     {
+      "amount": "5.00",
+      "payee": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+      "payer": "3c905e17-a2b4-4d8f-b061-7e2c94d30a5f"
+     },
+     {
+      "failed": {
+       "code": "permission_denied",
+       "message": "forbidden"
+      }
+     }
+    ],
+    [
+     {
+      "amount": "5.00",
+      "payee": "0b7e4d21-95a3-4f60-8c1e-2a9d6b40e731",
+      "payer": "3c905e17-a2b4-4d8f-b061-7e2c94d30a5f"
+     }
+    ]
+   ],
+   "hex": "0502e8070b7e4d2195a34f608c1e2a9d6b40e7313c905e17a2b44d8fb0617e2c94d30a5f2aa264636f6465717065726d697373696f6e5f64656e696564676d65737361676569666f7262696464656e02e8070b7e4d2195a34f608c1e2a9d6b40e7313c905e17a2b44d8fb0617e2c94d30a5f",
+   "asked": [
+    [
+     "procedure.pay",
+     2
+    ],
+    [
+     "procedure.getMe",
+     1
+    ]
+   ],
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V53",
+   "title": "Three blocks, two checkpoints",
+   "schema": "transport rpc\ntype Row {\n  id Int\n  name String\n}\nprocedure rows(): Row[]\n  @stream",
+   "op": "procedure.rows",
+   "side": "stream",
+   "value": [
+    [
+     {
+      "id": 1,
+      "name": "a"
+     },
+     {
+      "id": 2,
+      "name": "b"
+     }
+    ],
+    [
+     {
+      "id": 3,
+      "name": "c"
+     }
+    ],
+    [
+     {
+      "id": 4,
+      "name": "d"
+     }
+    ]
+   ],
+   "hex": "4802000204016101624401060163d9bf05d2844da201320448be5de2f4bcdc383aa0582482025820afe2b5a577fe60d41f0c030981bac0d19e1acd5cf4ee66f385592fbc4647fbe758407045936b9bffcccda849fc81c38c3764fe92235877dfa1fec23cf440c6b1e692d1d447a1d2685a3a4f90123a26b2b9b5f95f06ee5f11de2cd82619f5d098740b4401080164d9bf05d2844da201320448be5de2f4bcdc383aa058258303582065260e42361b6d078fba20f7548d317c1b9a98fa4c01e8d7a6d853e94371b620f558408e8387dca192be9ede258a2ee753326fc2cf195afe5c779472dc91a222123d0c2b4f5056819197fad5bbdd247dbb9f788306add7af7717ebdeaf379fb84cd009",
+   "external_aad": "8c036464656d6f64504f53546e70726f6365647572652e726f777380f658203a9333c1631c7f1c8c4e6aae7be547843a98f46ff3aa18d5941e8f0f7b96b46e78216170706c69636174696f6e2f766e642e6372617465737461636b2e7061636b656482f6f6015820000000000000000000000000000000000000000000000000000000000000000018c8",
+   "public_key": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+   "digest": "3a9333c1631c7f1c8c4e6aae7be547843a98f46ff3aa18d5941e8f0f7b96b46e",
+   "shapes": [
+    {
+     "key": "procedure.rows",
+     "canonical": "{\"key\":\"procedure.rows\",\"kind\":\"stream\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V54",
+   "title": "A `@stream` read as one body",
+   "schema": "procedure f(): Int[]\n  @stream",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": [
+    1,
+    2
+   ],
+   "hex": "01020204",
+   "digest": "0d33de9dfef2ad4efaf161cba752f5478cc27a0e9b542dc190945e47e338ec6e",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"stream\",\"request\":[\"struct\",0],\"response\":\"Int\",\"selectable\":false,\"structs\":[[[],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V55",
+   "title": "A `@stream` of rows read as one body",
+   "schema": "transport rpc\ntype Row {\n  id Int\n  name String\n}\nprocedure rows(): Row[]\n  @stream",
+   "op": "procedure.rows",
+   "side": "answer",
+   "value": [
+    {
+     "id": 1,
+     "name": "a"
+    },
+    {
+     "id": 2,
+     "name": "a"
+    }
+   ],
+   "hex": "050202040161",
+   "digest": "3a9333c1631c7f1c8c4e6aae7be547843a98f46ff3aa18d5941e8f0f7b96b46e",
+   "shapes": [
+    {
+     "key": "procedure.rows",
+     "canonical": "{\"key\":\"procedure.rows\",\"kind\":\"stream\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V56",
+   "title": "One block of a list with a selection",
+   "schema": "transport rpc\nmodel User {\n  id Int @id\n  name String\n}\nmodel Job {\n  id Int @id\n  a User @relation(fields: [id], references: [id])\n  b User[] @relation\n}",
+   "op": "model.Job.list",
+   "side": "block",
+   "value": [
+    {
+     "id": 1,
+     "a": {
+      "name": "Ada"
+     }
+    },
+    {
+     "id": 2,
+     "a": null
+    }
+   ],
+   "hex": "170202040103416461",
+   "digest": "aa0e50dce7c7db0b77b72a61238a26c364237d9cdc2e0af07e0a476a091be19d",
+   "selection": {
+    "fields": [
+     "id"
+    ],
+    "include": {
+     "a": {
+      "fields": [
+       "name"
+      ],
+      "include": {}
+     }
+    }
+   },
+   "shapes": [
+    {
+     "key": "model.Job.list",
+     "canonical": "{\"key\":\"model.Job.list\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"model\",3]],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"cursor\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"filters\",[\"list\",[\"struct\",1]]],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",2]]],[\"limit\",[\"opt\",\"Int\"]],[\"offset\",[\"opt\",\"Int\"]],[\"or\",[\"opt\",\"String\"]],[\"sort\",[\"opt\",\"String\"]],[\"where\",[\"opt\",\"String\"]]],[]],[[[\"key\",\"String\"],[\"value\",\"String\"]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"]],[[\"a\",[\"one\",4]],[\"b\",[\"many\",4]]]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V57",
+   "title": "The new shape",
+   "schema": "type Note {\n  id Int\n  lang String?\n  text String\n}\nprocedure f(): Note",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": {
+    "id": 7,
+    "lang": "fr",
+    "text": "Salut"
+   },
+   "hex": "0e010266720553616c7574",
+   "digest": "cec48581c1fc3ef0b4e2aec3ff5e184a42b2efc2dbad36d77e586eb7e8602682",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"lang\",[\"opt\",\"String\"]],[\"text\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V58",
+   "title": "The same row for an app with the old shape",
+   "schema": "type Note {\n  id Int\n  text String\n}\nprocedure f(): Note",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "value": {
+    "id": 7,
+    "text": "Salut"
+   },
+   "hex": "0e0553616c7574",
+   "digest": "b1f88e9f558b08c2f391c99680e21860e5847b473e7f083ef84609eb438e3e76",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"text\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V59",
+   "title": "A batch answer, each call with its own selection",
+   "schema": "transport rpc\nenum State {\n  Draft = 1\n  Live = 2\n  Gone = 3\n}\nmodel User {\n  id Uuid @id\n  name String\n}\nmodel Post {\n  id Uuid @id @default(uuid())\n  title String\n  note String?\n  views Int @default(0)\n  pinned Boolean @default(false)\n  state State @default(Draft)\n  label String? @default(\"new\")\n  authorId Uuid\n  createdAt DateTime @default(now())\n  author User @relation(fields: [authorId], references: [id])\n  @@paged\n}",
+   "op": null,
+   "side": "batch answer",
+   "value": [
+    [
+     {
+      "selected": {
+       "fields": [
+        "title"
+       ],
+       "include": {}
+      },
+      "value": {
+       "title": "Hi"
+      }
+     },
+     {
+      "failed": {
+       "code": "not_found",
+       "message": "no post"
+      }
+     },
+     {
+      "selected": {
+       "fields": [
+        "pinned"
+       ],
+       "include": {
+        "author": {
+         "fields": [
+          "name"
+         ],
+         "include": {}
+        }
+       }
+      },
+      "value": {
+       "pinned": true,
+       "author": {
+        "name": "Ada"
+       }
+      }
+     }
+    ]
+   ],
+   "hex": "1590024869203a0341646120a264636f6465696e6f745f666f756e64676d657373616765676e6f20706f7374",
+   "asked": [
+    [
+     "model.Post.get",
+     3
+    ]
+   ],
+   "shapes": [
+    {
+     "key": "model.Post.get",
+     "canonical": "{\"key\":\"model.Post.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Uuid\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"authorId\",\"Uuid\"],[\"createdAt\",\"DateTime\"],[\"id\",\"Uuid\"],[\"label\",[\"opt\",\"String\"]],[\"note\",[\"opt\",\"String\"]],[\"pinned\",\"Boolean\"],[\"state\",[\"enum\",[[1,\"Draft\"],[2,\"Live\"],[3,\"Gone\"]]]],[\"title\",\"String\"],[\"views\",\"Int\"]],[[\"author\",[\"one\",3]]]],[[[\"id\",\"Uuid\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V60",
+   "title": "A selection of nothing",
+   "schema": "transport rpc\nmodel User {\n  id Int @id\n  name String\n}\nmodel Job {\n  id Int @id\n  a User @relation(fields: [id], references: [id])\n  b User[] @relation\n}",
+   "op": "model.User.get",
+   "side": "answer",
+   "value": {},
+   "hex": "01",
+   "digest": "377f2c5bc95f4562782180685da5ecec76b27135cd989b163bea6145a12ee530",
+   "selection": {
+    "fields": [],
+    "include": {}
+   },
+   "shapes": [
+    {
+     "key": "model.User.get",
+     "canonical": "{\"key\":\"model.User.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "V61",
+   "title": "All fields of a relation",
+   "schema": "transport rpc\nmodel User {\n  id Int @id\n  name String\n}\nmodel Job {\n  id Int @id\n  a User @relation(fields: [id], references: [id])\n  b User[] @relation\n}",
+   "op": "model.Job.get",
+   "side": "answer",
+   "value": {
+    "id": 1,
+    "a": {
+     "id": 7,
+     "name": "Ada"
+    }
+   },
+   "hex": "5f020e03416461",
+   "digest": "d7e71700e6fea2dfd0bc354eec945fa0807ae972dd7557b4cfb4fe0e2d87b6fa",
+   "selection": {
+    "fields": [
+     "id"
+    ],
+    "include": {
+     "a": {
+      "fields": [
+       "id",
+       "name"
+      ],
+      "include": {}
+     }
+    }
+   },
+   "shapes": [
+    {
+     "key": "model.Job.get",
+     "canonical": "{\"key\":\"model.Job.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"]],[[\"a\",[\"one\",3]],[\"b\",[\"many\",3]]]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "id": "S1",
+   "title": "A relation with `@no_share`",
+   "schema": "transport rpc\nmodel A {\n  id Int @id\n  b B @relation(fields: [id], references: [id]) @no_share\n}\nmodel B {\n  id Int @id\n}",
+   "op": "model.A.get",
+   "canonical": "{\"key\":\"model.A.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"]],[[\"b\",[\"apart\",[\"one\",3]]]]],[[[\"id\",\"Int\"]],[]]]}",
+   "digest": "04664989c2047288309fb7ca04921b608b1461b1112beb82e399c6dfba987100"
+  },
+  {
+   "id": "S2",
+   "title": "A model with `@@no_share`, as the answer of a procedure",
+   "schema": "transport rpc\nmodel A {\n  id Int @id\n  @@no_share\n}\nprocedure p(): A[]",
+   "op": "procedure.p",
+   "canonical": "{\"key\":\"procedure.p\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",[\"apart\",\"Int\"]]],[]]]}",
+   "digest": "c5ee941c54718dd0c6742598f1b5f6f91969921c1a4efcfee7b4f99ef133ed91"
+  },
+  {
+   "id": "S3",
+   "title": "A model with `@@no_share`, as the input of `create`",
+   "schema": "transport rpc\nmodel A {\n  id Int @id\n  name String\n  @@no_share\n}",
+   "op": "model.A.create",
+   "canonical": "{\"key\":\"model.A.create\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",1],\"selectable\":false,\"structs\":[[[[\"id\",[\"apart\",\"Int\"]],[\"name\",[\"apart\",\"String\"]]],[]],[[[\"id\",[\"apart\",\"Int\"]],[\"name\",[\"apart\",\"String\"]]],[]]]}",
+   "digest": "c0774127a8f77888e8c797586ebe0bd4e3c9906b5a1b354dcc729d30aec4d87f"
+  },
+  {
+   "id": "S4",
+   "title": "A model met first inside a type, then as a relation",
+   "schema": "transport rpc\ntype T {\n  b B\n}\nmodel A {\n  id Int @id\n  t T @computed\n  b B @relation(fields: [id], references: [id])\n}\nmodel B {\n  id Int @id\n  a A @relation(fields: [id], references: [id])\n}",
+   "op": "model.A.get",
+   "canonical": "{\"key\":\"model.A.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"],[\"t\",[\"struct\",3]]],[[\"b\",[\"one\",4]]]],[[[\"b\",[\"struct\",4]]],[]],[[[\"id\",\"Int\"]],[[\"a\",[\"one\",2]]]]]}",
+   "digest": "6f1342b8a9cd5b45b854830aed8570855d4b49d8704d578f32c827f3b8745ad3"
+  },
+  {
+   "id": "S5",
+   "title": "A field with `@computed` whose type is a model",
+   "schema": "transport rpc\nmodel A {\n  id Int @id\n  b B @computed\n}\nmodel B {\n  id Int @id\n}",
+   "op": "model.A.get",
+   "canonical": "{\"key\":\"model.A.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"]],[[\"b\",[\"one\",3]]]],[[[\"id\",\"Int\"]],[]]]}",
+   "digest": "d6572edd6fa4faf9648c474af3c6006124c48e0a05bca9131f87651571e6d719"
+  },
+  {
+   "id": "S6",
+   "title": "A REST subscription",
+   "schema": "type T {\n  a Int\n}\nsubscription procedure s(): T",
+   "op": "GET /$procs/s",
+   "canonical": "{\"key\":\"GET /$procs/s\",\"kind\":\"subscription\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"a\",\"Int\"]],[]]]}",
+   "digest": "b18386718f56670dab67fbad013bc87b4ed4693b05035d340a96e86f36050b66"
+  },
+  {
+   "id": "S7",
+   "title": "A subscription with `@frames(signed)`",
+   "schema": "transport rpc\ntype T {\n  a Int\n}\nsubscription procedure s(): T\n  @frames(signed)",
+   "op": "procedure.s",
+   "canonical": "{\"key\":\"procedure.s\",\"kind\":\"subscription\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"a\",\"Int\"]],[]]]}",
+   "digest": "56978fb70acc247149454e886e3f9a29ecd9f31e9c8a82e0d24b0a8e9424557c"
+  },
+  {
+   "id": "S8",
+   "title": "An attribute nobody has reviewed, twice",
+   "schema": "transport rpc\ntype T {\n  a Int @foo(\"x\")\n  b Int @foo(\"x\")\n}\nprocedure p(): T",
+   "op": "procedure.p",
+   "canonical": "{\"key\":\"procedure.p\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"a\",\"Int\"],[\"b\",\"Int\"]],[]]],\"unreviewed\":[\"@foo(\\\"x\\\")\"]}",
+   "digest": "a08402e28cc622e2f7e41b9ce6ec7bc8bf1ba14753f00338e3f2628ed2169a25"
+  },
+  {
+   "id": "S9",
+   "title": "A procedure with `@mcp`",
+   "schema": "transport rpc\nprocedure p(a: Int): Int\n  @mcp(tool)",
+   "op": "procedure.p",
+   "canonical": "{\"key\":\"procedure.p\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Int\",\"selectable\":false,\"structs\":[[[[\"a\",\"Int\"]],[]]]}",
+   "digest": "c5d64f4c9ca8366086b175f40b6b47619c5f19fb5efa0b4be14e59f8630e425d"
+  },
+  {
+   "id": "S10",
+   "title": "An attribute with spaces",
+   "schema": "transport rpc\ntype T {\n  a Int @foo( 1,  \"a  b\" )\n}\nprocedure p(): T",
+   "op": "procedure.p",
+   "canonical": "{\"key\":\"procedure.p\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"a\",\"Int\"]],[]]],\"unreviewed\":[\"@foo(1,\\\"a  b\\\")\"]}",
+   "digest": "f0e544137ab22cfd601c4d2ef5bfae597aff0a3010e3f32cffa7b069b4065b46"
+  },
+  {
+   "id": "S11",
+   "title": "The same on a relation that is not listed",
+   "schema": "transport rpc\nmodel A {\n  id Int @id\n  b B @relation(fields: [id], references: [id]) @foo\n}\nmodel B {\n  id Int @id\n}",
+   "op": "model.A.create",
+   "canonical": "{\"key\":\"model.A.create\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",1],\"selectable\":false,\"structs\":[[[[\"id\",\"Int\"]],[]],[[[\"id\",\"Int\"]],[]]]}",
+   "digest": "ba6de5c0bc5530e057c56a78442c87fab9c1684babfee672d446db64ba887f24"
+  },
+  {
+   "id": "S12",
+   "title": "The same on the model of a `FindMany`",
+   "schema": "transport rpc\nmodel A {\n  id Int @id @foo\n}\nprocedure p(q: FindMany<A>): Boolean",
+   "op": "procedure.p",
+   "canonical": "{\"key\":\"procedure.p\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"q\",[\"struct\",1]]],[]],[[[\"orderBy\",[\"opt\",[\"list\",[\"struct\",2]]]],[\"where\",[\"opt\",[\"struct\",3]]]],[]],[[[\"direction\",[\"enum\",[\"Asc\",\"Desc\"]]],[\"field\",[\"enum\",[\"id\"]]]],[]],[[[\"id\",[\"opt\",[\"struct\",4]]]],[]],[[[\"contains\",[\"opt\",\"String\"]],[\"eq\",[\"opt\",\"Int\"]],[\"gt\",[\"opt\",\"Int\"]],[\"gte\",[\"opt\",\"Int\"]],[\"in\",[\"opt\",[\"list\",\"Int\"]]],[\"isNull\",[\"opt\",\"Boolean\"]],[\"lt\",[\"opt\",\"Int\"]],[\"lte\",[\"opt\",\"Int\"]],[\"ne\",[\"opt\",\"Int\"]],[\"startsWith\",[\"opt\",\"String\"]]],[]]],\"unreviewed\":[\"@foo\"]}",
+   "digest": "ffdf507f2d69d4c221cbb0f20fce39bc241c7e8817346e690b7778ef931cf687"
+  },
+  {
+   "id": "S13",
+   "title": "On a list of that model, which `where` leaves out",
+   "schema": "transport rpc\nmodel A {\n  id Int @id\n  tags String[] @foo\n}\nprocedure p(q: FindMany<A>): Boolean",
+   "op": "procedure.p",
+   "canonical": "{\"key\":\"procedure.p\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"q\",[\"struct\",1]]],[]],[[[\"orderBy\",[\"opt\",[\"list\",[\"struct\",2]]]],[\"where\",[\"opt\",[\"struct\",3]]]],[]],[[[\"direction\",[\"enum\",[\"Asc\",\"Desc\"]]],[\"field\",[\"enum\",[\"id\",\"tags\"]]]],[]],[[[\"id\",[\"opt\",[\"struct\",4]]]],[]],[[[\"contains\",[\"opt\",\"String\"]],[\"eq\",[\"opt\",\"Int\"]],[\"gt\",[\"opt\",\"Int\"]],[\"gte\",[\"opt\",\"Int\"]],[\"in\",[\"opt\",[\"list\",\"Int\"]]],[\"isNull\",[\"opt\",\"Boolean\"]],[\"lt\",[\"opt\",\"Int\"]],[\"lte\",[\"opt\",\"Int\"]],[\"ne\",[\"opt\",\"Int\"]],[\"startsWith\",[\"opt\",\"String\"]]],[]]],\"unreviewed\":[\"@foo\"]}",
+   "digest": "49833ea7164520d866847d99de01e3bcb6fa3e4683c43beb0bd8f57b59f902f9"
+  },
+  {
+   "id": "S14",
+   "title": "An enum with `@@open` and `@@reserved`",
+   "schema": "transport rpc\nenum E {\n  A = 1\n  @@reserved(4)\n  @@open\n}\nprocedure p(): E",
+   "op": "procedure.p",
+   "canonical": "{\"key\":\"procedure.p\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"enum\",\"open\"],\"selectable\":false,\"structs\":[[[],[]]]}",
+   "digest": "e2256bb801b47bff1bb7be2e81f1e4b0e597742836d20bbf057c31f3556bb59a"
+  }
+ ],
+ "counterexamples": [
+  {
+   "id": "C1",
+   "title": "The wrong contract, with the same number of fields",
+   "schema": "type T {\n  a Uuid\n  b Uuid\n}\nprocedure f(x: T): Boolean\nprocedure g(x: T): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "0b7e4d2195a34f608c1e2a9d6b40e7316f1c2a4e8b3d4c7a9e210d5b7f3a1c88",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "4W5m5eqDCvg",
+   "status": 426,
+   "code": "contract_unsupported",
+   "reason": "no operation of this shape is served",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"a\",\"Uuid\"],[\"b\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "title": "Swapped fields after a rename",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  buyer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": "procedure.pay",
+   "side": "request",
+   "hex": "02e8070b7e4d2195a34f608c1e2a9d6b40e7313c905e17a2b44d8fb0617e2c94d30a5f",
+   "served": [
+    "procedure.pay"
+   ],
+   "contract_header": "zKsq8Z0vsy0",
+   "status": 426,
+   "code": "contract_unsupported",
+   "reason": "no operation of this shape is served",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"buyer\",\"Uuid\"],[\"payee\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "title": "Two numbers of a closed enum exchanged",
+   "schema": "transport rpc\nenum S {\n  Approved = 2\n  Rejected = 1\n}\nprocedure f(s: S): Boolean",
+   "op": "procedure.f",
+   "side": "request",
+   "hex": "00",
+   "served": [
+    "procedure.f"
+   ],
+   "contract_header": "kx2CeKvwD_A",
+   "status": 426,
+   "code": "contract_unsupported",
+   "reason": "no operation of this shape is served",
+   "shapes": [
+    {
+     "key": "procedure.f",
+     "canonical": "{\"key\":\"procedure.f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"s\",[\"enum\",[[1,\"Rejected\"],[2,\"Approved\"]]]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "title": "No digest at all",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": "procedure.pay",
+   "side": "request",
+   "hex": "02e8070b7e4d2195a34f608c1e2a9d6b40e7313c905e17a2b44d8fb0617e2c94d30a5f",
+   "served": [
+    "procedure.pay"
+   ],
+   "contract_header": null,
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "no Cratestack-Contract header",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C5",
+   "title": "One value too many",
+   "schema": "type X {\n  n Int\n  t String\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "0a0341646101",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "0kUHHY3HbRw",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "1 byte left over",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"n\",\"Int\"],[\"t\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C6",
+   "title": "Trailing bytes",
+   "schema": "type X {\n  n Int\n  t String\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "0a034164610000",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "0kUHHY3HbRw",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "2 bytes left over",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"n\",\"Int\"],[\"t\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C7",
+   "title": "A gap for a skipped value",
+   "schema": "type X {\n  n Int\n  t String\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "000a03416461",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "0kUHHY3HbRw",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "the length of a text is longer than the body",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"n\",\"Int\"],[\"t\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C8",
+   "title": "A CBOR null for a required field",
+   "schema": "type X {\n  n Int\n  t String\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "f603416461",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "0kUHHY3HbRw",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "the length of a text is longer than the body",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"n\",\"Int\"],[\"t\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C9",
+   "title": "An absent mark for a required field",
+   "schema": "type X {\n  n Int\n  t String\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "0003416461",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "V6lMSs1EgqA",
+   "status": 426,
+   "code": "contract_unsupported",
+   "reason": "no operation of this shape is served",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"n\",\"Int\"],[\"t\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C10",
+   "title": "An unknown place in a closed enum",
+   "schema": "enum K {\n  a\n  b\n  c\n}\nprocedure f(k: K): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "03",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "zXUdySHyCBw",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "place 3 in an enum of 3",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"k\",[\"enum\",[\"a\",\"b\",\"c\"]]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C11",
+   "title": "A number that is not in its shortest form",
+   "schema": "procedure f(n: Int): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "8a00",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "mt1NpKG7i9s",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a number is not in its shortest form",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"n\",\"Int\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C12",
+   "title": "Unused bits that are set",
+   "schema": "procedure f(a: Boolean): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "81",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "lkLiByyXgUE",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "unused bits are not 0",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"a\",\"Boolean\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C13",
+   "title": "A bit byte too many",
+   "schema": "procedure f(a: Boolean): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "0100",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "lkLiByyXgUE",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "1 byte left over",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"a\",\"Boolean\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C14",
+   "title": "A bit that is missing",
+   "schema": "procedure f(a: Boolean): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "lkLiByyXgUE",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "the body ends early",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"a\",\"Boolean\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C15",
+   "title": "A length longer than the body",
+   "schema": "procedure f(t: String): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "ff7f6869",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "SVuNw-YBeoQ",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "the length of a text is longer than the body",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"t\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C16",
+   "title": "Text that is not UTF-8",
+   "schema": "procedure f(t: String): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "02c328",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "SVuNw-YBeoQ",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "text is not UTF-8",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"t\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C17",
+   "title": "A list that has items, but none",
+   "schema": "procedure f(a: Int[]): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "0100",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "4RxmJwt_EVU",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a list that says it has items has none",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"a\",[\"list\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C18",
+   "title": "Four billion items in 6 bytes",
+   "schema": "enum Only {\n  one\n}\nprocedure f(a: Only[]): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "01ffffffff0f",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "fMkh6su2JLk",
+   "status": 413,
+   "code": "invalid_argument",
+   "reason": "the message stands for more values than the limit allows",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"a\",[\"list\",[\"enum\",[\"one\"]]]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C19",
+   "title": "131,000 rows of shared nulls in 7 bytes",
+   "schema": "type W {\n  f0 Int?\n  f1 Int?\n  f2 Int?\n  f3 Int?\n  f4 Int?\n  f5 Int?\n  f6 Int?\n  f7 Int?\n}\nprocedure f(x: W[]): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "abb8ff07aa00",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "ISMuuyf-XOc",
+   "status": 413,
+   "code": "invalid_argument",
+   "reason": "the message stands for more values than the limit allows",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"list\",[\"struct\",1]]]],[]],[[[\"f0\",[\"opt\",\"Int\"]],[\"f1\",[\"opt\",\"Int\"]],[\"f2\",[\"opt\",\"Int\"]],[\"f3\",[\"opt\",\"Int\"]],[\"f4\",[\"opt\",\"Int\"]],[\"f5\",[\"opt\",\"Int\"]],[\"f6\",[\"opt\",\"Int\"]],[\"f7\",[\"opt\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C20",
+   "title": "A long text shared by many rows",
+   "schema": "type L {\n  t String\n}\nprocedure f(x: L[]): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "03a09c01e80761616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "bS0ph8GcHlk",
+   "status": 413,
+   "code": "invalid_argument",
+   "reason": "the message stands for more values than the limit allows",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"list\",[\"struct\",1]]]],[]],[[[\"t\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C21",
+   "title": "A Decimal shared by many rows",
+   "schema": "type L {\n  d Decimal\n}\nprocedure f(x: L[]): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "03d5aa151c00",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "pr3OloQ2IyQ",
+   "status": 413,
+   "code": "invalid_argument",
+   "reason": "the message stands for more values than the limit allows",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"list\",[\"struct\",1]]]],[]],[[[\"d\",\"Decimal\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C22",
+   "title": "A Decimal with 29 digits after the point",
+   "schema": "procedure f(d: Decimal): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "1d02",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "GZxLllTrjfA",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a Decimal has more than 96 bits, or more than 28 digits after the point",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"d\",\"Decimal\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C23",
+   "title": "A Decimal of 97 bits",
+   "schema": "procedure f(d: Decimal): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "008080808080808080808080808040",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "GZxLllTrjfA",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a Decimal has more than 96 bits, or more than 28 digits after the point",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"d\",\"Decimal\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C24",
+   "title": "A number of an open enum that the server does not know",
+   "schema": "enum Mood {\n  Calm = 1\n  Busy = 2\n  @@open\n}\nprocedure f(m: Mood): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "03",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "uok9CVgKCoM",
+   "status": 422,
+   "code": "invalid_argument",
+   "reason": "3 is no number of this enum on the server",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"m\",[\"enum\",\"open\"]]],[]]]}",
+     "open": [
+      [
+       1,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C25",
+   "title": "The same, and a byte too many",
+   "schema": "enum Mood {\n  Calm = 1\n  Busy = 2\n  @@open\n}\nprocedure f(m: Mood): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "0300",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "uok9CVgKCoM",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "1 byte left over",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"m\",[\"enum\",\"open\"]]],[]]]}",
+     "open": [
+      [
+       1,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C26",
+   "title": "A long time that fits the short form",
+   "schema": "procedure f(t: DateTime): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "ffffffffffffff050000000000000000000000",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "4arcdLUzyaw",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a time is in the long form without need",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"t\",\"DateTime\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C27",
+   "title": "A Float NaN in another spelling",
+   "schema": "procedure f(x: Float): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "010000000000f87f",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "okKgRXNtegA",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "NaN has one form only",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",\"Float\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C28",
+   "title": "A Vector NaN in another spelling",
+   "schema": "type X {\n  v Vector(1)\n}\nprocedure f(): X",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "hex": "0100c07f",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "NaN has one form only",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"v\",[\"Vector\",1]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C29",
+   "title": "A Json NaN in another spelling",
+   "schema": "procedure f(j: Json): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "09fb7ff8000000000001",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "rCcc_p3fAjY",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "NaN has one form only",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"j\",\"Json\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C30",
+   "title": "A present `Json?` that holds null",
+   "schema": "procedure f(j: Json?): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "0101f6",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "1z_lAtINYQg",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a present Json? holds null, which is written as absent",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"j\",[\"opt\",\"Json\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C31",
+   "title": "Two hundred lists inside each other",
+   "schema": "type Node {\n  kids Node[]\n}\nprocedure f(n: Node): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff0101010101010101ff010101010101010100",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "ReZGkicWCp8",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "the body nests deeper than 128 structs",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"n\",[\"struct\",1]]],[]],[[[\"kids\",[\"list\",[\"struct\",1]]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C32",
+   "title": "Two rows, one after the other",
+   "schema": "type Row {\n  id Int\n  n Int?\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "hex": "070202040406",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "3 bytes left over",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"n\",[\"opt\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C33",
+   "title": "Equal values written twice",
+   "schema": "type Row {\n  id Int\n  n Int?\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "hex": "05020a0a",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a value that is the same in all 2 rows is written more than once",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"n\",[\"opt\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C34",
+   "title": "Equal nulls written twice",
+   "schema": "type Row {\n  id Int\n  n Int?\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "hex": "01020204",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a value that is the same in all 2 rows is written more than once",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"n\",[\"opt\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C35",
+   "title": "A shared value written for every row",
+   "schema": "type Row {\n  id Int\n  n Int?\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "hex": "07020a0a",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "1 byte left over",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"n\",[\"opt\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C36",
+   "title": "Bits for equal values in a run of one",
+   "schema": "type Row {\n  id Int\n  n Int?\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "hex": "07010a",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "the body ends early",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"n\",[\"opt\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C37",
+   "title": "The counts of inner lists before all items",
+   "schema": "type Row {\n  id Int\n  t Int[]\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "hex": "1902020401010006",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a list that says it has items has none",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"t\",[\"list\",\"Int\"]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C38",
+   "title": "A bit for equal values where the field is never shared",
+   "schema": "type Row {\n  id Int\n  mail String @no_share\n  team String\n}\nprocedure f(): Row[]",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "hex": "0d02020401610172",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "the body ends early",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"mail\",[\"apart\",\"String\"]],[\"team\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C39",
+   "title": "A bit for equal values where a field inside is never shared",
+   "schema": "type Who {\n  mail String @no_share\n  team String\n}\ntype Row {\n  id Int\n  who Who\n}\nprocedure f(): Row[]\n  @share",
+   "op": "POST /$procs/f",
+   "side": "answer",
+   "hex": "0502020401610172",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "the body ends early",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"who\",[\"struct\",2]]],[]],[[[\"mail\",[\"apart\",\"String\"]],[\"team\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C40",
+   "title": "The two bits of a patch, patch by patch",
+   "schema": "transport rpc\nmodel Post {\n  id Int @id\n  note String?\n  title String\n}",
+   "op": null,
+   "side": "batch request",
+   "hex": "0180e7f023fc51fc850208d002040161030154",
+   "served": [
+    "model.Post.update"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "unused bits are not 0",
+   "shapes": [
+    {
+     "key": "model.Post.update",
+     "canonical": "{\"key\":\"model.Post.update\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":false,\"structs\":[[[[\"id\",\"Int\"],[\"patch\",[\"struct\",1]]],[]],[[[\"note\",[\"patch\",[\"opt\",\"String\"]]],[\"title\",[\"patch\",\"String\"]]],[]],[[[\"id\",\"Int\"],[\"note\",[\"opt\",\"String\"]],[\"title\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C41",
+   "title": "A selection of everything",
+   "schema": "transport rpc\nmodel User {\n  id Int @id\n  name String\n}",
+   "op": "model.User.get",
+   "side": "answer",
+   "hex": "07020161",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a selection of everything is written as whole rows",
+   "shapes": [
+    {
+     "key": "model.User.get",
+     "canonical": "{\"key\":\"model.User.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C42",
+   "title": "A thousand selections inside each other",
+   "schema": "transport rpc\nmodel Cat {\n  id Int @id\n  up Cat? @relation(fields: [id], references: [id])\n}",
+   "op": "model.Cat.get",
+   "side": "answer",
+   "hex": "55555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555555010000",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a selection nests deeper than 128",
+   "shapes": [
+    {
+     "key": "model.Cat.get",
+     "canonical": "{\"key\":\"model.Cat.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"]],[[\"up\",[\"one\",2]]]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C43",
+   "title": "`include_fields` in another order",
+   "schema": "transport rpc\nmodel User {\n  id Int @id\n  name String\n}",
+   "op": "model.User.get",
+   "side": "request",
+   "hex": "18020201620161",
+   "served": [
+    "model.User.get"
+   ],
+   "contract_header": "N38sW8lfRWI",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "the relations of include_fields are not in ascending order",
+   "shapes": [
+    {
+     "key": "model.User.get",
+     "canonical": "{\"key\":\"model.User.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C44",
+   "title": "`include_fields` with one relation twice",
+   "schema": "transport rpc\nmodel User {\n  id Int @id\n  name String\n}",
+   "op": "model.User.get",
+   "side": "request",
+   "hex": "5802020161",
+   "served": [
+    "model.User.get"
+   ],
+   "contract_header": "N38sW8lfRWI",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "the relations of include_fields are not in ascending order",
+   "shapes": [
+    {
+     "key": "model.User.get",
+     "canonical": "{\"key\":\"model.User.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C45",
+   "title": "Two calls where one is meant",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": "procedure.pay",
+   "side": "request",
+   "hex": "02e8070b7e4d2195a34f608c1e2a9d6b40e7313c905e17a2b44d8fb0617e2c94d30a5f02dc0b6f1c2a4e8b3d4c7a9e210d5b7f3a1c883c905e17a2b44d8fb0617e2c94d30a5f",
+   "served": [
+    "procedure.pay"
+   ],
+   "contract_header": "zKsq8Z0vsy0",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "35 bytes left over",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C46",
+   "title": "A batch of one call",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "01f1edada36b85b72d010100",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a batch holds at least two calls",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C47",
+   "title": "A batch without its header",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "02ccab2af19d2fb32d02371002e80702dc0b0b7e4d2195a34f608c1e2a9d6b40e7316f1c2a4e8b3d4c7a9e210d5b7f3a1c883c905e17a2b44d8fb0617e2c94d30a5ff1edada36b85b72d010100",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": null,
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "no Cratestack-Contract header",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C48",
+   "title": "A group without calls",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "02ccab2af19d2fb32d02371002e80702dc0b0b7e4d2195a34f608c1e2a9d6b40e7316f1c2a4e8b3d4c7a9e210d5b7f3a1c883c905e17a2b44d8fb0617e2c94d30a5ff1edada36b85b72d0000",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a group without calls",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C49",
+   "title": "Two neighbouring groups with one digest",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "02f1edada36b85b72d010100f1edada36b85b72d010100",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "two neighbouring groups have one digest",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C50",
+   "title": "Too many calls and an empty group",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "02f1edada36b85b72de9070100ccab2af19d2fb32d0000",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a group without calls",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C51",
+   "title": "More than 1,000 calls",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "01f1edada36b85b72de9070100",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 422,
+   "code": "invalid_argument",
+   "reason": "more than 1000 calls",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C52",
+   "title": "A group that says it has keys, but has none",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "01f1edada36b85b72d020101",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a group that says it has keys has none",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C53",
+   "title": "A Uuid key written as text",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "01f1edada36b85b72d0226072436663163326134652d386233642d346337612d396532312d306435623766336131633838",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a Uuid key is written as text",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C54",
+   "title": "An empty idempotency key",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "01f1edada36b85b72d02020700",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a text key is not 1 to 255 characters of ASCII",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": false,
+   "must_sign": [
+    "procedure.pay"
+   ],
+   "id": "C55",
+   "title": "An unsigned batch with an operation that must be signed",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "02ccab2af19d2fb32d02371002e80702dc0b0b7e4d2195a34f608c1e2a9d6b40e7316f1c2a4e8b3d4c7a9e210d5b7f3a1c883c905e17a2b44d8fb0617e2c94d30a5ff1edada36b85b72d010100",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 401,
+   "code": "unauthenticated",
+   "reason": "request could not be authenticated",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": false,
+   "must_sign": [
+    "procedure.s"
+   ],
+   "id": "C56",
+   "title": "An unsigned batch with a stream that must be signed",
+   "schema": "transport rpc\nprocedure a(i: Int): Boolean\nprocedure s(): Int[]\n  @stream",
+   "op": null,
+   "side": "batch request",
+   "hex": "02389eab9de1ae00e1010200026768b47c44097bbd010100",
+   "served": [
+    "procedure.a",
+    "procedure.s"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 401,
+   "code": "unauthenticated",
+   "reason": "request could not be authenticated",
+   "shapes": [
+    {
+     "key": "procedure.a",
+     "canonical": "{\"key\":\"procedure.a\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"i\",\"Int\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.s",
+     "canonical": "{\"key\":\"procedure.s\",\"kind\":\"stream\",\"request\":[\"struct\",0],\"response\":\"Int\",\"selectable\":false,\"structs\":[[[],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C57",
+   "title": "A batch with an unknown digest in one group",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "02ccab2af19d2fb32d02371002e80702dc0b0b7e4d2195a34f608c1e2a9d6b40e7316f1c2a4e8b3d4c7a9e210d5b7f3a1c883c905e17a2b44d8fb0617e2c94d30a5ff1edada36b85b72d010100",
+   "served": [
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 426,
+   "code": "contract_unsupported",
+   "reason": "no operation of this shape is served, in group 0",
+   "shapes": [
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C58",
+   "title": "An answer that says a call failed, but none did",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch answer",
+   "hex": "01",
+   "asked": [
+    [
+     "procedure.getMe",
+     2
+    ]
+   ],
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "a group that says calls failed has no failed call",
+   "shapes": [
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C59",
+   "title": "An error with its keys in another order",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch answer",
+   "hex": "071aa2676d657373616765626e6f64636f646568696e7465726e616c1aa2676d657373616765626e6f64636f646568696e7465726e616c",
+   "asked": [
+    [
+     "procedure.getMe",
+     2
+    ]
+   ],
+   "status": 400,
+   "code": "invalid_argument",
+   "reason": "map keys are not text in ascending order",
+   "shapes": [
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C60",
+   "title": "A stream without its last checkpoint",
+   "schema": "transport rpc\ntype Row {\n  id Int\n  name String\n}\nprocedure rows(): Row[]\n  @stream",
+   "op": "procedure.rows",
+   "side": "stream",
+   "hex": "4802000204016101624401060163d9bf05d2844da201320448be5de2f4bcdc383aa0582482025820afe2b5a577fe60d41f0c030981bac0d19e1acd5cf4ee66f385592fbc4647fbe758407045936b9bffcccda849fc81c38c3764fe92235877dfa1fec23cf440c6b1e692d1d447a1d2685a3a4f90123a26b2b9b5f95f06ee5f11de2cd82619f5d098740b4401080164",
+   "external_aad": "8c036464656d6f64504f53546e70726f6365647572652e726f777380f658203a9333c1631c7f1c8c4e6aae7be547843a98f46ff3aa18d5941e8f0f7b96b46e78216170706c69636174696f6e2f766e642e6372617465737461636b2e7061636b656482f6f6015820000000000000000000000000000000000000000000000000000000000000000018c8",
+   "public_key": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+   "status": null,
+   "code": "Incomplete",
+   "reason": "the stream has no last checkpoint",
+   "shapes": [
+    {
+     "key": "procedure.rows",
+     "canonical": "{\"key\":\"procedure.rows\",\"kind\":\"stream\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C61",
+   "title": "A checkpoint over other bytes",
+   "schema": "transport rpc\ntype Row {\n  id Int\n  name String\n}\nprocedure rows(): Row[]\n  @stream",
+   "op": "procedure.rows",
+   "side": "stream",
+   "hex": "4401060163480200020401610162d9bf05d2844da201320448be5de2f4bcdc383aa0582482025820afe2b5a577fe60d41f0c030981bac0d19e1acd5cf4ee66f385592fbc4647fbe758407045936b9bffcccda849fc81c38c3764fe92235877dfa1fec23cf440c6b1e692d1d447a1d2685a3a4f90123a26b2b9b5f95f06ee5f11de2cd82619f5d098740b4401080164d9bf05d2844da201320448be5de2f4bcdc383aa058258303582065260e42361b6d078fba20f7548d317c1b9a98fa4c01e8d7a6d853e94371b620f558408e8387dca192be9ede258a2ee753326fc2cf195afe5c779472dc91a222123d0c2b4f5056819197fad5bbdd247dbb9f788306add7af7717ebdeaf379fb84cd009",
+   "external_aad": "8c036464656d6f64504f53546e70726f6365647572652e726f777380f658203a9333c1631c7f1c8c4e6aae7be547843a98f46ff3aa18d5941e8f0f7b96b46e78216170706c69636174696f6e2f766e642e6372617465737461636b2e7061636b656482f6f6015820000000000000000000000000000000000000000000000000000000000000000018c8",
+   "public_key": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+   "status": null,
+   "code": "Mismatch",
+   "reason": "a checkpoint covers other bytes",
+   "shapes": [
+    {
+     "key": "procedure.rows",
+     "canonical": "{\"key\":\"procedure.rows\",\"kind\":\"stream\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C62",
+   "title": "A signed stream that answers another request",
+   "schema": "transport rpc\ntype Row {\n  id Int\n  name String\n}\nprocedure rows(): Row[]\n  @stream",
+   "op": "procedure.rows",
+   "side": "stream",
+   "hex": "480200020401610162d9bf05d2844da201320448be5de2f4bcdc383aa0582583015820aeeb05fb00a0f7185f9d69de7f60e9f570c34f11e171fab70adb554be1134186f55840afff452e5b289e2d8a83b10b109e496843f121a62e215428f04c3ba13e04233f3c282fa2f66a0d34960eeab5aea18988ac6797c2f5922e4ff0a36ca966710c02",
+   "external_aad": "8c036464656d6f64504f53546e70726f6365647572652e726f777380f658203a9333c1631c7f1c8c4e6aae7be547843a98f46ff3aa18d5941e8f0f7b96b46e78216170706c69636174696f6e2f766e642e6372617465737461636b2e7061636b656482f6f6015820000000000000000000000000000000000000000000000000000000000000000018c8",
+   "public_key": "03a107bff3ce10be1d70dd18e74bc09967e4d6309ba50d5f1ddc8664125531b8",
+   "status": null,
+   "code": "BadSignature",
+   "reason": "a checkpoint was not signed for this stream",
+   "shapes": [
+    {
+     "key": "procedure.rows",
+     "canonical": "{\"key\":\"procedure.rows\",\"kind\":\"stream\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C63",
+   "title": "A number that the server does not know, in one call of a batch",
+   "schema": "transport rpc\nenum Mood {\n  Calm = 1\n  Busy = 2\n  @@open\n}\nprocedure f(m: Mood): Boolean",
+   "op": null,
+   "side": "batch request",
+   "hex": "01a1008aafc4df9a7d0203000203",
+   "served": [
+    "procedure.f"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 422,
+   "code": "invalid_argument",
+   "reason": "3 is no number of this enum on the server, in call 1 of group 0",
+   "shapes": [
+    {
+     "key": "procedure.f",
+     "canonical": "{\"key\":\"procedure.f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"m\",[\"enum\",\"open\"]]],[]]]}",
+     "open": [
+      [
+       1,
+       2
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C64",
+   "title": "A selection that the budget does not cover",
+   "schema": "transport rpc\nmodel Wide {\n  id Int @id\n  f0 Int\n  f1 Int\n  f2 Int\n  f3 Int\n  f4 Int\n  f5 Int\n  f6 Int\n  f7 Int\n}",
+   "op": "model.Wide.get",
+   "side": "answer",
+   "hex": "01",
+   "limits": {
+    "answer_values": 8
+   },
+   "status": 413,
+   "code": "invalid_argument",
+   "reason": "the message stands for more values than the limit allows",
+   "shapes": [
+    {
+     "key": "model.Wide.get",
+     "canonical": "{\"key\":\"model.Wide.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"f0\",\"Int\"],[\"f1\",\"Int\"],[\"f2\",\"Int\"],[\"f3\",\"Int\"],[\"f4\",\"Int\"],[\"f5\",\"Int\"],[\"f6\",\"Int\"],[\"f7\",\"Int\"],[\"id\",\"Int\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "C65",
+   "title": "A list with a count above 32 bits",
+   "schema": "enum Only {\n  one\n}\nprocedure f(a: Only[]): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "hex": "01ffffffff7f",
+   "served": [
+    "POST /$procs/f"
+   ],
+   "contract_header": "fMkh6su2JLk",
+   "status": 413,
+   "code": "invalid_argument",
+   "reason": "the message stands for more values than the limit allows",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"a\",[\"list\",[\"enum\",[\"one\"]]]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "signed": true,
+   "must_sign": [],
+   "id": "C66",
+   "title": "A group with a count above 32 bits",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "hex": "02f1edada36b85b72dffffffff7f0100ccab2af19d2fb32d0100",
+   "served": [
+    "procedure.pay",
+    "procedure.getMe"
+   ],
+   "contract_header": "SbzzP4qhQoo",
+   "status": 422,
+   "code": "invalid_argument",
+   "reason": "more than 1000 calls",
+   "shapes": [
+    {
+     "key": "procedure.pay",
+     "canonical": "{\"key\":\"procedure.pay\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"input\",[\"struct\",1]]],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    },
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  }
+ ],
+ "refused_shapes": [
+  {
+   "id": "R1",
+   "title": "A space",
+   "canonical": "{\"key\":\"POST /$procs/f\", \"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "another spelling of the same shape"
+  },
+  {
+   "id": "R2",
+   "title": "The keys in another order",
+   "canonical": "{\"kind\":\"sequence\",\"key\":\"POST /$procs/f\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "another spelling of the same shape"
+  },
+  {
+   "id": "R3",
+   "title": "An escape that is not needed",
+   "canonical": "{\"key\":\"\\u0050OST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "another spelling of the same shape"
+  },
+  {
+   "id": "R4",
+   "title": "A key nobody knows",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"size\":1,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "not the keys of a shape"
+  },
+  {
+   "id": "R5",
+   "title": "Two structs with their numbers exchanged",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",2]],[\"x\",[\"struct\",1]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "the structs are not numbered in the order of the walk, or one is never met"
+  },
+  {
+   "id": "R6",
+   "title": "A struct that nothing leads to",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]],[[],[]]]}",
+   "reason": "the structs are not numbered in the order of the walk, or one is never met"
+  },
+  {
+   "id": "R7",
+   "title": "A struct that is not there",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",3]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "a struct that is not there"
+  },
+  {
+   "id": "R8",
+   "title": "Nested fields out of order",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"b\",\"String\"],[\"a\",[\"opt\",\"Int\"]]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "the fields of a struct are not in ascending order"
+  },
+  {
+   "id": "R9",
+   "title": "Two fields with one name",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"a\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "two fields of a struct have one name"
+  },
+  {
+   "id": "R10",
+   "title": "An optional inside an optional",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",[\"opt\",\"Int\"]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "opt directly inside opt"
+  },
+  {
+   "id": "R11",
+   "title": "The same with `apart` between them",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",[\"apart\",[\"opt\",\"Int\"]]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
+  },
+  {
+   "id": "R12",
+   "title": "A patch inside a patch",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"patch\",[\"patch\",\"Int\"]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "patch directly inside patch"
+  },
+  {
+   "id": "R13",
+   "title": "An optional `Json` that is `apart` inside",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",[\"apart\",\"Json\"]]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
+  },
+  {
+   "id": "R14",
+   "title": "Seventeen wrappers",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",[\"list\",\"Int\"]]]]]]]]]]]]]]]]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "more than 16 wrappers inside each other"
+  },
+  {
+   "id": "R15",
+   "title": "The names of an enum out of order",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"two\",\"one\"]]]],[]]]}",
+   "reason": "the names of an enum are not in ascending order"
+  },
+  {
+   "id": "R16",
+   "title": "A number of an enum twice",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[[1,\"one\"],[1,\"two\"]]]]],[]]]}",
+   "reason": "the numbers of an enum are not in ascending order"
+  },
+  {
+   "id": "R17",
+   "title": "A relation among the fields",
+   "canonical": "{\"key\":\"model.Job.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",[\"one\",0]]],[[\"a\",[\"one\",3]],[\"b\",[\"many\",3]]]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+   "reason": "a relation stands only in the relations of a struct"
+  },
+  {
+   "id": "R18",
+   "title": "An answer to be cut down without a model",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":true,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "an answer that can be cut down holds no model"
+  },
+  {
+   "id": "R19",
+   "title": "An empty list of attributes",
+   "canonical": "{\"key\":\"model.Job.create\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",1],\"selectable\":false,\"structs\":[[[[\"id\",\"Uuid\"],[\"ownerId\",\"Uuid\"],[\"title\",\"String\"]],[]],[[[\"id\",\"Uuid\"],[\"ownerId\",\"Uuid\"],[\"title\",\"String\"],[\"tries\",\"Int\"]],[]]],\"unreviewed\":[]}",
+   "reason": "unreviewed is empty or not in ascending order"
+  },
+  {
+   "id": "R20",
+   "title": "An `apart` inside an `apart`",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"apart\",[\"apart\",[\"opt\",\"Int\"]]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
+  },
+  {
+   "id": "R21",
+   "title": "An `apart` inside an `opt`",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",[\"apart\",\"Int\"]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
+  },
+  {
+   "id": "R22",
+   "title": "An `apart` inside a `list`",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"opt\",\"Int\"]],[\"b\",[\"list\",[\"apart\",\"String\"]]]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
+  },
+  {
+   "id": "R23",
+   "title": "One around the field and one inside",
+   "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[[\"y\",[\"struct\",1]],[\"x\",[\"struct\",2]]],[]],[[[\"a\",[\"apart\",[\"opt\",[\"apart\",\"Int\"]]]],[\"b\",\"String\"]],[]],[[[\"j\",[\"opt\",\"Json\"]],[\"k\",[\"enum\",[\"one\",\"two\"]]]],[]]]}",
+   "reason": "apart stands only outermost, around a whole field or the whole answer"
+  }
+ ],
+ "unwritable": [
+  {
+   "id": "W1",
+   "title": "A Decimal with 29 digits after the point",
+   "schema": "procedure f(d: Decimal): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "d": "0.00000000000000000000000000001"
+   },
+   "reason": "Decimal out of range",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"d\",\"Decimal\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "W2",
+   "title": "A Decimal with 40 digits",
+   "schema": "procedure f(d: Decimal): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "d": "123456789012345678901234567890.1234567890"
+   },
+   "reason": "Decimal out of range",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"d\",\"Decimal\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "W3",
+   "title": "A Cuid with a capital letter",
+   "schema": "procedure f(c: Cuid): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "c": "Abc"
+   },
+   "reason": "a reader refuses this: not a cuid",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"c\",\"Cuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "W4",
+   "title": "An Int outside its 16 bits",
+   "schema": "type X {\n  n Int @db.SmallInt\n}\nprocedure f(x: X): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "x": {
+     "n": 40000
+    }
+   },
+   "reason": "integer out of range",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"x\",[\"struct\",1]]],[]],[[[\"n\",[\"Int\",16]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "W5",
+   "title": "No value of a closed enum",
+   "schema": "enum K {\n  a\n  b\n}\nprocedure f(k: K): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "k": "c"
+   },
+   "reason": "no value of this enum",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"k\",[\"enum\",[\"a\",\"b\"]]]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "W6",
+   "title": "A number of an open enum that the writer does not know",
+   "schema": "enum M {\n  Calm = 1\n  @@open\n}\nprocedure f(m: M): Boolean",
+   "op": "POST /$procs/f",
+   "side": "request",
+   "value": {
+    "m": 3
+   },
+   "reason": "a reader refuses this: 3 is no number of this enum on the server",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"Boolean\",\"selectable\":false,\"structs\":[[[[\"m\",[\"enum\",\"open\"]]],[]]]}",
+     "open": [
+      [
+       1
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "W7",
+   "title": "`include_fields` out of order",
+   "schema": "transport rpc\nmodel User {\n  id Int @id\n  name String\n}",
+   "op": "model.User.get",
+   "side": "request",
+   "value": {
+    "computedParams": null,
+    "fields": null,
+    "id": 1,
+    "include": null,
+    "include_fields": [
+     {
+      "fields": [],
+      "relation": "b"
+     },
+     {
+      "fields": [],
+      "relation": "a"
+     }
+    ]
+   },
+   "reason": "the relations of include_fields are not in ascending order",
+   "shapes": [
+    {
+     "key": "model.User.get",
+     "canonical": "{\"key\":\"model.User.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "W8",
+   "title": "A selection of everything",
+   "schema": "transport rpc\nmodel User {\n  id Int @id\n  name String\n}",
+   "op": "model.User.get",
+   "side": "answer",
+   "value": {
+    "id": 1,
+    "name": "Ada"
+   },
+   "selection": {
+    "fields": [
+     "id",
+     "name"
+    ],
+    "include": {}
+   },
+   "reason": "a reader refuses this: a selection of everything is written as whole rows",
+   "shapes": [
+    {
+     "key": "model.User.get",
+     "canonical": "{\"key\":\"model.User.get\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"model\",2],\"selectable\":true,\"structs\":[[[[\"computedParams\",[\"opt\",\"String\"]],[\"fields\",[\"opt\",[\"list\",\"String\"]]],[\"id\",\"Int\"],[\"include\",[\"opt\",[\"list\",\"String\"]]],[\"include_fields\",[\"list\",[\"struct\",1]]]],[]],[[[\"fields\",[\"list\",\"String\"]],[\"relation\",\"String\"]],[]],[[[\"id\",\"Int\"],[\"name\",\"String\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "W9",
+   "title": "A block without items",
+   "schema": "procedure f(): Int[]\n  @stream",
+   "op": "POST /$procs/f",
+   "side": "block",
+   "value": [],
+   "reason": "a reader refuses this: a list that says it has items has none",
+   "shapes": [
+    {
+     "key": "POST /$procs/f",
+     "canonical": "{\"key\":\"POST /$procs/f\",\"kind\":\"stream\",\"request\":[\"struct\",0],\"response\":\"Int\",\"selectable\":false,\"structs\":[[[],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "W10",
+   "title": "A batch of one call",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "value": [
+    {
+     "procedure.getMe": [
+      {}
+     ]
+    }
+   ],
+   "reason": "a reader refuses this: a batch holds at least two calls",
+   "shapes": [
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "W11",
+   "title": "Two neighbouring groups of one operation",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "value": [
+    {
+     "procedure.getMe": [
+      {}
+     ]
+    },
+    {
+     "procedure.getMe": [
+      {}
+     ]
+    }
+   ],
+   "reason": "neighbouring groups of one operation are one group",
+   "shapes": [
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  },
+  {
+   "id": "W12",
+   "title": "An empty idempotency key",
+   "schema": "transport rpc\ntype Pay {\n  amount Decimal\n  payee Uuid\n  payer Uuid\n}\nprocedure getMe(): Pay\nmutation procedure pay(input: Pay): Pay\nprocedure listPays(limit: Int?): Pay[]",
+   "op": null,
+   "side": "batch request",
+   "value": [
+    {
+     "procedure.getMe": [
+      {
+       "input": {},
+       "key": ""
+      },
+      {}
+     ]
+    }
+   ],
+   "reason": "not an idempotency key",
+   "shapes": [
+    {
+     "key": "procedure.getMe",
+     "canonical": "{\"key\":\"procedure.getMe\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[],[]],[[[\"amount\",\"Decimal\"],[\"payee\",\"Uuid\"],[\"payer\",\"Uuid\"]],[]]]}",
+     "open": []
+    }
+   ]
+  }
+ ]
+}

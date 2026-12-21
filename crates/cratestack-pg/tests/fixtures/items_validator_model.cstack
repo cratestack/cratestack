@@ -1,0 +1,21 @@
+// `@items(max: n)` on a model's list column: enforced on the create and
+// update inputs, before `@allow`, as `@length` is.
+
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+
+auth Operator {
+  id Int
+}
+
+model Basket {
+  id Int @id
+  labels String[] @items(max: 3)
+  counts Int[] @items(max: 1)
+
+  @@allow("read", auth() != null)
+  @@allow("create", auth() != null)
+  @@allow("update", auth() != null)
+}

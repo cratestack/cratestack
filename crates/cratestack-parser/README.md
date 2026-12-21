@@ -107,7 +107,10 @@ See [Field Attributes](https://cratestack.dev/reference/field-attributes) for th
 - `@length`, `@range`, `@email`, `@regex`, `@uri`, `@iso4217` (validators: enforced on a model's create and
   update inputs, on the `type`s and `model`s a procedure takes as arguments, and on a `@computed`
   field's `?computedParams=`; refused on a `type` no client input reaches)
+- `@items(max: n)` (the same validator family, for a list field: at most `n` items)
 - `@db_enforce` (the validators `@range`, `@length`, `@iso4217` as a `CHECK`; refused beside none of them)
+- `@share` (a procedure), `@@share` (a model): the other packed answer, no effect on any request until packed is served; `transport rpc packed` switches packed on and asks every operation that answers a list for one of the two
+- `@no_share`, `@@no_share` (show in the wire shape that `cratestack contract shape` prints; no effect on any body until packed bodies are served; like any schema edit they move `SCHEMA_SHA256`, so an older embedded store is refused by `bootstrap` and emptied by `bootstrap_or_reset`)
 - `@@allow(action, expr)`, `@@deny(action, expr)`
 - `@@audit`, `@@soft_delete`
 - `@@emit(created, updated, deleted)`
