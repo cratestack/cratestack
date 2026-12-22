@@ -1,6 +1,9 @@
 //! `BigInt` through the real `JsonCodec` (ADR 0019 D2): a JSON string on the
 //! way out, a canonical JSON string and nothing else on the way in, and a
-//! decode error whose `detail()` names the field.
+//! decode error whose `detail()` names the field (with the default
+//! `field-paths` feature; without it the same wording minus the path, see
+//! `field_paths_off.rs`).
+#![cfg(feature = "field-paths")]
 
 use cratestack_codec_json::JsonCodec;
 use cratestack_core::{BigInt, CratestackCodec, CratestackError};

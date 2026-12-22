@@ -24,7 +24,7 @@ workspace = true
 # and content-negotiation fallback but production deployments that
 # treat JSON as a misconfiguration may want to disable it so a
 # stray `application/json` response surfaces as a hard codec error.
-default = ["codec-json", "decimal-rust-decimal", "cbor-field-paths"]
+default = ["codec-json", "decimal-rust-decimal", "cbor-field-paths", "json-field-paths"]
 codec-json = ["dep:cratestack-codec-json"]
 # Pluggable HTTP transport (cratestack#926). Off by default and additive:
 # with it off the crate's dependency graph is byte-for-byte what it was —
@@ -85,6 +85,11 @@ cose = ["dep:cratestack-cose", "dep:base64"]
 # On by default; a web build that never shows error details turns it off to
 # drop the path-tracking code from its wasm.
 cbor-field-paths = ["cratestack-codec-cbor/field-paths"]
+# Field names in JSON decode error details (`cratestack-codec-json/field-paths`).
+# On by default; a web build that never shows error details turns it off to
+# drop the path-tracking code from its wasm. Weak: it turns nothing on unless
+# `codec-json` is on.
+json-field-paths = ["cratestack-codec-json?/field-paths"]
 decimal-rust-decimal = [
     "cratestack-core/decimal-rust-decimal",
     "cratestack-codec-cbor/decimal-rust-decimal",

@@ -36,7 +36,7 @@ decimal-bigdecimal = [
 axum = { workspace = true, features = ["ws"] }
 cratestack-core.workspace = true
 cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
-cratestack-codec-json.workspace = true
+cratestack-codec-json = { workspace = true, features = ["field-paths"] }
 futures-util.workspace = true
 http.workspace = true
 serde.workspace = true

@@ -296,7 +296,7 @@ axum.workspace = true
 # check --all-targets` (verified: it does, tripping the mutual-exclusion
 # `compile_error!`).
 cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
-cratestack-codec-json.workspace = true
+cratestack-codec-json = { workspace = true, features = ["field-paths"] }
 cratestack-migrate.workspace = true
 # cratestack#1037: validates the generated JSON Schemas for models against
 # serde's real output in `tests/json_schema_models.rs`. Dev-only, so the

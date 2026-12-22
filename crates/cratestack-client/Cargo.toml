@@ -27,7 +27,7 @@ name = "cratestack"
 path = "src/lib.rs"
 
 [features]
-default = ["decimal-rust-decimal", "codec-json", "cbor-field-paths"]
+default = ["decimal-rust-decimal", "codec-json", "cbor-field-paths", "json-field-paths"]
 # Same rationale as `cratestack-api`'s same-named feature: this crate never
 # depends on `cratestack-sqlx`, under any feature, so `decimal-rust-decimal`
 # only ever needs to forward to `cratestack-core`, `cratestack-sql`, and
@@ -56,6 +56,10 @@ codec-json = ["cratestack-client-rust/codec-json"]
 # decode error details. On by default; a browser client that never shows them
 # turns it off (`default-features = false`) to drop the path-tracking code.
 cbor-field-paths = ["cratestack-client-rust/cbor-field-paths"]
+# Forwards `cratestack-client-rust`'s `json-field-paths`: field names in JSON
+# decode error details. On by default; a browser client that never shows them
+# turns it off (`default-features = false`) to drop the path-tracking code.
+json-field-paths = ["cratestack-client-rust/json-field-paths"]
 # Forwards `cratestack-client-rust`'s pluggable HTTP transport
 # (cratestack#926) so a consumer reaching this facade can hand the
 # generated client a `reqwest_middleware::ClientWithMiddleware` —

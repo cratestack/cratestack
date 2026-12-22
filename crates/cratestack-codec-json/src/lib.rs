@@ -28,17 +28,35 @@ impl CratestackCodec for JsonCodec {
         })
     }
 
-    /// Same as `serde_json::from_slice` (including its trailing-data check),
-    /// wrapped in `serde_path_to_error` so the error's detail names the field
-    /// that failed (`failed to decode JSON body: amountE8: invalid type ...`).
-    /// The public message of `CratestackError::Codec` stays generic; the path
-    /// reaches operators through `detail()` only.
+    /// Same as `serde_json::from_slice` (including its trailing-data check).
+    /// With the default `field-paths` feature the decode is wrapped in
+    /// `serde_path_to_error`, so the error's detail names the field that
+    /// failed (`failed to decode JSON body: amountE8: invalid type ...`).
+    /// Without it the detail has the same wording minus the path. The public
+    /// message of `CratestackError::Codec` stays generic; the path reaches
+    /// operators through `detail()` only.
     fn decode<T: for<'de> Deserialize<'de>>(&self, bytes: &[u8]) -> Result<T, CratestackError> {
         let mut deserializer = serde_json::Deserializer::from_slice(bytes);
-        let value = serde_path_to_error::deserialize(&mut deserializer).map_err(decode_error)?;
+        let value = deserialize_value(&mut deserializer)?;
         deserializer.end().map_err(decode_error)?;
         Ok(value)
     }
+}
+
+/// With `field-paths`, the error names the field that failed.
+#[cfg(feature = "field-paths")]
+fn deserialize_value<'de, T: Deserialize<'de>>(
+    deserializer: &mut serde_json::Deserializer<serde_json::de::SliceRead<'de>>,
+) -> Result<T, CratestackError> {
+    serde_path_to_error::deserialize(deserializer).map_err(decode_error)
+}
+
+/// Without `field-paths`, the same wording minus the path.
+#[cfg(not(feature = "field-paths"))]
+fn deserialize_value<'de, T: Deserialize<'de>>(
+    deserializer: &mut serde_json::Deserializer<serde_json::de::SliceRead<'de>>,
+) -> Result<T, CratestackError> {
+    T::deserialize(deserializer).map_err(decode_error)
 }
 
 fn decode_error(error: impl std::fmt::Display) -> CratestackError {
