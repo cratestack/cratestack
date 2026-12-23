@@ -435,7 +435,7 @@ expect_cbor_paths() { # $1 yes|no, $2 label, rest: cargo tree selector
   if ! tree=$(cbor_paths "$@"); then
     fail "cargo tree for $label failed"
     echo "$tree" | tail -20 >&2
-  elif grep -q 'cratestack-codec-cbor' <<<"$tree"; then
+  elif grep -q "${CODEC:-cratestack-codec-cbor}" <<<"$tree"; then
     [[ "$want" == yes ]] && echo "ok: $label keeps field paths" || fail "$label still has field paths"
   else
     [[ "$want" == no ]] && echo "ok: $label has no field paths" || fail "$label lost field paths"
@@ -446,6 +446,12 @@ for pkg in cratestack-client-rust cratestack-client cratestack-sqlite cratestack
 done
 expect_cbor_paths no "cratestack-client-rust without cbor-field-paths" -p cratestack-client-rust --no-default-features --features decimal-rust-decimal
 expect_cbor_paths no "cratestack-client without cbor-field-paths" -p cratestack-client --no-default-features --features decimal-rust-decimal
+# The JSON codec's edge is the same, behind `json-field-paths`. `codec-json` stays on, so the JSON codec is in the tree and only the wrapper goes.
+for pkg in cratestack-client-rust cratestack-client cratestack-sqlite cratestack-pg cratestack-api; do
+  CODEC=cratestack-codec-json expect_cbor_paths yes "$pkg json codec (default features)" -p "$pkg"
+done
+CODEC=cratestack-codec-json expect_cbor_paths no "cratestack-client-rust without json-field-paths" -p cratestack-client-rust --no-default-features --features decimal-rust-decimal,codec-json
+CODEC=cratestack-codec-json expect_cbor_paths no "cratestack-client without json-field-paths" -p cratestack-client --no-default-features --features decimal-rust-decimal,codec-json
 
 if [[ "$FAILED" -ne 0 ]]; then
   echo

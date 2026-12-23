@@ -59,7 +59,7 @@ decimal-bigdecimal = [
 [dependencies]
 cratestack-codec-cbor = { workspace = true, default-features = false, features = ["field-paths"] }
 # Compact wire keys (`CompactKeys`): the JSON transcoder.
-cratestack-codec-json = { workspace = true, default-features = false }
+cratestack-codec-json = { workspace = true, default-features = false, features = ["field-paths"] }
 cratestack-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true

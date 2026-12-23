@@ -88,7 +88,7 @@ cratestack-cose = { workspace = true, optional = true }
 # the only two that pull `cratestack-axum`, already depend on both codec
 # crates unconditionally. Layering-legal both ways (L2 -> L4, ADR 0014).
 cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
-cratestack-codec-json.workspace = true
+cratestack-codec-json = { workspace = true, features = ["field-paths"] }
 # ADR 0015 slices 1 and 2: `IdempotencyLayer` and `RateLimitLayer` are now
 # thin adapters over the L3 `OpExecutor`. L4 -> L3 is a legal direction (ADR 0014), and this pulls
 # nothing new into any facade's graph — `cratestack-exec` depends on

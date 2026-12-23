@@ -48,7 +48,7 @@ client = ["dep:url", "dep:rustls-native-certs", "tokio/net"]
 [dependencies]
 cratestack-core.workspace = true
 cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
-cratestack-codec-json.workspace = true
+cratestack-codec-json = { workspace = true, features = ["field-paths"] }
 futures-util.workspace = true
 http.workspace = true
 serde.workspace = true
