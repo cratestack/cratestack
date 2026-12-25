@@ -40,7 +40,7 @@ pub enum ClaimsError {
     Signer(#[source] CratestackError),
     /// The caller's inputs or signer are wrong, whatever the message: a MAC
     /// signer, a `kid` that is not 8 bytes, an empty or oversized `typ`,
-    /// `aud` or `cti`, or a signature of the wrong length.
+    /// `iss`, `sub`, `aud` or `cti`, or a signature of the wrong length.
     #[error("claim object misuse: {0}")]
     Misuse(&'static str),
 }

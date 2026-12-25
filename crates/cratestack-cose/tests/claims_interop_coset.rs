@@ -34,8 +34,24 @@ fn claim_sets() -> Vec<CwtClaims> {
             ..CwtClaims::default()
         },
         CwtClaims {
+            iss: Some("issuer-1".to_owned()),
+            sub: Some("subject-1".to_owned()),
+            nbf: Some(1_790_000_100),
+            ..CwtClaims::default()
+        },
+        CwtClaims {
             aud: Some("vaam".to_owned()),
             exp: Some(1_790_003_600),
+            iat: Some(1_790_000_000),
+            cti: Some(vec![0xa5; 16]),
+            ..CwtClaims::default()
+        },
+        CwtClaims {
+            iss: Some("issuer-1".to_owned()),
+            sub: Some("subject-1".to_owned()),
+            aud: Some("vaam".to_owned()),
+            exp: Some(1_790_003_600),
+            nbf: Some(1_790_000_100),
             iat: Some(1_790_000_000),
             cti: Some(vec![0xa5; 16]),
         },
@@ -46,11 +62,20 @@ fn claim_sets() -> Vec<CwtClaims> {
 fn claims_value(claims: &CwtClaims) -> Option<Value> {
     let int = |n: u64| Value::Integer(n.into());
     let mut entries = Vec::new();
+    if let Some(iss) = &claims.iss {
+        entries.push((int(1), Value::Text(iss.clone())));
+    }
+    if let Some(sub) = &claims.sub {
+        entries.push((int(2), Value::Text(sub.clone())));
+    }
     if let Some(aud) = &claims.aud {
         entries.push((int(3), Value::Text(aud.clone())));
     }
     if let Some(exp) = claims.exp {
         entries.push((int(4), int(exp)));
+    }
+    if let Some(nbf) = claims.nbf {
+        entries.push((int(5), int(nbf)));
     }
     if let Some(iat) = claims.iat {
         entries.push((int(6), int(iat)));

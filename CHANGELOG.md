@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### CWT claims: `CwtClaims` gains `iss`, `sub` and `nbf` (RFC 8392 claims 1, 2 and 5)
+
+**Additive; no breaking change.** `CwtClaims` now carries `iss` (1), `sub` (2) and `nbf` (5) next to `aud`, `exp`, `iat` and `cti`. The protected CWT-claims map (label 15) is still written and read in ascending label order; the strict header parser now accepts from one up to seven claims, where it accepted at most four before, and refuses any duplicate or out-of-order label. `MAX_ISS_LEN` and `MAX_SUB_LEN` (256 bytes of UTF-8 each) are new public constants, with the same non-empty and length checks `aud` already had. As before, no claim is interpreted here: `exp`/`nbf`/`iat` are not compared with a clock and `iss`/`sub`/`aud`/`cti` are not checked against expectations — that stays with the caller of `open_claims`.
+
+- **Tests:** `crates/cratestack-cose/tests/claims.rs`, `claims_interop_coset.rs` and `claims_malformed.rs` (RFC 8392 round-trip, interop and malformed/duplicate/out-of-order cases).
+
 ### Additive: `field-paths`, the JSON codec's field names in error details, can be turned off
 
 **Additive; on by default, so nothing changes unless a consumer opts out.** `cratestack-codec-json` gains the default-on feature `field-paths`, the same switch `cratestack-codec-cbor` has. It gates the `serde_path_to_error` wrapper around `JsonCodec::decode`, which exists only to name the failing field in `CratestackError::Codec`'s `detail()`. The wrapper is instantiated once for each type that is decoded, so in a client with many generated types it is a large part of the binary: measured on a browser build with `codec-json` on, dropping it made the wasm module 38.6 KB smaller gzipped (338 KB raw). `cratestack-client-rust` forwards it as the default-on `json-field-paths` (weak: it turns nothing on unless `codec-json` is on), and the `cratestack-client` facade forwards that again under the same name. A browser client sets `default-features = false` and re-selects the other defaults. Decoding, the trailing-data check and the error wording are the same; the detail loses only the path (`failed to decode JSON body: <error>` instead of `failed to decode JSON body: amountE8: <error>`). The server facades, `cratestack-sqlite` and the binding crates keep `field-paths` on through their own dependency edge.

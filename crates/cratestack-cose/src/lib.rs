@@ -112,8 +112,8 @@ pub use chain_verify::{
     ChainEnd, ChainError, ChainFrame, ChainVerifier, Checkpoint, ResumeCheckpoint,
 };
 pub use claims::{
-    ClaimsError, CwtClaims, MAX_AUD_LEN, MAX_CTI_LEN, MAX_TYP_LEN, OpenedClaims, open_claims,
-    sign_claims,
+    ClaimsError, CwtClaims, MAX_AUD_LEN, MAX_CTI_LEN, MAX_ISS_LEN, MAX_SUB_LEN, MAX_TYP_LEN,
+    OpenedClaims, open_claims, sign_claims,
 };
 /// Defined in `cratestack-core` since the cratestack#1006 API review (so
 /// the axum layer's `envelope` feature needs no COSE crate), and
