@@ -119,7 +119,7 @@ cratestack-client-rust.workspace = true
 cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
 # Compact wire keys (`cbor::compact`): the JSON transcoder. Plain `serde_json`
 # text over the bridge needs no codec feature, so it is always linked.
-cratestack-codec-json = { workspace = true, default-features = false }
+cratestack-codec-json = { workspace = true, default-features = false, features = ["field-paths"] }
 cratestack-core.workspace = true
 # `cose` only: the envelope behind `src/cose/`. `bytes` is the type its
 # open methods take.

@@ -186,7 +186,7 @@ ed25519-dalek.workspace = true
 # conflict with `--features decimal-bigdecimal` under `cargo test`/`cargo
 # check --all-targets`.
 cratestack-codec-cbor = { workspace = true, features = ["field-paths"] }
-cratestack-codec-json.workspace = true
+cratestack-codec-json = { workspace = true, features = ["field-paths"] }
 # The keystore stand-in of `tests/cose_client_*.rs`: a P-256 key that answers
 # with a DER signature, as Android and iOS keystores do. Dev-only, so the
 # facade's normal graph is untouched (CI's "COSE crates absent" step).
