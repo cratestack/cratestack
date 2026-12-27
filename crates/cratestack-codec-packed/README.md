@@ -4,10 +4,12 @@ The packed wire format: bodies that hold values and no names. The contract says
 which value comes where, so no field name and no type mark travels. A
 wire-shape digest says which contract a body was written for.
 
-**This crate is not in use.** Nothing depends on it, it is not published
-(`publish = false`), and no request is read or written with it yet. It stands
-alone, with no other crate of the workspace as a dependency, so it can land and
-change without touching anyone.
+A schema with `transport rpc packed` or `transport rest packed` uses it: the
+generated servers and the generated Rust client read and write
+`application/vnd.cratestack.packed` through `cratestack-codec-cbor`, whose
+`packed` module turns a packed body into the CBOR that a handler reads, and back.
+This crate has no other crate of the workspace as a dependency. The generated
+code does not use `read_batch` and `write_batch` yet: a batch is not packed.
 
 ## What it holds
 

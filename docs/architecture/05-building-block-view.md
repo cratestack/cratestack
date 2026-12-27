@@ -40,7 +40,8 @@ The dependency flow is roughly: **parser → core/policy/sql → macros → back
   which share `cratestack_core::subscription_wire`.
 - Clients: `cratestack-client-rust`, `-dart`, `-typescript`, `-flutter`, plus client state stores
   (`-store-sqlite`, `-store-redis`).
-- Codecs: `cratestack-codec-cbor` (default wire format), `cratestack-codec-json`.
+- Codecs: `cratestack-codec-cbor` (default wire format), `cratestack-codec-json`, and
+  `cratestack-codec-packed` (values by position, behind `transport rpc packed`).
 - Native bindings: `cratestack-cbor-napi` — napi-rs Node addon wrapping `cratestack-codec-cbor` for
   `@cratestack/cbor-node` (`packages/cratestack-cbor-node`, issue #286). `publish = false` (ships
   only as a compiled `.node` addon inside the npm package, never as a Cargo dependency).

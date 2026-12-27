@@ -47,6 +47,8 @@ let client = CratestackClient::new(ClientConfig::new(base_url), CborCodec);
 
 The `application/cbor-seq` framing (`CBOR_SEQUENCE_CONTENT_TYPE` in `cratestack-axum`) is used for `@stream` procedure responses — generated routers emit genuinely incremental cbor-seq framing for those today. This crate's own `CborCodec`, though, only implements single-item encode/decode; the sequence framing lives in `cratestack-axum` instead.
 
+The `packed` module turns a packed body (`cratestack-codec-packed`) into named CBOR and back, for the generated servers and the Rust client.
+
 ## See Also
 
 - [Transport Architecture](https://cratestack.dev/architecture/transport-architecture)

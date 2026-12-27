@@ -119,6 +119,7 @@ let expr: QueryExpr = parse_filter_expression("published = true AND authorId = '
 | `application/cbor`      | CBOR single item            |
 | `application/json`      | JSON single item            |
 | `application/cbor-seq`  | CBOR sequence — used for `@stream` procedure responses |
+| `application/vnd.cratestack.packed` | Values by position, for a schema with `transport rpc packed` or `transport rest packed` |
 
 ## See Also
 

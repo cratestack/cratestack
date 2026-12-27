@@ -5,7 +5,7 @@
 //! means this: it changes the wire shape (the `apart` node that
 //! `cratestack contract shape` prints). Like every attribute it is also part of the
 //! schema's own digest (`SCHEMA_SHA256`), so adding one moves that digest. It changes
-//! no byte of any body until packed bodies are served, and it is no check, no policy
+//! no byte of a body that is not packed, and it is no check, no policy
 //! and no validator. So it stands where a shape holds it:
 //!
 //! | Attribute | Where | Reader |
