@@ -1,5 +1,34 @@
 ## Unreleased
 
+## 0.26.0 (2026-12-27)
+
+The Dart package's own code did not change; its version stays in lockstep with the
+CrateStack workspace. The native and web libraries it ships are built from that
+workspace. The notes below list what a Dart app can meet on its server.
+
+### Older clients keep working when an id becomes a `Uuid`
+
+A server may now change a `String` to a `Uuid` or a `DateTime` in a procedure or a
+`type` without cutting off the apps of its contract lock (#1615). An installed app
+goes on reading the text it was built for. Regenerate the client to get the new type.
+
+### Packed bodies, for Rust clients
+
+A schema with `transport rpc packed` or `transport rest packed` serves bodies that
+hold values and no names (#1615, #1603). The Dart generator accepts such a schema and
+writes the same client as without the word: Dart goes on sending and reading CBOR.
+In such a schema every operation that answers a list says `@share` or `@no_share`
+(#1602, #1603).
+
+### Schema and signing
+
+- `@items(max: n)` limits how many items a list field holds, and `@length` on a list
+  field is refused (#1601).
+- `transport rpc cbor_only` serves no JSON route, and the generated clients keep
+  their subscriptions on CBOR (#1577).
+- `cratestack contract shape` prints the wire shape of each operation (#1600).
+- The signed CWT claims can carry `iss`, `sub` and `nbf` (#1592).
+
 ## 0.25.0 (2026-12-18)
 
 This release is mostly workspace work: signed and resumable streams, composite

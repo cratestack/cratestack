@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.26.0 (2026-12-27)
+
 ### Additive: packed bodies are served, and the generated Rust client speaks them
 
 **Additive; a schema without the word `packed` is unchanged, and no other body changes.** A schema with `transport rpc packed` or `transport rest packed` serves `application/vnd.cratestack.packed` beside every encoding it served before: values by position, with no field names and no type marks. The shape comes from the contract, and `Cratestack-Contract` names it by the first 8 bytes of the wire-shape digest.
