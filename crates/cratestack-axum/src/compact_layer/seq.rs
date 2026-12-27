@@ -1,9 +1,8 @@
-//! Compacting a `cbor-seq` body item by item.
+//! Rewriting a `cbor-seq` body item by item.
 
 use axum::body::{Body, Bytes};
 use bytes::BytesMut;
 use cratestack_codec_cbor::CborCodec;
-use cratestack_codec_cbor::compact::cbor_to_compact;
 use cratestack_core::compact::{KeyNode, KeyTables};
 use cratestack_core::rpc::RPC_STREAM_ERROR_TAG;
 use cratestack_core::{CratestackError, MAX_RESPONSE_REBUFFER_BYTES};
@@ -17,11 +16,15 @@ use crate::transport::encode_error_sentinel;
 
 type Source = BoxStream<'static, Result<Bytes, axum::Error>>;
 
+/// `cbor_to_compact`, or `cbor_uuids_to_text`.
+type Rewrite = fn(&KeyTables, &KeyNode, &[u8]) -> Result<Vec<u8>, CratestackError>;
+
 struct State {
     source: Source,
     buffer: BytesMut,
     tables: Arc<KeyTables>,
     node: KeyNode,
+    rewrite: Rewrite,
     /// The rest of the body is forwarded as it is (malformed framing).
     raw: bool,
     done: bool,
@@ -53,13 +56,19 @@ fn front(buffer: &[u8]) -> Front {
     }
 }
 
-/// `body` with every item rewritten to integer keys under `node`.
-pub(super) fn compact_sequence(body: Body, tables: Arc<KeyTables>, node: KeyNode) -> Body {
+/// `body` with every item but the in-band error rewritten under `node`.
+pub(super) fn rewrite_sequence(
+    body: Body,
+    tables: Arc<KeyTables>,
+    node: KeyNode,
+    rewrite: Rewrite,
+) -> Body {
     let state = State {
         source: body.into_data_stream().boxed(),
         buffer: BytesMut::new(),
         tables,
         node,
+        rewrite,
         raw: false,
         done: false,
     };
@@ -84,13 +93,13 @@ async fn next(mut state: State) -> Option<(Result<Bytes, io::Error>, State)> {
                 let out = if error {
                     item.freeze()
                 } else {
-                    match cbor_to_compact(&state.tables, &state.node, &item) {
+                    match (state.rewrite)(&state.tables, &state.node, &item) {
                         Ok(compact) => Bytes::from(compact),
                         Err(_) => {
                             state.done = true;
                             Bytes::from(encode_error_sentinel(
                                 &CborCodec,
-                                &CratestackError::Internal("compact the stream item".to_owned()),
+                                &CratestackError::Internal("rewrite the stream item".to_owned()),
                             ))
                         }
                     }

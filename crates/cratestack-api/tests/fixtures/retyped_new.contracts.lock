@@ -1,0 +1,439 @@
+{
+  "format": 1,
+  "domain": "cratestack/op-contract/v1",
+  "contracts": {
+    "56f120153a44fb8ed50982f8e50e1fcf2b24a702c4872aba664a2a5d7147e3b9": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "at",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "parent",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "tags",
+                "ty": {
+                  "arity": "list",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.one",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "id",
+            "ty": {
+              "arity": "required",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "String"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "query",
+        "name": "one",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "6555b54de30d4b5123f6bc390c3316b75922437b6b0e58bd0d7cb0c7f5c02976": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "at",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "parent",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "tags",
+                "ty": {
+                  "arity": "list",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.all",
+      "kind": "sequence",
+      "model": null,
+      "procedure": {
+        "args": [],
+        "attributes": [],
+        "kind": "query",
+        "name": "all",
+        "return_type": {
+          "arity": "list",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "82e0a14bdc16d98869c02211e1921bdba14927f9c992a89768da347cdd1e624f": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "at",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "parent",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "tags",
+                "ty": {
+                  "arity": "list",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          },
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "items",
+                "ty": {
+                  "arity": "list",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Note"
+                }
+              }
+            ],
+            "name": "Notes"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.nested",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "ids",
+            "ty": {
+              "arity": "list",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "String"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "query",
+        "name": "nested",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Notes"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "e779df1c73237d0251a0556b2a40653ce7da49560f09a60730e7b06a2453adf2": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "at",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "parent",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "tags",
+                "ty": {
+                  "arity": "list",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.feed",
+      "kind": "sequence",
+      "model": null,
+      "procedure": {
+        "args": [],
+        "attributes": [
+          "@stream"
+        ],
+        "kind": "query",
+        "name": "feed",
+        "return_type": {
+          "arity": "list",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "ff66105777a20946525beb8121a574d6cb6017dca17e877b01eb25e99958707a": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.bare",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [],
+        "attributes": [],
+        "kind": "query",
+        "name": "bare",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "String"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    }
+  },
+  "generations": [
+    {
+      "client_contract": "f57bb7076ce59e8edf5b0443bf11fc68d86bb0e0de4fdbbcf93a987eaabf34fb",
+      "locked_at": "2026-12-27",
+      "note": "texts",
+      "ops": {
+        "procedure.all": "6555b54de30d4b5123f6bc390c3316b75922437b6b0e58bd0d7cb0c7f5c02976",
+        "procedure.bare": "ff66105777a20946525beb8121a574d6cb6017dca17e877b01eb25e99958707a",
+        "procedure.feed": "e779df1c73237d0251a0556b2a40653ce7da49560f09a60730e7b06a2453adf2",
+        "procedure.nested": "82e0a14bdc16d98869c02211e1921bdba14927f9c992a89768da347cdd1e624f",
+        "procedure.one": "56f120153a44fb8ed50982f8e50e1fcf2b24a702c4872aba664a2a5d7147e3b9"
+      }
+    }
+  ]
+}

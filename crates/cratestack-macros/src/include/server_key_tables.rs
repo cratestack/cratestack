@@ -9,7 +9,7 @@ use quote::quote;
 use syn::LitStr;
 
 use cratestack_core::compact::KeyTables;
-use cratestack_core::{ContractLock, Schema, digest_hex};
+use cratestack_core::{ContractLock, Schema, digest_hex, op_contract_json};
 
 /// `schema`'s tables, with the locked contracts of `accepted` added when a
 /// `lock` is given. A locked op the current schema no longer has (`batch`
@@ -24,9 +24,11 @@ pub(super) fn build(
         return Ok(tables);
     };
     for (op, digests) in accepted {
-        if !tables.ops.iter().any(|keys| &keys.op == op) {
+        let Some(current) = op_contract_json(schema, op)
+            .and_then(|json| serde_json::from_str::<serde_json::Value>(&json).ok())
+        else {
             continue;
-        }
+        };
         for digest in digests {
             if tables.find_digest(op, digest).is_some() {
                 continue;
@@ -34,12 +36,14 @@ pub(super) fn build(
             let Some(contract) = lock.contracts.get(&digest_hex(digest)) else {
                 continue;
             };
-            tables.add_contract(*digest, contract).map_err(|error| {
-                syn::Error::new(
-                    span.span(),
-                    format!("the locked contract of `{op}` has no compact key table: {error}"),
-                )
-            })?;
+            tables
+                .add_locked_contract(*digest, contract, &current)
+                .map_err(|error| {
+                    syn::Error::new(
+                        span.span(),
+                        format!("the locked contract of `{op}` has no compact key table: {error}"),
+                    )
+                })?;
         }
     }
     Ok(tables)

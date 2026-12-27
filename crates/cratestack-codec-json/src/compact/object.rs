@@ -23,7 +23,7 @@ impl Scan<'_> {
                 None,
             ),
             KeyNode::Page(inner) => (None, Some(KeyNode::List(inner.clone()))),
-            KeyNode::List(_) | KeyNode::Opaque => return self.copy(out),
+            KeyNode::List(_) | KeyNode::Opaque | KeyNode::Text => return self.copy(out),
         };
         self.expect(b'{')?;
         out.push(b'{');

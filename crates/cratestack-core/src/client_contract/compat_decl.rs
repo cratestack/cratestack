@@ -4,7 +4,7 @@
 
 use super::attrs::attribute_name;
 use super::compat_enum::enum_decl;
-use super::compat_op::{Directions, attributes, show, widens};
+use super::compat_op::{Directions, attributes, reads_as, show, widens};
 use super::owned::{Decl, Field, Kind, OpContract};
 
 pub(super) fn closure(old: &OpContract, new: &OpContract, reasons: &mut Vec<String>) {
@@ -42,7 +42,14 @@ fn decl(
     for was in &old.fields {
         let at = format!("`{}.{}`", old.name, was.name);
         match new.fields.iter().find(|f| f.name == was.name) {
-            Some(now) => field(&at, was, now, dirs.input_only(&old.name), reasons),
+            Some(now) => {
+                let same = match kind {
+                    // A model's field is also a column and a filter (`id__startsWith`).
+                    Kind::Model | Kind::View => was.ty == now.ty,
+                    Kind::Type => reads_as(&was.ty, &now.ty),
+                };
+                field(&at, was, now, same, dirs.input_only(&old.name), reasons);
+            }
             None => reasons.push(format!(
                 "{at} was removed: an old peer still sends or reads it"
             )),
@@ -74,8 +81,15 @@ fn decl(
     }
 }
 
-fn field(at: &str, old: &Field, new: &Field, input_only: bool, reasons: &mut Vec<String>) {
-    if old.ty != new.ty && !(input_only && widens(&old.ty, &new.ty)) {
+fn field(
+    at: &str,
+    old: &Field,
+    new: &Field,
+    same: bool,
+    input_only: bool,
+    reasons: &mut Vec<String>,
+) {
+    if !same && !(input_only && widens(&old.ty, &new.ty)) {
         reasons.push(format!(
             "{at} changed from {} to {}",
             show(&old.ty),
@@ -83,4 +97,32 @@ fn field(at: &str, old: &Field, new: &Field, input_only: bool, reasons: &mut Vec
         ));
     }
     attributes(at, &old.attributes, &new.attributes, reasons);
+}
+
+/// An answer in a `CursorPage` keeps its names, so no key table says where
+/// its texts are, and a new `Uuid` would reach an old client as bytes.
+pub(super) fn cursor_page(old: &OpContract, new: &OpContract, reasons: &mut Vec<String>) {
+    let (old, new) = (type_names(old), type_names(new));
+    let count = |names: &[&str], name: &str| names.iter().filter(|n| **n == name).count();
+    if old.contains(&"CursorPage") && count(&new, "Uuid") > count(&old, "Uuid") {
+        reasons.push(
+            "a new `Uuid` in an op that names `CursorPage`: an old client would read bytes as text"
+                .to_owned(),
+        );
+    }
+}
+
+/// Every type name of the op: its arguments, its return type, its fields.
+fn type_names(op: &OpContract) -> Vec<&str> {
+    let mut names = Vec::new();
+    if let Some(procedure) = &op.procedure {
+        procedure.args.iter().for_each(|a| a.ty.names(&mut names));
+        procedure.return_type.names(&mut names);
+    }
+    for kind in Kind::ALL {
+        for field in op.closure.decls(kind).iter().flat_map(|d| &d.fields) {
+            field.ty.names(&mut names);
+        }
+    }
+    names
 }

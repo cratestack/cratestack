@@ -1,0 +1,36 @@
+// A `String` that became a `Uuid` or a `DateTime` (new side), for
+// `tests/compact_retyped.rs`: an older client keeps reading text.
+
+transport rpc
+
+datasource db {
+  provider = "none"
+}
+
+type Note {
+  id Uuid
+  parent Uuid?
+  tags Uuid[]
+  at DateTime
+  title String
+}
+
+type Notes {
+  items Note[]
+}
+
+procedure one(id: Uuid): Note
+  @allow(auth() != null || auth() == null)
+
+procedure all(): Note[]
+  @allow(auth() != null || auth() == null)
+
+procedure nested(ids: Uuid[]): Notes
+  @allow(auth() != null || auth() == null)
+
+procedure bare(): Uuid
+  @allow(auth() != null || auth() == null)
+
+procedure feed(): Note[]
+  @stream
+  @allow(auth() != null || auth() == null)

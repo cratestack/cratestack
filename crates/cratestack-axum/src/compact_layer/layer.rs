@@ -13,6 +13,9 @@ use super::service::CompactService;
 pub struct CompactLayer {
     pub(super) tables: Arc<KeyTables>,
     pub(super) body_limit: usize,
+    /// Whether a table of an older contract marks texts
+    /// ([`KeyNode::Text`](cratestack_core::compact::KeyNode::Text)).
+    pub(super) texts: bool,
 }
 
 impl CompactLayer {
@@ -20,6 +23,7 @@ impl CompactLayer {
     /// body and the named body it expands to (pass the router's own limit).
     pub fn new(tables: KeyTables, body_limit_bytes: usize) -> Self {
         Self {
+            texts: tables.has_texts(),
             tables: Arc::new(tables),
             body_limit: body_limit_bytes,
         }

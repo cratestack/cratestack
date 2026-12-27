@@ -17,6 +17,9 @@
 //!   peer's table predates it); from compact, an integer key becomes its
 //!   field name and one past the table is an **error**, while a text key
 //!   passes through (mixed maps are accepted).
+//! - `Text`: a 16-byte string becomes the hyphenated text of the `Uuid`
+//!   ([`cbor_uuids_to_text`] does that alone, with the names kept); any other
+//!   value is copied.
 //! - `List`: every element follows the inner node.
 //! - `Page`: the wrapper's keys stay named and only `items` follows
 //!   `List(inner)`.
@@ -35,6 +38,7 @@ mod tests;
 mod tests_shapes;
 #[cfg(test)]
 mod tests_support;
+mod uuid_text;
 
 /// Deepest container nesting a rewrite follows before refusing the body.
 const MAX_DEPTH: usize = 128;
@@ -43,6 +47,8 @@ const MAX_DEPTH: usize = 128;
 enum Mode {
     ToCompact,
     FromCompact,
+    /// Names stay and nothing is dropped; only the `Text` nodes are written.
+    Texts,
 }
 
 /// Rewrites a named CBOR body's field names to integer keys.
@@ -65,6 +71,17 @@ pub fn cbor_from_compact(
     compact: &[u8],
 ) -> Result<Vec<u8>, CratestackError> {
     rewrite(tables, node, compact, Mode::FromCompact)
+}
+
+/// Writes each `Uuid` that `node` marks as [`KeyNode::Text`] as its text and
+/// keeps the rest of a named CBOR body, for a client of an older contract
+/// that does not speak compact keys.
+pub fn cbor_uuids_to_text(
+    tables: &KeyTables,
+    node: &KeyNode,
+    named: &[u8],
+) -> Result<Vec<u8>, CratestackError> {
+    rewrite(tables, node, named, Mode::Texts)
 }
 
 fn rewrite(
@@ -113,6 +130,7 @@ impl Walk<'_> {
             return self.copy(d, out);
         }
         match d.datatype().map_err(fail)? {
+            minicbor::data::Type::Bytes if matches!(node, KeyNode::Text) => self.text(d, out),
             minicbor::data::Type::Tag => {
                 let tag = d.tag().map_err(fail)?;
                 minicbor::Encoder::new(&mut *out).tag(tag).map_err(fail)?;
@@ -127,6 +145,22 @@ impl Walk<'_> {
             },
             _ => self.copy(d, out),
         }
+    }
+
+    /// A `Uuid` as the text an older contract says it is. Bytes of another
+    /// length are no `Uuid` and stay.
+    fn text(&self, d: &mut Decoder<'_>, out: &mut Vec<u8>) -> Result<(), CratestackError> {
+        let start = d.position();
+        let bytes = d.bytes().map_err(fail)?;
+        let Ok(id) = <[u8; 16]>::try_from(bytes) else {
+            out.extend_from_slice(&self.input[start..d.position()]);
+            return Ok(());
+        };
+        let text = uuid_text::hyphenated(&id);
+        minicbor::Encoder::new(out)
+            .str(&text)
+            .map(drop)
+            .map_err(fail)
     }
 
     /// Copies the item at the decoder's position verbatim.

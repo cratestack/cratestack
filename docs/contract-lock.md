@@ -77,6 +77,8 @@ whole generations; a stored
 contract no generation references any more goes with them. A missing or
 hand-edited lock is an error, never a pass (cratestack#1123).
 
+A `String` may become a `Uuid` or a `DateTime` (same arity, on an argument, a return type or a field of a `type`) without losing the clients that are locked: `check` accepts it. Lock the contract with `String` first, then change the type, then lock again. A CBOR client whose `Cratestack-Contract` names the older contract still gets the hyphenated text of a `Uuid`, and one that sends no such header gets 16 bytes. The change stays breaking on a `model` or a `view`.
+
 ## Related
 
 - [`cratestack-cli` README](../crates/cratestack-cli/README.md)

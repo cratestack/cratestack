@@ -32,10 +32,12 @@ pub(super) fn array_of<'a>(value: &'a Value, key: &str) -> Result<&'a [Value], C
 pub(super) struct Closure<'a> {
     pub(super) decls: Vec<&'a Value>,
     pub(super) names: BTreeMap<&'a str, u32>,
+    /// Whether a `String` is marked as [`KeyNode::Text`].
+    texts: bool,
 }
 
 impl<'a> Closure<'a> {
-    pub(super) fn read(contract: &'a Value) -> Result<Self, CompactError> {
+    pub(super) fn read(contract: &'a Value, texts: bool) -> Result<Self, CompactError> {
         let closure = contract
             .get("closure")
             .ok_or_else(|| bad("missing `closure`"))?;
@@ -49,7 +51,11 @@ impl<'a> Closure<'a> {
         for (index, decl) in decls.iter().enumerate() {
             names.insert(str_of(decl, "name")?, index as u32);
         }
-        Ok(Self { decls, names })
+        Ok(Self {
+            decls,
+            names,
+            texts,
+        })
     }
 
     /// The decl a node named `name` is, if the closure holds one.
@@ -100,6 +106,9 @@ impl<'a> Closure<'a> {
                 .and_then(|args| args.first());
             return item.map_or(KeyNode::Opaque, |item| KeyNode::page(self.node(item)));
         }
+        if self.texts && name == "String" {
+            return KeyNode::Text;
+        }
         if name == "FindMany" || name == "CursorPage" || name.ends_with("PageInput") {
             return KeyNode::Opaque;
         }
@@ -118,8 +127,25 @@ impl KeyTables {
     /// The digest is taken on trust, as the lock's own entries are checked by
     /// whoever reads the lock (`ContractLock::parse` recomputes them).
     pub fn add_contract(&mut self, digest: [u8; 32], contract: &Value) -> Result<(), CompactError> {
+        self.add(digest, contract, false)
+    }
+
+    /// [`add_contract`](Self::add_contract) for an older contract a server
+    /// still accepts beside `current`. When `current` names a `Uuid`,
+    /// the older one's texts are marked
+    /// ([`KeyNode::Text`]), so that its clients get the text they read.
+    pub fn add_locked_contract(
+        &mut self,
+        digest: [u8; 32],
+        contract: &Value,
+        current: &Value,
+    ) -> Result<(), CompactError> {
+        self.add(digest, contract, names_uuid(current))
+    }
+
+    fn add(&mut self, digest: [u8; 32], contract: &Value, texts: bool) -> Result<(), CompactError> {
         let op = str_of(contract, "key")?.to_owned();
-        let closure = Closure::read(contract)?;
+        let closure = Closure::read(contract, texts)?;
         let base = self.intern_run(closure.structs()?);
         let (request, response) = derive_ops::roots(self, contract, &closure, base)?;
         self.insert_op(OpKeys {
@@ -167,6 +193,16 @@ impl KeyTables {
     }
 }
 
+fn names_uuid(contract: &Value) -> bool {
+    match contract {
+        Value::Object(map) => {
+            map.get("name").and_then(Value::as_str) == Some("Uuid") || map.values().any(names_uuid)
+        }
+        Value::Array(items) => items.iter().any(names_uuid),
+        _ => false,
+    }
+}
+
 fn shift_struct(s: KeyStruct, by: u32) -> KeyStruct {
     KeyStruct {
         fields: s
@@ -189,7 +225,7 @@ fn same_shifted(local: &KeyStruct, stored: &KeyStruct, by: u32) -> bool {
 
 fn node_shifted_eq(local: &KeyNode, stored: &KeyNode, by: u32) -> bool {
     match (local, stored) {
-        (KeyNode::Opaque, KeyNode::Opaque) => true,
+        (KeyNode::Opaque, KeyNode::Opaque) | (KeyNode::Text, KeyNode::Text) => true,
         (KeyNode::Struct(a), KeyNode::Struct(b)) => a + by == *b,
         (KeyNode::List(a), KeyNode::List(b)) | (KeyNode::Page(a), KeyNode::Page(b)) => {
             node_shifted_eq(a, b, by)

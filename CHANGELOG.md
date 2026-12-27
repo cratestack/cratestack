@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Additive: a `String` that becomes a `Uuid` or a `DateTime` keeps its older clients
+
+**Additive; no digest, no key table and no body of an existing schema changes.** The contract classifier (`cratestack contract check`, `contract lock`, `contracts = "..."`) counts one retype as compatible: a `String` that is now a `Uuid` or a `DateTime` of the same arity, as an argument, a return type or a field of a `type`, at any depth of a list or a `Page`. It was breaking before, so an id could only get its real type by pruning every older client of the op. Both types already read the text an older client sends; a text that is no `Uuid` or RFC 3339 time is refused by the decoder with a 400 before the procedure runs.
+
+- **The answer.** `DateTime` is the same text on the wire. A `Uuid` is 16 bytes in CBOR, which an older client cannot read as text, so the generated router writes it as the hyphenated text for a request whose `Cratestack-Contract` names an older contract of the lock that says `String`: in compact CBOR, in CBOR with names, and in each item of a `cbor-seq` stream. JSON writes the text for everybody. **A CBOR client that sends no `Cratestack-Contract` gets the 16 bytes**, because the server cannot tell which contract it reads.
+- **Still breaking:** the retype on a `model` or a `view`, whose fields are columns and filters too; a changed arity (`String` to `Uuid?`); every other retype, and the way back; and a new `Uuid` in an op that names `CursorPage`, whose answers have no key table.
+- **New API:** `KeyNode::Text`, `KeyTables::add_locked_contract` and `KeyTables::has_texts` in `cratestack-core`, `compact::cbor_uuids_to_text` in `cratestack-codec-cbor`. `KeyNode` is not `#[non_exhaustive]`, so a hand-written `match` over it needs the new arm. The variant stands only in a server's `KEY_TABLES`, for an older contract; the tables of a client never hold it.
+- **Tests:** `crates/cratestack-api/tests/compact_retyped.rs` (one schema before and after, across a lock: a field, an optional, a list, a bare return, a stream; compact, named and current clients; an id that is no `Uuid`), `crates/cratestack-core/src/client_contract/tests_compat_table.rs`.
+- **Companions:** `docs/contract-lock.md` here.
+
 ### CWT claims: `CwtClaims` gains `iss`, `sub` and `nbf` (RFC 8392 claims 1, 2 and 5)
 
 **Additive; no breaking change.** `CwtClaims` now carries `iss` (1), `sub` (2) and `nbf` (5) next to `aud`, `exp`, `iat` and `cti`. The protected CWT-claims map (label 15) is still written and read in ascending label order; the strict header parser now accepts from one up to seven claims, where it accepted at most four before, and refuses any duplicate or out-of-order label. `MAX_ISS_LEN` and `MAX_SUB_LEN` (256 bytes of UTF-8 each) are new public constants, with the same non-empty and length checks `aud` already had. As before, no claim is interpreted here: `exp`/`nbf`/`iat` are not compared with a clock and `iss`/`sub`/`aud`/`cti` are not checked against expectations — that stays with the caller of `open_claims`.

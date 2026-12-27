@@ -41,7 +41,9 @@ where
         Box::pin(async move {
             let wanted = negotiate::accepted_compact(req.headers());
             let sent = negotiate::request_compact(req.headers());
-            if wanted.is_empty() && sent.is_none() {
+            // An older contract may read a text where the schema now says `Uuid`:
+            // then the answer is looked at also without compact keys.
+            if wanted.is_empty() && sent.is_none() && !layer.texts {
                 return inner.call(req).await;
             }
             let keys: Option<OpKeys> = negotiate::selector(req.headers())
@@ -59,10 +61,10 @@ where
             }
             let answer = inner.call(req).await?;
             Ok(match keys {
-                Some(keys) if !wanted.is_empty() => {
-                    response::compact(&layer, &keys, &wanted, &headers, &path, answer).await
+                Some(keys) => {
+                    response::rewrite(&layer, &keys, &wanted, &headers, &path, answer).await
                 }
-                _ => answer,
+                None => answer,
             })
         })
     }
