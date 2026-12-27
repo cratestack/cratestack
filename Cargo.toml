@@ -269,6 +269,7 @@ cratestack-catalog = { path = "crates/cratestack-catalog", version = "=0.25.0", 
 # would activate unconditionally as a side effect of depending on it at
 # all, unrelated to whatever backend the depending crate itself selected.
 cratestack-codec-cbor = { path = "crates/cratestack-codec-cbor", version = "=0.25.0", default-features = false }
+cratestack-codec-packed = { path = "crates/cratestack-codec-packed", version = "=0.25.0" }
 cratestack-codec-json = { path = "crates/cratestack-codec-json", version = "=0.25.0", default-features = false }
 cratestack-core = { path = "crates/cratestack-core", version = "=0.25.0", default-features = false }
 # The COSE envelope (ADR 0006, cratestack#1005). No `default-features =

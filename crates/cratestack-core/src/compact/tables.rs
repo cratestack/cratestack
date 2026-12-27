@@ -15,6 +15,10 @@ pub enum KeyNode {
     /// Copied as is: scalars, enums, `Json`, framework-owned frames, and
     /// anything the contract does not describe.
     Opaque,
+    /// Text for this peer, whatever the schema says now: a `Uuid` (16 bytes
+    /// in CBOR) is written as its hyphenated text. Only in the tables of an
+    /// older contract that says `String` where the current one says `Uuid`.
+    Text,
     /// A map whose keys are the fields of `KeyTables::types[index]`.
     Struct(u32),
     /// An array whose elements all follow the inner node.
@@ -75,6 +79,15 @@ impl KeyTables {
         }
     }
 
+    /// Whether a node is [`KeyNode::Text`]: whether some older contract reads
+    /// a text where the schema now says `Uuid`.
+    pub fn has_texts(&self) -> bool {
+        let fields = self.types.iter().flat_map(|s| &s.fields).map(|(_, n)| n);
+        fields
+            .chain(self.ops.iter().map(|op| &op.response))
+            .any(KeyNode::is_text)
+    }
+
     /// The contiguous run of `ops` entries for `op`.
     fn of_op(&self, op: &str) -> &[OpKeys] {
         let start = self.ops.partition_point(|keys| keys.op.as_str() < op);
@@ -98,6 +111,14 @@ impl KeyTables {
 }
 
 impl KeyNode {
+    fn is_text(&self) -> bool {
+        match self {
+            KeyNode::Text => true,
+            KeyNode::List(n) | KeyNode::Page(n) => n.is_text(),
+            KeyNode::Opaque | KeyNode::Struct(_) => false,
+        }
+    }
+
     /// `List(inner)`, except that a list of opaque values is opaque.
     pub(super) fn list(inner: KeyNode) -> KeyNode {
         match inner {
@@ -118,6 +139,7 @@ impl KeyNode {
     pub(super) fn shifted(&self, by: u32) -> KeyNode {
         match self {
             KeyNode::Opaque => KeyNode::Opaque,
+            KeyNode::Text => KeyNode::Text,
             KeyNode::Struct(i) => KeyNode::Struct(i + by),
             KeyNode::List(n) => KeyNode::List(Box::new(n.shifted(by))),
             KeyNode::Page(n) => KeyNode::Page(Box::new(n.shifted(by))),

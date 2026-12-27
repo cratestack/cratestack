@@ -88,6 +88,30 @@ names more) and refuses in CBOR on the subscribe route too. Layers the service s
 subscriptions to `cbor-seq`: `auto` never falls back to SSE or a JSON socket, and a pinned `sse`/socket
 transport is refused before anything is sent.
 
+### `transport rpc packed` and `transport rest packed`
+
+With `packed` the generated router serves one more media type,
+`application/vnd.cratestack.packed`, beside everything it served before. A packed body holds values by
+position: no field name, no type mark. Its shape comes from the contract, and `Cratestack-Contract` names it
+(11 characters, the first 8 bytes of the wire-shape digest; `cratestack contract shape` prints the shapes).
+
+- **Server.** Nothing to switch on in code: the router wraps itself in `CompactLayer::with_packed(PACKED_SHAPES)`.
+  Handlers, policies, validators, idempotency and rate limits run as before. One packed request stands for at most
+  65,536 values.
+- **Client.** The generated Rust client gets `Client::with_packed(runtime, CompactStart)`. With
+  `CompactStart::Always` the first request is packed already, so use it only against a server that serves packed:
+  another one answers `415`. A list that is read item by item arrives as one packed body through the same method.
+- **Not packed:** a `@stream`, a subscription, a batch, a sealed call (`cose`), an error, and an op that has no
+  wire shape (a model with a composite key). They use compact keys or named CBOR as before. The Dart and
+  TypeScript generators accept the schema and write the same client as without the word.
+- **Lists.** Every op whose answer holds a list says `@share` or `@no_share`; `cratestack check` names those that
+  do not ([contract-lock.md](contract-lock.md)).
+
+A refused packed request answers in CBOR: `400` for a missing or malformed `Cratestack-Contract` or body, `426`
+for a shape the server does not know, `415` for an op without a packed form, `406` when nothing in `Accept` can be
+served, `413` for a body over the limit and `422` for a value the contract does not allow. The caller reads only
+"invalid request payload"; the reason is in the server's log.
+
 ## Related
 
 - [How the facades work](facades.md)

@@ -37,13 +37,14 @@ pub(crate) struct Pins {
 impl CompactClient {
     /// A fresh state over the same tables, starting as `start` says. What
     /// the old state learnt per op is not carried over.
-    fn starting(&self, start: CompactStart) -> Self {
+    pub(crate) fn starting(&self, start: CompactStart) -> Self {
         Self {
             tables: self.tables.clone(),
             by_op: self.by_op.clone(),
             compact_ops: Mutex::default(),
             idempotent: Mutex::default(),
             start,
+            shapes: self.shapes.clone(),
         }
     }
 }

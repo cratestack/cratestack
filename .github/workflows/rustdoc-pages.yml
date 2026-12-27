@@ -84,6 +84,7 @@ jobs:
             -p cratestack-client-store-sqlite \
             -p cratestack-codec-cbor \
             -p cratestack-codec-json \
+            -p cratestack-codec-packed \
             -p cratestack-core \
             -p cratestack-cose \
             -p cratestack-exec \

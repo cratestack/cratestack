@@ -11,7 +11,7 @@ use cratestack_core::compact::OpKeys;
 use tower::Service;
 
 use super::layer::CompactLayer;
-use super::{negotiate, request, resolve, response};
+use super::{negotiate, packed, request, resolve, response};
 
 /// The service [`CompactLayer`] wraps a router in.
 #[derive(Clone)]
@@ -39,14 +39,29 @@ where
         let mut inner = std::mem::replace(&mut self.inner, ready);
         let layer = self.layer.clone();
         Box::pin(async move {
+            let mut req = req;
+            if packed::concerned(req.headers()) {
+                let shapes = layer.packed.as_deref();
+                let (path, headers) = (req.uri().path().to_owned(), req.headers().clone());
+                let (opened, shape) = match packed::open(shapes, layer.body_limit, req).await {
+                    Ok(opened) => opened,
+                    Err(refusal) => return Ok(*refusal),
+                };
+                if let (Some(shapes), Some(shape)) = (shapes, shape) {
+                    let answer = inner.call(opened).await?;
+                    return Ok(packed::answer(shapes, &shape, &headers, &path, answer).await);
+                }
+                req = opened;
+            }
             let wanted = negotiate::accepted_compact(req.headers());
             let sent = negotiate::request_compact(req.headers());
-            if wanted.is_empty() && sent.is_none() {
+            // An older contract may read a text where the schema now says `Uuid`:
+            // then the answer is looked at also without compact keys.
+            if wanted.is_empty() && sent.is_none() && !layer.texts {
                 return inner.call(req).await;
             }
             let keys: Option<OpKeys> = negotiate::selector(req.headers())
                 .and_then(|selector| resolve::resolve(&layer.tables, &req, &selector));
-            let mut req = req;
             if let Some(compact) = sent {
                 match request::open(&layer, keys.as_ref(), compact, req).await {
                     Ok(opened) => req = opened,
@@ -59,10 +74,10 @@ where
             }
             let answer = inner.call(req).await?;
             Ok(match keys {
-                Some(keys) if !wanted.is_empty() => {
-                    response::compact(&layer, &keys, &wanted, &headers, &path, answer).await
+                Some(keys) => {
+                    response::rewrite(&layer, &keys, &wanted, &headers, &path, answer).await
                 }
-                _ => answer,
+                None => answer,
             })
         })
     }

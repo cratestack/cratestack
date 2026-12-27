@@ -1,0 +1,63 @@
+// Packed bodies end to end (`tests/packed_rpc.rs`): every scalar, an enum, a nested
+// list, a list, a `Page`, an answer that may be null, an error and a `@stream`.
+
+transport rpc packed
+
+datasource db {
+  provider = "none"
+}
+
+enum Color {
+  red
+  green
+  blue
+}
+
+type Tag {
+  label String
+  weight Float?
+}
+
+type Row {
+  title String
+  id Uuid
+  at DateTime
+  amount BigInt
+  price Decimal
+  color Color
+  count Int
+  done Boolean
+  data Bytes
+  extra Json?
+  note String?
+  tags Tag[]
+}
+
+type Ask {
+  rows Row[]
+  after Uuid?
+}
+
+procedure echo(ask: Ask): Ask
+  @share
+  @allow(true)
+
+procedure rows(limit: Int): Row[]
+  @share
+  @allow(true)
+
+procedure page(limit: Int): Page<Row>
+  @no_share
+  @allow(true)
+
+procedure nothing(): Int?
+  @allow(true)
+
+procedure boom(limit: Int): Row
+  @no_share
+  @allow(true)
+
+procedure ticks(limit: Int): Row[]
+  @stream
+  @share
+  @allow(true)

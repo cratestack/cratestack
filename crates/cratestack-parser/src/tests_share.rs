@@ -1,7 +1,7 @@
 #![cfg(test)]
 //! `@share` and `@@share`, the counterpart of `@no_share`: accepted with or
-//! without the packed switch (`transport rpc packed`), no effect on any request
-//! until packed is served, and, like any attribute, part of the schema's own
+//! without the packed switch (`transport rpc packed`), no effect on a body that
+//! is not packed, and, like any attribute, part of the schema's own
 //! digest. `@share` stands on a procedure, `@@share` on a model; not on a field
 //! (only `@no_share` is for fields: sharing is the default there).
 
@@ -85,7 +85,7 @@ fn says_where_it_may_stand(message: &str) {
     for needle in [
         "`@share` may stand on a procedure",
         "`@@share` on a model",
-        "no effect on any request until packed is served",
+        "may write a value once for many rows",
         "the schema's own digest",
     ] {
         assert!(message.contains(needle), "missing `{needle}`: {message}");

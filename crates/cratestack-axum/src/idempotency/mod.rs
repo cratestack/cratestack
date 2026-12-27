@@ -134,7 +134,9 @@ pub use rest_op_resolver::{build_rest_op_resolver, build_rest_op_resolver_with_p
 pub use rpc_op_resolver::{build_rpc_op_resolver, build_rpc_op_resolver_with_prefix};
 pub use service::IdempotencyService;
 pub use store::{IDEMPOTENCY_TABLE_DDL, IdempotencyStore};
-pub(crate) use unrecorded::{answered, disowned, tag_of, unrecorded_tag, with_tag};
+pub(crate) use unrecorded::{
+    answered, disowned, tag_of, unrecorded_response, unrecorded_tag, with_tag,
+};
 
 /// Re-exported so `with_op_resolver` callers can name the type a custom
 /// resolver returns without adding a `cratestack-exec` dependency of

@@ -31,7 +31,7 @@ impl Walk<'_> {
                     .ok_or_else(|| fail("the key table names a missing struct"))?,
             ),
             KeyNode::Page(inner) => Keys::Page(inner),
-            KeyNode::List(_) | KeyNode::Opaque => return self.copy(d, out),
+            KeyNode::List(_) | KeyNode::Opaque | KeyNode::Text => return self.copy(d, out),
         };
         let len = d.map().map_err(fail)?;
         // Entries are built aside: dropping one changes the head's count.
@@ -144,12 +144,12 @@ impl Walk<'_> {
                     }
                     // A text key is accepted as it is; a known field's value
                     // still gets its own nested keys rewritten.
-                    (Mode::FromCompact, Some(i)) => {
+                    (Mode::FromCompact | Mode::Texts, Some(i)) => {
                         write_key(body)?;
                         self.value(d, &fields.fields[i].1, body, depth + 1)?;
                         Ok(true)
                     }
-                    (Mode::FromCompact, None) => {
+                    (Mode::FromCompact | Mode::Texts, None) => {
                         write_key(body)?;
                         self.copy(d, body)?;
                         Ok(true)

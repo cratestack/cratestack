@@ -41,8 +41,10 @@ mod compat_op;
 mod frames_table;
 mod lock;
 mod lock_date;
+mod lock_error;
 mod lock_ops;
 mod lock_prune;
+mod lock_shapes;
 mod ops;
 mod owned;
 mod project;
@@ -59,6 +61,8 @@ mod tests_compat_default;
 #[cfg(test)]
 mod tests_compat_ordinals;
 #[cfg(test)]
+mod tests_compat_retype;
+#[cfg(test)]
 mod tests_compat_table;
 #[cfg(test)]
 mod tests_drop;
@@ -68,6 +72,8 @@ mod tests_lock;
 mod tests_lock_dates;
 #[cfg(test)]
 mod tests_lock_format;
+#[cfg(test)]
+mod tests_lock_shapes;
 #[cfg(test)]
 mod tests_ops;
 #[cfg(test)]
@@ -91,7 +97,8 @@ use ops::ops;
 
 pub use compat::{Verdict, classify};
 pub use frames_table::subscription_frames;
-pub use lock::{ContractLock, Generation, LOCK_FORMAT, LockError};
+pub use lock::{ContractLock, Generation, LOCK_FORMAT};
+pub use lock_error::LockError;
 pub use lock_ops::Incompatible;
 pub use lock_prune::Pruned;
 pub use ops::{ClientOp, OpTarget, client_ops, op_keys};

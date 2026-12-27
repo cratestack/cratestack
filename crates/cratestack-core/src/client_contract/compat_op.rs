@@ -72,6 +72,28 @@ pub(super) fn widens(old: &TypeRef, new: &TypeRef) -> bool {
         && old.int_args == new.int_args
 }
 
+/// `new` is `old`, or a text that became a type whose text it was: a `String`
+/// that is now a `Uuid` or a `DateTime`, at any depth of a list or a `Page`.
+/// Both read the old text, and a server writes them as text for the old
+/// contract (`KeyTables::add_locked_contract`). A value that is no such text
+/// is refused by the decoder and never changes its meaning.
+pub(super) fn reads_as(old: &TypeRef, new: &TypeRef) -> bool {
+    old.arity == new.arity
+        && old.ident_args == new.ident_args
+        && old.int_args == new.int_args
+        && (old.name == new.name || is_retyped_text(old, new))
+        && old.generic_args.len() == new.generic_args.len()
+        && old
+            .generic_args
+            .iter()
+            .zip(&new.generic_args)
+            .all(|(old, new)| reads_as(old, new))
+}
+
+fn is_retyped_text(old: &TypeRef, new: &TypeRef) -> bool {
+    old.name == "String" && matches!(new.name.as_str(), "Uuid" | "DateTime")
+}
+
 fn same<T: PartialEq + std::fmt::Debug>(what: &str, old: &T, new: &T, reasons: &mut Vec<String>) {
     if old != new {
         reasons.push(format!("{what} changed from {old:?} to {new:?}"));
@@ -90,7 +112,7 @@ pub(super) fn op(old: &OpContract, new: &OpContract, reasons: &mut Vec<String>) 
         (Some(old), Some(new)) => {
             same("the procedure name", &old.name, &new.name, reasons);
             same("the procedure kind", &old.kind, &new.kind, reasons);
-            if old.return_type != new.return_type {
+            if !reads_as(&old.return_type, &new.return_type) {
                 reasons.push(format!(
                     "the return type changed from {} to {}",
                     show(&old.return_type),
@@ -142,7 +164,7 @@ fn args(old: &[Arg], new: &[Arg], reasons: &mut Vec<String>) {
             ));
             continue;
         };
-        if now.ty != arg.ty && !widens(&arg.ty, &now.ty) {
+        if !reads_as(&arg.ty, &now.ty) && !widens(&arg.ty, &now.ty) {
             reasons.push(format!(
                 "the argument `{}` changed from {} to {}",
                 arg.name,

@@ -5,7 +5,7 @@
 //! means this: it changes the wire shape (the `apart` node that
 //! `cratestack contract shape` prints). Like every attribute it is also part of the
 //! schema's own digest (`SCHEMA_SHA256`), so adding one moves that digest. It changes
-//! no byte of any body until packed bodies are served, and it is no check, no policy
+//! no byte of a body that is not packed, and it is no check, no policy
 //! and no validator. So it stands where a shape holds it:
 //!
 //! | Attribute | Where | Reader |
@@ -42,9 +42,9 @@ pub(crate) fn share_hint(written: &str) -> Option<String> {
         ),
         "@share" | "@@share" => Some(
             " `@share` may stand on a procedure (also a mutation or a subscription procedure), \
-             and as `@@share` on a model; it is not a field attribute (`@no_share` is). It has \
-             no effect on any request until packed is served, it changes no byte of a body and \
-             no check, and like any attribute it is part of the schema's own digest, so it is \
+             and as `@@share` on a model; it is not a field attribute (`@no_share` is). It says \
+             whether the packed answers of a service with `transport rpc packed` may write a \
+             value once for many rows, it changes no other body and no check, and like any attribute it is part of the schema's own digest, so it is \
              refused where nothing reads it: a field, a view, an auth block, a query"
                 .to_owned(),
         ),

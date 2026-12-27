@@ -6,8 +6,10 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use super::build::canonical;
-use super::lock::{ContractLock, Generation, LockError, is_hex_digest};
+use super::lock::{ContractLock, Generation, is_hex_digest};
 use super::lock_date::parse_date;
+use super::lock_error::LockError;
+use super::lock_shapes::current_shapes;
 use super::ops::ops;
 use super::{bound_contracts, classify, client_contract_digest, digest_hex, digest_of};
 use crate::schema::Schema;
@@ -63,10 +65,17 @@ fn digest_from_hex(hex: &str) -> Option<[u8; 32]> {
 }
 
 impl ContractLock {
-    /// Whether the schema's current contract is a recorded generation.
+    /// Whether the schema's current contract is a recorded generation, with
+    /// its current wire shapes when the schema switches packed on.
     pub fn is_locked(&self, schema: &Schema) -> bool {
         let client = digest_hex(&client_contract_digest(schema));
-        self.generations.iter().any(|g| g.client_contract == client)
+        let shapes = current_shapes(schema);
+        self.generations.iter().any(|g| {
+            g.client_contract == client
+                && shapes
+                    .iter()
+                    .all(|(op, digest, _)| g.shapes.get(op) == Some(digest))
+        })
     }
 
     /// Record the schema's current contracts as a new generation. Returns
@@ -88,11 +97,16 @@ impl ContractLock {
             locked_at: locked_at.to_owned(),
             note: note.to_owned(),
             ops: Default::default(),
+            shapes: Default::default(),
         };
         for (key, digest, value) in current(schema) {
             let hex = digest_hex(&digest);
             self.contracts.entry(hex.clone()).or_insert(value);
             generation.ops.insert(key, hex);
+        }
+        for (key, digest, canonical) in current_shapes(schema) {
+            self.shapes.entry(digest.clone()).or_insert(canonical);
+            generation.shapes.insert(key, digest);
         }
         self.generations.push(generation);
         Ok(true)

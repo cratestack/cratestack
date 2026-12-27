@@ -10,6 +10,7 @@
 //!          | n            Struct(n - 1)         (n >= 1)
 //!          | [0, node]    List
 //!          | [1, node]    Page
+//!          | [2, 0]       Text              (only in a server's table of an older contract)
 //! ```
 //!
 //! `ops` is sorted by `(op, digest)`, which [`KeyTables`] keeps true itself.
@@ -88,6 +89,7 @@ fn write_node(
     match node {
         KeyNode::Opaque => e.u32(0).map(drop),
         KeyNode::Struct(i) => e.u32(i + 1).map(drop),
+        KeyNode::Text => e.array(2)?.u8(2)?.u32(0).map(drop),
         KeyNode::List(inner) => write_node(e.array(2)?.u8(0)?, inner),
         KeyNode::Page(inner) => write_node(e.array(2)?.u8(1)?, inner),
     }
@@ -147,6 +149,7 @@ fn read_node(d: &mut Decoder<'_>, depth: usize) -> Result<KeyNode, Bad> {
         return match tag {
             0 => Ok(KeyNode::List(inner)),
             1 => Ok(KeyNode::Page(inner)),
+            2 if *inner == KeyNode::Opaque => Ok(KeyNode::Text),
             other => bad(format!("unknown node kind {other}")),
         };
     }
@@ -182,7 +185,7 @@ fn check(tables: &KeyTables) -> Result<(), Bad> {
 
 fn in_range(node: &KeyNode, limit: u32) -> bool {
     match node {
-        KeyNode::Opaque => true,
+        KeyNode::Opaque | KeyNode::Text => true,
         KeyNode::Struct(i) => *i < limit,
         KeyNode::List(n) | KeyNode::Page(n) => in_range(n, limit),
     }

@@ -31,17 +31,16 @@ by saying whether an enum is open and which version of the encoding it is, and b
 leaving out the names of types. An unknown `--op`, or an op whose shape cannot be
 made (a model with a composite key has none yet), exits 2. A listing says in a line
 why such an op has none and still exits 0; the note that counts them goes to stderr,
-so that a script can read the listing from stdout. It is read-only, and nothing
-serves the shape yet.
+so that a script can read the listing from stdout. It is read-only.
 
 `@no_share` and `@@no_share` show in the shape. A field of a model,
 a type or a mixin, a procedure (also a mutation or a subscription procedure) and a
 model may carry them, and the shape then writes an `apart` node around the field,
-relation or answer, or around every field and relation of the model. **They have no
-effect on any body until packed bodies are served**: no byte that a server sends or
-reads today changes, and no check, policy or validator runs differently. They are
-accepted now so that a schema can be prepared, and they move the shape digest, so
-adding or removing one is visible in `shape`. They also move the schema's own digest
+relation or answer, or around every field and relation of the model. A packed answer
+writes equal rows once and points at them; what stands in an `apart` node is never
+shared like that. They change no other body, and no check, policy or validator runs
+differently. They move the shape digest, so adding or removing one is visible in
+`shape` and starts a new packed form (see "Packed bodies" below). They also move the schema's own digest
 (`SCHEMA_SHA256`, taken over the whole schema, attributes included), as any schema edit
 does, with identical SQL: an existing embedded store built before the edit is refused by
 `bootstrap`, and `bootstrap_or_reset` empties it. They do not move the op contract digest,
@@ -51,7 +50,18 @@ and on a `@server_only` field, which is on no wire. A `@computed` field refuses 
 procedure). A field of a type that no
 operation uses is accepted and shows in no shape yet.
 
-`@share` (on a procedure) and `@@share` (on a model) are the other answer. Like `@no_share` they have no effect on any request until packed is served, and they move the schema's own digest but no op contract digest and no shape. In a schema with `transport rpc packed`, `cratestack check` asks every operation whose answer holds a list (as the shape of that answer says: `contract shape`) to say one of the two, and names all that do not; `check`, `contract`, `diff`, `migrate` and `studio` read such a schema, but this version does not serve packed, so the macros and the generators of clients and mocks refuse it. Both on one operation are refused always, and a field's `@no_share` wins over its model's `@@share`.
+`@share` (on a procedure) and `@@share` (on a model) are the other answer. They change no byte, and they move the schema's own digest but no op contract digest and no shape. In a schema with `transport rpc packed`, `cratestack check` asks every operation whose answer holds a list (as the shape of that answer says: `contract shape`) to say one of the two, and names all that do not. Both on one operation are refused always, and a field's `@no_share` wins over its model's `@@share`.
+
+### Packed bodies and the lock
+
+A packed client names the shape it was built with, by the first 8 bytes of the
+shape's digest. So `contract lock` also records the shape text of each op when the
+schema switches packed on, and the server reads and answers packed for every shape
+of an accepted generation. A generation that was locked before the switch, or by an
+older CrateStack, holds no shapes: run `contract lock` again after the switch. A
+shape the server does not know is a `426`, and the client falls back to nothing: it
+was built against a contract that is pruned or was never locked. `contract check`
+fails when the current shapes are not in the lock.
 
 A server can keep accepting the contract an installed client was built
 against, while it stays wire-compatible with the current one: pass
@@ -76,6 +86,8 @@ change to it: those clients get the unsigned `426` for that op only),
 whole generations; a stored
 contract no generation references any more goes with them. A missing or
 hand-edited lock is an error, never a pass (cratestack#1123).
+
+A `String` may become a `Uuid` or a `DateTime` (same arity, on an argument, a return type or a field of a `type`) without losing the clients that are locked: `check` accepts it. Lock the contract with `String` first, then change the type, then lock again. A CBOR client whose `Cratestack-Contract` names the older contract still gets the hyphenated text of a `Uuid`, and one that sends no such header gets 16 bytes. The change stays breaking on a `model` or a `view`.
 
 ## Related
 

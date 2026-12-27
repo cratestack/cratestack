@@ -52,6 +52,10 @@ let cbor_client = CratestackClient::new(config.clone(), CborCodec);
 let json_client = CratestackClient::new(config, JsonCodec);
 ```
 
+For a schema with `transport rpc packed` or `transport rest packed`, `Client::with_packed(runtime,
+CompactStart::Always)` sends and reads packed bodies (`docs/generated-surface.md`). A server without packed
+answers such a request with `415`.
+
 ## Request Authorization
 
 `with_request_authorizer` attaches an implementation of `RequestAuthorizer` that returns extra headers per call. The trait gets a canonical-request string the implementer can sign. `authorize` is `async` (issue #453), so credential providers that need to make a network call — refreshing a cached OAuth2 token, for instance — can do so directly instead of pre-fetching or blocking on the runtime:

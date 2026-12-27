@@ -23,6 +23,7 @@ mod derive_ops;
 mod error;
 mod media;
 mod schema;
+mod shift;
 mod tables;
 #[cfg(test)]
 mod tests;

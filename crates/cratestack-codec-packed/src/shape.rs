@@ -133,13 +133,13 @@ impl Shape {
 
     /// What an answer is, read as one body: the list of its items for a
     /// `@stream`, whose shape names the item. Made once, with the shape.
-    pub(crate) fn answer_node(&self) -> &Node {
+    pub fn answer_node(&self) -> &Node {
         &self.answer
     }
 
     /// What a stream carries: one item, never the list, also for a list
     /// operation that is no `@stream`. Made once, with the shape.
-    pub(crate) fn item_node(&self) -> &Node {
+    pub fn item_node(&self) -> &Node {
         &self.item
     }
 
@@ -164,7 +164,7 @@ impl Shape {
 
     /// The list `include_fields` of an RPC get or list: its struct number and
     /// the place of `relation` in it.
-    pub(crate) fn pair(&self) -> Option<(usize, usize)> {
+    pub fn pair(&self) -> Option<(usize, usize)> {
         self.pair
     }
 

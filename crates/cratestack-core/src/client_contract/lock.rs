@@ -24,6 +24,10 @@
 //! contract ([`classify`](super::classify)): an incompatible one is a
 //! compile error.
 //!
+//! A schema that switches packed on (`transport rpc packed`) also locks the
+//! wire shape of each op ([`lock_shapes`](super::lock_shapes)): `shapes` holds
+//! the canonical texts and a generation's own `shapes` says which each op had.
+//!
 //! No clock is read here: `locked_at` is whatever the caller passes, which
 //! keeps builds reproducible. Dates are for pruning and for people.
 
@@ -34,6 +38,7 @@ use serde_json::Value;
 
 use super::canonical_json::canonical_bytes;
 use super::lock_date::parse_date;
+use super::lock_error::LockError;
 use super::{OP_CONTRACT_DOMAIN, digest_hex, digest_of};
 
 /// The lock file format this build reads and writes.
@@ -52,6 +57,10 @@ pub struct Generation {
     pub note: String,
     /// Op key to op digest (hex), a key of `contracts`.
     pub ops: BTreeMap<String, String>,
+    /// Op key to wire-shape digest (hex), a key of the lock's `shapes`. Empty
+    /// for a schema without the packed switch.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub shapes: BTreeMap<String, String>,
 }
 
 /// A parsed, integrity-checked lock file.
@@ -64,57 +73,11 @@ pub struct ContractLock {
     pub domain: String,
     /// Op digest (hex) to that op's canonical contract.
     pub contracts: BTreeMap<String, Value>,
+    /// Wire-shape digest (hex) to that shape's canonical text.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub shapes: BTreeMap<String, String>,
     /// Oldest first.
     pub generations: Vec<Generation>,
-}
-
-/// Why a lock could not be read or used.
-#[derive(Debug, thiserror::Error)]
-pub enum LockError {
-    /// Not JSON of the lock's shape.
-    #[error("the contract lock is not valid: {0}")]
-    Parse(#[from] serde_json::Error),
-    /// A format this build does not know.
-    #[error("the contract lock has format {0}, this build reads format {LOCK_FORMAT}")]
-    Format(u32),
-    /// Digests taken under another derivation.
-    #[error("the contract lock was made under domain {0:?}, not the current op-contract domain")]
-    Domain(String),
-    /// A stored contract does not hash to the digest it is filed under.
-    #[error("the contract filed under {claimed} hashes to {actual}: the lock was edited by hand")]
-    Integrity {
-        /// The key in `contracts`.
-        claimed: String,
-        /// The digest of its content.
-        actual: String,
-    },
-    /// A generation names a digest `contracts` does not hold.
-    #[error("generation {generation} lists `{op}` under {digest}, which `contracts` lacks")]
-    Dangling {
-        /// The generation's client contract digest.
-        generation: String,
-        /// The op key.
-        op: String,
-        /// The missing digest.
-        digest: String,
-    },
-    /// A digest that is not 64 lowercase hex digits.
-    #[error("`{0}` is not a 64-digit lowercase hex digest")]
-    NotHex(String),
-    /// A date that is not a real `YYYY-MM-DD` calendar date.
-    #[error("`{0}` is not a date: use a real calendar date as YYYY-MM-DD")]
-    Date(String),
-    /// `prune --generation` matched no generation, or several.
-    #[error("{0}")]
-    Generation(String),
-    /// Locked contracts the current one broke.
-    #[error("{}", join_incompatible(.0))]
-    Incompatible(Vec<super::lock_ops::Incompatible>),
-}
-
-fn join_incompatible(entries: &[super::lock_ops::Incompatible]) -> String {
-    let lines: Vec<String> = entries.iter().map(ToString::to_string).collect();
-    lines.join("\n")
 }
 
 pub(super) fn is_hex_digest(text: &str) -> bool {
@@ -130,6 +93,7 @@ impl ContractLock {
                 .trim_end_matches('\0')
                 .to_owned(),
             contracts: BTreeMap::new(),
+            shapes: BTreeMap::new(),
             generations: Vec::new(),
         }
     }
@@ -166,6 +130,7 @@ impl ContractLock {
                 });
             }
         }
+        lock.check_shapes()?;
         for generation in &lock.generations {
             parse_date(&generation.locked_at)?;
             if !is_hex_digest(&generation.client_contract) {

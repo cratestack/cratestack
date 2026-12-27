@@ -98,7 +98,9 @@ where
         let plain_accept = accept_override.unwrap_or_else(|| self.codec.accept_header_value());
         let compact = match prepared {
             Some(call) => Some(self.prepared_compact(call)?),
-            None => self.compact_call(&method, headers, body.is_some()),
+            None => self
+                .compact_call(&method, headers, body.is_some())
+                .map(|call| call.or_packed(C::CONTENT_TYPE, plain_accept)),
         };
         let (body, content_type, accept) = if let Some(call) = prepared {
             (body, call.wire_type::<C>()?, call.accept.clone())

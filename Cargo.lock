@@ -1497,6 +1497,7 @@ name = "cratestack-codec-cbor"
 version = "0.25.0"
 dependencies = [
  "allocation-counter",
+ "cratestack-codec-packed",
  "cratestack-core",
  "minicbor",
  "minicbor-serde",
@@ -4575,6 +4576,9 @@ name = "minicbor"
 version = "2.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e7244eafd1e09e7c4e33043881997aa6ab6dffff3ed2cee3395a278980481d6e"
+dependencies = [
+ "half",
+]
 
 [[package]]
 name = "minicbor-serde"

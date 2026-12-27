@@ -39,6 +39,14 @@
 //!   procedure argument, decodes it as required); when the declaration is
 //!   reachable in the output only, any added field is fine, since a decoder
 //!   ignores keys it does not know;
+//! - one retype is allowed in both directions, for an argument, a return
+//!   type and a field of a `type` (never a model or a view, whose fields are
+//!   columns and filters too): a `String` that
+//!   became a `Uuid` or a `DateTime`, of the same arity. Both decode the text
+//!   an old client sends, and the server writes a `Uuid` as text for a
+//!   contract that says `String` (`KeyTables::add_locked_contract`). It is
+//!   refused for an op whose contract names `CursorPage`: those answers have
+//!   no key table that could say where the texts are;
 //! - enums keep their variants in order; variants may be appended to an
 //!   enum that is input-only.
 //!
@@ -96,6 +104,7 @@ pub fn classify(old: &Value, new: &Value) -> Verdict {
     let mut reasons = Vec::new();
     compat_op::op(&old, &new, &mut reasons);
     compat_decl::closure(&old, &new, &mut reasons);
+    compat_decl::cursor_page(&old, &new, &mut reasons);
     if reasons.is_empty() {
         Verdict::Compatible
     } else {

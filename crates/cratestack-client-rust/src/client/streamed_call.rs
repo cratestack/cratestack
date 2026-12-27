@@ -2,7 +2,7 @@
 
 use reqwest::Method;
 
-use super::compact_wire::ItemTranscoder;
+use super::compact_item::ItemTranscoder;
 use crate::client::core::CratestackClient;
 use crate::codec::HttpClientCodec;
 use crate::error::{ClientError, HeaderPair};

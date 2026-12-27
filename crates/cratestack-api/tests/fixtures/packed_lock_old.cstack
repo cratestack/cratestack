@@ -1,0 +1,21 @@
+// The side an installed app was built with, for `tests/packed_lock.rs`.
+
+transport rpc packed
+
+datasource db {
+  provider = "none"
+}
+
+type Note {
+  id String
+  parent String?
+  at String
+  title String
+}
+
+procedure one(id: String): Note
+  @allow(true)
+
+procedure all(): Note[]
+  @share
+  @allow(true)

@@ -3,7 +3,7 @@
 
 use reqwest::Method;
 
-use crate::client::compact_wire::ItemTranscoder;
+use crate::client::compact_item::ItemTranscoder;
 use crate::client::core::CratestackClient;
 use crate::client::decode::remote_error_from_response;
 use crate::client::helpers::{build_url, headers_to_runtime};
@@ -41,7 +41,7 @@ where
     /// [`Self::request_streamed_with_query_and_accept`], optionally offering
     /// compact keys (`compact`). Alongside the response comes the item
     /// rewrite the pump must apply when the server answered with a compact
-    /// sequence.
+    /// sequence. An op with a wire shape answers one packed list instead.
     pub(crate) async fn request_streamed_compact(
         &self,
         method: Method,
@@ -95,7 +95,8 @@ where
         let url = build_url(&self.config.base_url, path, canonical_query)?;
         let plan = compact
             .then(|| self.compact_call(&method, headers, body.is_some()))
-            .flatten();
+            .flatten()
+            .map(|call| call.or_packed(C::CONTENT_TYPE, accept));
         let (body, content_type, accept) = match &plan {
             Some(call) => {
                 let sent = call.prepare(body, C::CONTENT_TYPE, accept, true);
@@ -157,6 +158,9 @@ where
             return Err(error);
         }
 
+        if let Some(call) = plan.as_ref().filter(|call| call.packed.is_some()) {
+            return Ok((call.open_packed_list(response).await?, None));
+        }
         let items = plan.and_then(|call| call.note_stream(&headers_snapshot));
         Ok((response, items))
     }

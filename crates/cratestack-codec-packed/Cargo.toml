@@ -12,16 +12,13 @@ documentation.workspace = true
 readme = "README.md"
 keywords.workspace = true
 categories.workspace = true
-# Not in use yet: nothing depends on it, and it is not released.
-publish = false
 
 [lints]
 workspace = true
 
 [dependencies]
 # The three crates the shape digest and the canonical shape text need, and no
-# crate of this workspace: the codec stands alone so that it can land and
-# change without touching anyone.
+# crate of this workspace.
 base64.workspace = true
 serde_json.workspace = true
 sha2.workspace = true

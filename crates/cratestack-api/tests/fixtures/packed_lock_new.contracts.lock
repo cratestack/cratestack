@@ -1,0 +1,392 @@
+{
+  "format": 1,
+  "domain": "cratestack/op-contract/v1",
+  "contracts": {
+    "0d0403712b06903e0136ceabfcbaaba1f34b6f7981aeb168d4019acf7c2abab1": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "at",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "colour",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "parent",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.one",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "id",
+            "ty": {
+              "arity": "required",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "Uuid"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "query",
+        "name": "one",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "32e8e1341c33a2c19a7c32891f622d9d9ae10058b7974e290abda2246f4e197e": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "at",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "DateTime"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "colour",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "parent",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Uuid"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.all",
+      "kind": "sequence",
+      "model": null,
+      "procedure": {
+        "args": [],
+        "attributes": [],
+        "kind": "query",
+        "name": "all",
+        "return_type": {
+          "arity": "list",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "3c3f66c8e79a66457ce285e67ad6807df336aefa127a72e13ce9467856d67212": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "at",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "parent",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.one",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "id",
+            "ty": {
+              "arity": "required",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "String"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "query",
+        "name": "one",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "556a629cbcd6a38f9274b1a1557cba3115195e964cf8c1a3e1d3aa33087e1d6f": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "at",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "id",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "parent",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.all",
+      "kind": "sequence",
+      "model": null,
+      "procedure": {
+        "args": [],
+        "attributes": [],
+        "kind": "query",
+        "name": "all",
+        "return_type": {
+          "arity": "list",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    }
+  },
+  "shapes": {
+    "10aebe0f464a30ee14fdccad60bbd33d5e4332e251a1c6b522c1729d4fcdfe5f": "{\"key\":\"procedure.one\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"id\",\"Uuid\"]],[]],[[[\"at\",\"DateTime\"],[\"colour\",[\"opt\",\"String\"]],[\"id\",\"Uuid\"],[\"parent\",[\"opt\",\"Uuid\"]],[\"title\",\"String\"]],[]]]}",
+    "8bcb0652992759bba3df5155fc5bf928265da69c39d5ce24c2d4009603f06d9d": "{\"key\":\"procedure.all\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"apart\",[\"list\",[\"struct\",1]]],\"selectable\":false,\"structs\":[[[],[]],[[[\"at\",\"DateTime\"],[\"colour\",[\"opt\",\"String\"]],[\"id\",\"Uuid\"],[\"parent\",[\"opt\",\"Uuid\"]],[\"title\",\"String\"]],[]]]}",
+    "a96cf1858899716c77fa828816c6ab54b47ef8e980cb94bbec9f10e33e4b1e41": "{\"key\":\"procedure.all\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"at\",\"String\"],[\"id\",\"String\"],[\"parent\",[\"opt\",\"String\"]],[\"title\",\"String\"]],[]]]}",
+    "b9b3bb0af769648e477973d8d7aeacdfaffbc2d9fdcaf25b0551bedfc7a2263a": "{\"key\":\"procedure.one\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"id\",\"String\"]],[]],[[[\"at\",\"String\"],[\"id\",\"String\"],[\"parent\",[\"opt\",\"String\"]],[\"title\",\"String\"]],[]]]}"
+  },
+  "generations": [
+    {
+      "client_contract": "b1639b7a3d7ea15f76d6a48c58c658b799206de9fab541c3e80c3479d45343b2",
+      "locked_at": "2026-12-01",
+      "note": "app 1",
+      "ops": {
+        "procedure.all": "556a629cbcd6a38f9274b1a1557cba3115195e964cf8c1a3e1d3aa33087e1d6f",
+        "procedure.one": "3c3f66c8e79a66457ce285e67ad6807df336aefa127a72e13ce9467856d67212"
+      },
+      "shapes": {
+        "procedure.all": "a96cf1858899716c77fa828816c6ab54b47ef8e980cb94bbec9f10e33e4b1e41",
+        "procedure.one": "b9b3bb0af769648e477973d8d7aeacdfaffbc2d9fdcaf25b0551bedfc7a2263a"
+      }
+    },
+    {
+      "client_contract": "b93c0337b2bb8fac926813612923bf13dc0a018e0e576fb0fe1e86063adcc488",
+      "locked_at": "2026-12-27",
+      "note": "app 2",
+      "ops": {
+        "procedure.all": "32e8e1341c33a2c19a7c32891f622d9d9ae10058b7974e290abda2246f4e197e",
+        "procedure.one": "0d0403712b06903e0136ceabfcbaaba1f34b6f7981aeb168d4019acf7c2abab1"
+      },
+      "shapes": {
+        "procedure.all": "8bcb0652992759bba3df5155fc5bf928265da69c39d5ce24c2d4009603f06d9d",
+        "procedure.one": "10aebe0f464a30ee14fdccad60bbd33d5e4332e251a1c6b522c1729d4fcdfe5f"
+      }
+    }
+  ]
+}
