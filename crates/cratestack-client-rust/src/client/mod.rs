@@ -2,6 +2,7 @@
 pub(crate) mod bound_headers;
 pub(crate) mod compact;
 mod compact_identity;
+pub(crate) mod compact_item;
 mod compact_json;
 mod compact_start;
 #[cfg(test)]

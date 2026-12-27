@@ -3,7 +3,7 @@
 
 use reqwest::Method;
 
-use crate::client::compact_wire::ItemTranscoder;
+use crate::client::compact_item::ItemTranscoder;
 use crate::client::core::CratestackClient;
 use crate::client::decode::remote_error_from_response;
 use crate::client::helpers::{build_url, headers_to_runtime};

@@ -8,7 +8,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use sha2::{Digest, Sha256};
 
 use super::digest_hex;
-use super::lock::{ContractLock, LockError, is_hex_digest};
+use super::lock::{ContractLock, is_hex_digest};
+use super::lock_error::LockError;
 use crate::schema::Schema;
 use crate::wire_shape::{WIRE_SHAPE_DOMAIN, wire_shapes};
 

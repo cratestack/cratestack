@@ -31,6 +31,7 @@ use cratestack_core::CratestackError;
 use cratestack_core::compact::{KeyNode, KeyTables};
 use minicbor::Decoder;
 
+mod list;
 mod map;
 #[cfg(test)]
 mod tests;
@@ -168,34 +169,6 @@ impl Walk<'_> {
         let start = d.position();
         d.skip().map_err(fail)?;
         out.extend_from_slice(&self.input[start..d.position()]);
-        Ok(())
-    }
-
-    fn list(
-        &mut self,
-        d: &mut Decoder<'_>,
-        inner: &KeyNode,
-        out: &mut Vec<u8>,
-        depth: usize,
-    ) -> Result<(), CratestackError> {
-        let len = d.array().map_err(fail)?;
-        let mut head = minicbor::Encoder::new(&mut *out);
-        match len {
-            Some(n) => head.array(n).map(drop),
-            None => head.begin_array().map(drop),
-        }
-        .map_err(fail)?;
-        let mut seen = 0;
-        while len.is_none_or(|n| seen < n) {
-            if len.is_none() && at_break(d)? {
-                break;
-            }
-            self.value(d, inner, out, depth + 1)?;
-            seen += 1;
-        }
-        if len.is_none() {
-            out.push(0xff);
-        }
         Ok(())
     }
 }

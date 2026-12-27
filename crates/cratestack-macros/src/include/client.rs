@@ -1,5 +1,4 @@
-//! `include_client_schema!` composer — emits the HTTP client surface: model/input/procedure
-//! stubs for talking to a server over the wire. No DB at all.
+//! `include_client_schema!` composer: emits the HTTP client surface. No DB at all.
 
 mod input_structs;
 

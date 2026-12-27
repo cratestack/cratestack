@@ -5,8 +5,7 @@
 //! HTTP adapter that assembles a `cratestack_exec::OpInput` out of things
 //! only a transport knows — the `Idempotency-Key` header, the method,
 //! the path + query, the content-type, the buffered body — and asks
-//! `OpExecutor::admit`. Everything transport-shaped stayed put on
-//! purpose; nothing about the bytes on the wire changed.
+//! `OpExecutor::admit`. Everything transport-shaped stayed put on purpose.
 
 use std::sync::Arc;
 

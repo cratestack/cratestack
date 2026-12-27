@@ -1,14 +1,10 @@
-//! Compact wire keys, client side (`docs/design/compact-wire-keys.md`,
-//! proposal C). Opt-in: a client without
-//! [`with_compact_keys`](CratestackClient::with_compact_keys) sends and
-//! reads exactly what it always did.
+//! Compact wire keys, client side (`docs/design/compact-wire-keys.md`, proposal C).
+//! Opt-in: [`with_compact_keys`](CratestackClient::with_compact_keys).
 //!
-//! With it on, every call the client can name an op for sends
-//! `Accept: <compact>, <plain>` and `Cratestack-Contract`, and a compact
-//! response is turned back into named bytes before the normal decode. The
-//! request body goes out compact only once a response for that op has come
-//! back compact (a per-op flag held in memory), so an old server is never
-//! sent a body it cannot read. `/rpc/batch` stays named.
+//! With it on, every call the client can name an op for sends `Accept: <compact>, <plain>`
+//! and `Cratestack-Contract`, and a compact response is turned back into named bytes before
+//! the normal decode. A request goes out compact only once a response for that op came back
+//! compact, so an old server is never sent a body it cannot read. `/rpc/batch` stays named.
 //! [`CompactStart::Always`](crate::CompactStart::Always) sends compact from the
 //! first call instead, with no fallback.
 //!
@@ -16,11 +12,9 @@
 //! lead `Cratestack-Payload-Accept`, the request is sealed under
 //! `application/vnd.cratestack.compact+cbor` (or `+json`) only once the op
 //! answered compact, and a compact sealed answer is transcoded after it is
-//! opened. The server must opt the compact types in
-//! (`EnvelopeLayerBuilder::payload_media_types`); against one that has not,
-//! the answer is plain and the client stays named, and an unsigned `415`
-//! (the compact request type refused) turns the op back to named for the
-//! next call. That failed call is returned, not retried.
+//! opened. The server must opt the compact types in (`EnvelopeLayerBuilder::payload_media_types`):
+//! else the answer is plain and the client stays named. An unsigned `415` (the compact type
+//! refused) turns the op back to named for the next call; the failed call is not retried.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard};

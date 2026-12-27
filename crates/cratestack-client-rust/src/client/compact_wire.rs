@@ -9,19 +9,16 @@ use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
 use super::{compact_json, packed};
 use cratestack_codec_cbor::CborSeqChunkDecoder;
 use cratestack_codec_cbor::compact::{cbor_from_compact, cbor_to_compact};
-use cratestack_core::CratestackError;
 use cratestack_core::compact::{
     COMPACT_CBOR, COMPACT_CBOR_SEQ, COMPACT_JSON, Direction, compact_media_type_for,
     plain_media_type_for,
 };
 
-use crate::client::compact::{CompactCall, CompactClient};
+use crate::client::compact::CompactCall;
+use crate::client::compact_item::ItemTranscoder;
 use crate::codec::media_type_matches;
 use crate::error::ClientError;
 use crate::runtime::wire::{RuntimeHeader, RuntimeResponseWire};
-
-/// Tag of the in-band stream error item; never rewritten.
-const STREAM_ERROR_TAG: u64 = 48900;
 
 /// A request as it goes out: body, its `Content-Type` and its `Accept`.
 pub(crate) struct Prepared {
@@ -180,29 +177,4 @@ pub(super) fn header(headers: &[RuntimeHeader], name: &str) -> Option<String> {
         .iter()
         .find(|entry| entry.name.eq_ignore_ascii_case(name))
         .map(|entry| entry.value.clone())
-}
-
-/// Turns one compact sequence item back into a named one.
-#[derive(Clone)]
-pub(crate) struct ItemTranscoder {
-    state: Arc<CompactClient>,
-    index: usize,
-}
-
-impl ItemTranscoder {
-    pub(crate) fn item(&self, item: &[u8]) -> Result<Vec<u8>, CratestackError> {
-        if is_stream_error(item) {
-            return Ok(item.to_vec());
-        }
-        let node = self.state.node(self.index, Direction::Response);
-        cbor_from_compact(&self.state.tables, node, item)
-    }
-}
-
-fn is_stream_error(item: &[u8]) -> bool {
-    let mut decoder = minicbor::Decoder::new(item);
-    matches!(decoder.datatype(), Ok(minicbor::data::Type::Tag))
-        && decoder
-            .tag()
-            .is_ok_and(|tag| tag.as_u64() == STREAM_ERROR_TAG)
 }

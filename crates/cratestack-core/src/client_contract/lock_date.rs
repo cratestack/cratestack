@@ -4,7 +4,7 @@
 //! where it enters (`lock --date`, a lock file's `locked_at`) and where it is
 //! compared (`prune --before`), never compared as text.
 
-use super::lock::LockError;
+use super::lock_error::LockError;
 
 /// `(year, month, day)`, ordered as a date is.
 pub(super) type Date = (u16, u8, u8);

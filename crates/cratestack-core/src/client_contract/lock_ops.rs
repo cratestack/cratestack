@@ -6,8 +6,9 @@ use std::collections::BTreeSet;
 use serde_json::Value;
 
 use super::build::canonical;
-use super::lock::{ContractLock, Generation, LockError, is_hex_digest};
+use super::lock::{ContractLock, Generation, is_hex_digest};
 use super::lock_date::parse_date;
+use super::lock_error::LockError;
 use super::lock_shapes::current_shapes;
 use super::ops::ops;
 use super::{bound_contracts, classify, client_contract_digest, digest_hex, digest_of};

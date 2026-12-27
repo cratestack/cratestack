@@ -17,7 +17,7 @@ use cratestack_core::CratestackError;
 use cratestack_core::compact::COMPACT_CBOR_SEQ;
 use serde::de::DeserializeOwned;
 
-use crate::client::compact_wire::ItemTranscoder;
+use crate::client::compact_item::ItemTranscoder;
 use crate::codec::{CBOR_SEQUENCE_CONTENT_TYPE, HttpClientCodec, media_type_matches};
 use crate::error::ClientError;
 

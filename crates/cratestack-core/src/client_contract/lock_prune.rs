@@ -2,8 +2,9 @@
 //! as the deployer does, and these are the deployer's knives. A contract no
 //! generation references any more is dropped with it.
 
-use super::lock::{ContractLock, LockError};
+use super::lock::ContractLock;
 use super::lock_date::parse_date;
+use super::lock_error::LockError;
 
 /// What a prune removed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

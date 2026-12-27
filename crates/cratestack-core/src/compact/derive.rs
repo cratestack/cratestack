@@ -6,6 +6,7 @@ use serde_json::Value;
 
 use super::derive_ops;
 use super::error::CompactError;
+use super::shift::{names_uuid, same_shifted, shift_struct};
 use super::tables::{KeyNode, KeyStruct, KeyTables, OpKeys};
 
 pub(super) fn bad(what: impl Into<String>) -> CompactError {
@@ -190,46 +191,5 @@ impl KeyTables {
                 (self.types.len() - 1) as u32
             }
         }
-    }
-}
-
-fn names_uuid(contract: &Value) -> bool {
-    match contract {
-        Value::Object(map) => {
-            map.get("name").and_then(Value::as_str) == Some("Uuid") || map.values().any(names_uuid)
-        }
-        Value::Array(items) => items.iter().any(names_uuid),
-        _ => false,
-    }
-}
-
-fn shift_struct(s: KeyStruct, by: u32) -> KeyStruct {
-    KeyStruct {
-        fields: s
-            .fields
-            .into_iter()
-            .map(|(name, node)| (name, node.shifted(by)))
-            .collect(),
-    }
-}
-
-/// Whether `stored` is `local` with every index moved up by `by`.
-fn same_shifted(local: &KeyStruct, stored: &KeyStruct, by: u32) -> bool {
-    local.fields.len() == stored.fields.len()
-        && local
-            .fields
-            .iter()
-            .zip(&stored.fields)
-            .all(|((a, na), (b, nb))| a == b && node_shifted_eq(na, nb, by))
-}
-
-fn node_shifted_eq(local: &KeyNode, stored: &KeyNode, by: u32) -> bool {
-    match (local, stored) {
-        (KeyNode::Opaque, KeyNode::Opaque) | (KeyNode::Text, KeyNode::Text) => true,
-        (KeyNode::Struct(a), KeyNode::Struct(b)) => a + by == *b,
-        (KeyNode::List(a), KeyNode::List(b)) | (KeyNode::Page(a), KeyNode::Page(b)) => {
-            node_shifted_eq(a, b, by)
-        }
-        _ => false,
     }
 }
