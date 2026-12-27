@@ -72,3 +72,8 @@ pub(crate) fn with_tag(tag: Option<UnrecordedOutcome>, mut response: Response) -
 pub(crate) fn tag_of(response: &Response) -> Option<UnrecordedOutcome> {
     response.extensions().get::<UnrecordedOutcome>().copied()
 }
+
+/// `response` as the answer to a request no handler saw: it is not recorded.
+pub(crate) fn unrecorded_response(response: Response) -> Response {
+    with_tag(Some(UnrecordedOutcome), response)
+}

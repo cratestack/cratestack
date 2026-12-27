@@ -23,6 +23,10 @@
 //!   dispatch, so the handler's own negotiation (CBOR or JSON, buffered or
 //!   streamed) is untouched.
 //!
+//! - **Packed.** With [`CompactLayer::with_packed`] the layer also reads and
+//!   writes `application/vnd.cratestack.packed`, where `Cratestack-Contract`
+//!   names a wire shape and an unreadable request is always refused.
+//!
 //! # How the op is found
 //!
 //! The key is the one `cratestack_core::op_keys` lists: the RPC `op_id`
@@ -56,6 +60,8 @@
 
 mod layer;
 mod negotiate;
+mod packed;
+mod packed_refusal;
 mod request;
 mod resolve;
 mod response;
@@ -63,6 +69,8 @@ mod seq;
 mod service;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_packed;
 
 pub use layer::CompactLayer;
 pub use service::CompactService;

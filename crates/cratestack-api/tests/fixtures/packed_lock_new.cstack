@@ -1,0 +1,22 @@
+// The server a release later: real types, a new optional field and `@no_share`, for `tests/packed_lock.rs`.
+
+transport rpc packed
+
+datasource db {
+  provider = "none"
+}
+
+type Note {
+  id Uuid
+  parent Uuid?
+  at DateTime
+  colour String?
+  title String
+}
+
+procedure one(id: Uuid): Note
+  @allow(true)
+
+procedure all(): Note[]
+  @no_share
+  @allow(true)

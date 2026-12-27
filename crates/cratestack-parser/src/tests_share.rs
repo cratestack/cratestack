@@ -85,7 +85,7 @@ fn says_where_it_may_stand(message: &str) {
     for needle in [
         "`@share` may stand on a procedure",
         "`@@share` on a model",
-        "no effect on any request until packed is served",
+        "may write a value once for many rows",
         "the schema's own digest",
     ] {
         assert!(message.contains(needle), "missing `{needle}`: {message}");

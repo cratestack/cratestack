@@ -109,3 +109,29 @@ pub(super) fn is_unary(compact: &str) -> bool {
 pub(super) fn response_base(headers: &HeaderMap) -> Option<String> {
     Some(base(headers.get(header::CONTENT_TYPE)?.to_str().ok()?))
 }
+
+/// The base type of the request body.
+pub(super) fn request_type(headers: &HeaderMap) -> Option<String> {
+    Some(base(headers.get(header::CONTENT_TYPE)?.to_str().ok()?))
+}
+
+/// Whether `Accept` lists `media` itself with a non-zero weight.
+pub(super) fn accepts(headers: &HeaderMap, media: &str) -> bool {
+    accept_entries(headers).any(|entry| base(entry) == media && !refused(entry))
+}
+
+/// Take `media` out of `Accept`. `false`, changing nothing, when no other type
+/// would be left.
+pub(super) fn drop_accept(headers: &mut HeaderMap, media: &str) -> bool {
+    let kept: Vec<&str> = accept_entries(headers)
+        .filter(|entry| base(entry) != media)
+        .collect();
+    let (any, kept) = (kept.iter().any(|entry| !refused(entry)), kept.join(", "));
+    let Ok(value) = HeaderValue::from_str(&kept) else {
+        return false;
+    };
+    if any {
+        headers.insert(header::ACCEPT, value);
+    }
+    any
+}

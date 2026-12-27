@@ -3,6 +3,7 @@
 use axum::body::{Body, Bytes};
 use bytes::BytesMut;
 use cratestack_codec_cbor::CborCodec;
+use cratestack_codec_cbor::compact::cbor_uuids_to_text;
 use cratestack_core::compact::{KeyNode, KeyTables};
 use cratestack_core::rpc::RPC_STREAM_ERROR_TAG;
 use cratestack_core::{CratestackError, MAX_RESPONSE_REBUFFER_BYTES};
@@ -57,12 +58,21 @@ fn front(buffer: &[u8]) -> Front {
 }
 
 /// `body` with every item but the in-band error rewritten under `node`.
+///
+/// `node` is a list when the op answers a list and the client asked for it as
+/// a sequence: then one item is an element. Its fields leave with their names,
+/// also under the compact type, because that is what every client of these
+/// sequences reads. Only the texts of an older contract are written in it.
 pub(super) fn rewrite_sequence(
     body: Body,
     tables: Arc<KeyTables>,
     node: KeyNode,
     rewrite: Rewrite,
 ) -> Body {
+    let (node, rewrite) = match node {
+        KeyNode::List(item) => (*item, cbor_uuids_to_text as Rewrite),
+        node => (node, rewrite),
+    };
     let state = State {
         source: body.into_data_stream().boxed(),
         buffer: BytesMut::new(),

@@ -82,20 +82,3 @@ fn no_transport_line_means_no_switch() {
     let schema = parse_schema("type T {\n  a Int\n}\n").unwrap();
     assert!(!schema.packed);
 }
-
-/// Nothing serves packed yet, so everything that would serve or call it
-/// refuses a schema that switches it on, with one plain sentence; the parser and
-/// `check` do know the switch.
-#[test]
-fn a_switched_schema_is_refused_with_one_plain_sentence_by_those_that_would_serve_it() {
-    let off = parse_schema("transport rpc\n").unwrap();
-    assert_eq!(off.refuse_packed(), Ok(()));
-    let on = parse_schema("transport rpc packed\n").unwrap();
-    let message = on.refuse_packed().unwrap_err();
-    assert_eq!(message, cratestack_core::schema::PACKED_NOT_SERVED);
-    assert!(
-        message.contains("packed is not served by this version yet"),
-        "{message}"
-    );
-    assert!(!message.contains('\n'), "one sentence");
-}

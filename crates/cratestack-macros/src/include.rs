@@ -29,6 +29,7 @@ mod extension_gate;
 mod frames_table;
 mod lock_arg;
 mod mcp_gate;
+mod packed_shapes;
 mod parse;
 mod resumable_table;
 mod schema_args;

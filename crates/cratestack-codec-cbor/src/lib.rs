@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 pub mod compact;
 mod depth;
 mod limited;
+pub mod packed;
 mod seq;
 
 pub use depth::{DEFAULT_MAX_DECODE_DEPTH, check_depth};

@@ -24,6 +24,10 @@
 //! contract ([`classify`](super::classify)): an incompatible one is a
 //! compile error.
 //!
+//! A schema that switches packed on (`transport rpc packed`) also locks the
+//! wire shape of each op ([`lock_shapes`](super::lock_shapes)): `shapes` holds
+//! the canonical texts and a generation's own `shapes` says which each op had.
+//!
 //! No clock is read here: `locked_at` is whatever the caller passes, which
 //! keeps builds reproducible. Dates are for pruning and for people.
 
@@ -52,6 +56,10 @@ pub struct Generation {
     pub note: String,
     /// Op key to op digest (hex), a key of `contracts`.
     pub ops: BTreeMap<String, String>,
+    /// Op key to wire-shape digest (hex), a key of the lock's `shapes`. Empty
+    /// for a schema without the packed switch.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub shapes: BTreeMap<String, String>,
 }
 
 /// A parsed, integrity-checked lock file.
@@ -64,6 +72,9 @@ pub struct ContractLock {
     pub domain: String,
     /// Op digest (hex) to that op's canonical contract.
     pub contracts: BTreeMap<String, Value>,
+    /// Wire-shape digest (hex) to that shape's canonical text.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub shapes: BTreeMap<String, String>,
     /// Oldest first.
     pub generations: Vec<Generation>,
 }
@@ -88,8 +99,8 @@ pub enum LockError {
         /// The digest of its content.
         actual: String,
     },
-    /// A generation names a digest `contracts` does not hold.
-    #[error("generation {generation} lists `{op}` under {digest}, which `contracts` lacks")]
+    /// A generation names a digest that the lock does not hold.
+    #[error("generation {generation} lists `{op}` under {digest}, which the lock lacks")]
     Dangling {
         /// The generation's client contract digest.
         generation: String,
@@ -130,6 +141,7 @@ impl ContractLock {
                 .trim_end_matches('\0')
                 .to_owned(),
             contracts: BTreeMap::new(),
+            shapes: BTreeMap::new(),
             generations: Vec::new(),
         }
     }
@@ -166,6 +178,7 @@ impl ContractLock {
                 });
             }
         }
+        lock.check_shapes()?;
         for generation in &lock.generations {
             parse_date(&generation.locked_at)?;
             if !is_hex_digest(&generation.client_contract) {

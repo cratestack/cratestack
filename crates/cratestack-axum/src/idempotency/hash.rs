@@ -1,6 +1,8 @@
 //! Stable request fingerprint.
 
-use http::Method;
+use cratestack_codec_cbor::packed::MEDIA_TYPE;
+use cratestack_core::CONTRACT_HEADER;
+use http::{HeaderMap, Method};
 use sha2::{Digest, Sha256};
 
 /// Stable fingerprint of a request: SHA-256 over method, path + query,
@@ -24,6 +26,19 @@ pub fn hash_request(
     hasher.update(b"\0");
     hasher.update(body);
     hasher.finalize().into()
+}
+
+/// The content type a packed body is hashed under, with the shape its
+/// `Cratestack-Contract` names: the same bytes under another shape are another
+/// call. Any other type is returned as it is.
+pub(super) fn typed(media: String, headers: &HeaderMap) -> String {
+    let base = media.split(';').next().unwrap_or_default().trim();
+    if !base.eq_ignore_ascii_case(MEDIA_TYPE) {
+        return media;
+    }
+    let shape = headers.get(CONTRACT_HEADER).map(|value| value.as_bytes());
+    let shape = String::from_utf8_lossy(shape.unwrap_or_default());
+    format!("{MEDIA_TYPE};{shape}")
 }
 
 /// Returns true if the HTTP method is one we'd guard with idempotency. We

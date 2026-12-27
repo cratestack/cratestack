@@ -1,8 +1,7 @@
 //! The packed switch through the real binary. `check` knows it and names every
 //! operation that has not answered in one run; the tools that read a schema
-//! (`contract shape`, `print-ir`) go on working; the generators of clients and
-//! mocks refuse it, as the macros do, with one sentence, because nothing serves
-//! packed yet.
+//! (`contract shape`, `print-ir`) and the generators of clients and mocks go on
+//! working.
 
 use std::process::{Command, Output};
 
@@ -74,22 +73,16 @@ fn the_tools_that_only_read_a_schema_go_on_working() {
     }
 }
 
+/// A switched service still serves named and compact bodies, which is what the
+/// generated TypeScript and Dart clients and the mocks speak.
 #[test]
-fn every_generator_refuses_it_with_one_sentence_and_works_without_the_switch() {
+fn every_generator_takes_it() {
     let (_d, path) = schema("transport rpc packed", true);
-    let (_p, plain) = schema("transport rpc", true);
     let out_dir = tempfile::tempdir().unwrap();
     let out = out_dir.path().join("out");
     let out = out.to_string_lossy().into_owned();
     for generator in ["generate-typescript", "generate-dart", "generate-wiremock"] {
-        let refused = run(&[generator, "--schema", &path, "--out", &out]);
-        assert!(!refused.status.success(), "{generator}");
-        assert!(
-            text(&refused.stderr).contains("packed is not served by this version yet"),
-            "{generator}: {}",
-            text(&refused.stderr)
-        );
-        let ok = run(&[generator, "--schema", &plain, "--out", &out]);
+        let ok = run(&[generator, "--schema", &path, "--out", &out]);
         assert!(ok.status.success(), "{generator}: {}", text(&ok.stderr));
     }
 }

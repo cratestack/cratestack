@@ -25,6 +25,7 @@ mod headers;
 pub(crate) mod helpers;
 pub(crate) mod http;
 mod http_response;
+mod packed;
 mod prepared;
 mod prepared_cbor;
 mod prepared_client;

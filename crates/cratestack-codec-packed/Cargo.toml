@@ -12,8 +12,6 @@ documentation.workspace = true
 readme = "README.md"
 keywords.workspace = true
 categories.workspace = true
-# Not in use yet: nothing depends on it, and it is not released.
-publish = false
 
 [lints]
 workspace = true

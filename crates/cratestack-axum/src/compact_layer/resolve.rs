@@ -27,6 +27,14 @@ pub(super) fn resolve<B>(
         .cloned()
 }
 
+/// Whether this request calls the op with this key.
+pub(super) fn is_op<B>(request: &Request<B>, key: &str) -> bool {
+    rpc_op_id(request.uri().path()) == Some(key)
+        || request.extensions().get::<MatchedPath>().is_some_and(|m| {
+            rest_candidates(request.method(), m.as_str()).any(|candidate| candidate == key)
+        })
+}
+
 /// The `op_id` of `.../rpc/{op_id}`; never `batch` or a subscribe path.
 fn rpc_op_id(path: &str) -> Option<&str> {
     let mut segments = path.rsplit('/');

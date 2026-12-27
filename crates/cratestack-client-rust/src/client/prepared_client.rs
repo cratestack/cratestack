@@ -141,6 +141,7 @@ impl<C: HttpClientCodec> CratestackClient<C> {
             index,
             send_compact: false,
             selector: cratestack_core::ContractSelector::of(&call.contract).to_header_value(),
+            packed: None,
         };
         let plain_accept = if self.is_sealed() {
             self.codec.payload_accept()

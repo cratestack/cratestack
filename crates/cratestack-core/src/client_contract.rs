@@ -43,6 +43,7 @@ mod lock;
 mod lock_date;
 mod lock_ops;
 mod lock_prune;
+mod lock_shapes;
 mod ops;
 mod owned;
 mod project;
@@ -68,6 +69,8 @@ mod tests_lock;
 mod tests_lock_dates;
 #[cfg(test)]
 mod tests_lock_format;
+#[cfg(test)]
+mod tests_lock_shapes;
 #[cfg(test)]
 mod tests_ops;
 #[cfg(test)]

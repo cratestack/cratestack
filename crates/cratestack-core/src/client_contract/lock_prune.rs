@@ -24,7 +24,10 @@ impl ContractLock {
         let entries = self
             .generations
             .iter_mut()
-            .filter_map(|g| g.ops.remove(key))
+            .filter_map(|g| {
+                g.shapes.remove(key);
+                g.ops.remove(key)
+            })
             .count();
         self.settle(entries, 0)
     }
@@ -52,12 +55,15 @@ impl ContractLock {
     /// Remove the one generation whose client contract digest starts with
     /// `prefix` (at least 8 hex digits).
     pub fn prune_generation(&mut self, prefix: &str) -> Result<Pruned, LockError> {
-        let matching: Vec<&str> = self
+        // Two generations of one contract differ in their wire shapes only, and
+        // no prefix tells them apart: they go together.
+        let matching: std::collections::BTreeSet<&str> = self
             .generations
             .iter()
             .map(|g| g.client_contract.as_str())
             .filter(|hex| prefix.len() >= 8 && hex.starts_with(prefix))
             .collect();
+        let matching: Vec<&str> = matching.into_iter().collect();
         match matching.as_slice() {
             [one] => {
                 let one = (*one).to_owned();
@@ -95,6 +101,12 @@ impl ContractLock {
             .iter()
             .flat_map(|g| g.ops.values())
             .collect();
+        let shapes: std::collections::BTreeSet<&String> = self
+            .generations
+            .iter()
+            .flat_map(|g| g.shapes.values())
+            .collect();
+        self.shapes.retain(|hex, _| shapes.contains(hex));
         let stored = self.contracts.len();
         self.contracts.retain(|hex, _| referenced.contains(hex));
         Pruned {

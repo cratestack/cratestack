@@ -23,7 +23,6 @@ pub mod int_width;
 pub mod internal_attribute;
 pub mod mcp;
 pub mod model;
-mod packed;
 pub mod positions;
 pub mod postgres_version;
 pub mod procedure;
@@ -79,7 +78,6 @@ pub use mcp::{MCP_MAX_PAGE_SIZE, McpConfig, McpName, ModelMcpExposure, Procedure
 pub use model::{
     Attribute, EnumDecl, EnumVariant, Field, MixinDecl, Model, TypeArity, TypeDecl, TypeRef,
 };
-pub use packed::PACKED_NOT_SERVED;
 pub use positions::without_source_positions;
 pub use procedure::{Procedure, ProcedureArg, ProcedureKind};
 pub use query::{QUERY_SQL_ATTRIBUTE, Query, scan_sql_placeholders};
@@ -232,9 +230,9 @@ pub struct Schema {
     /// `transport rpc packed` / `transport rest packed`: the schema switches
     /// packed on. Only the main file may write it, like the rest of the
     /// `transport` line. `cratestack check` then asks every operation that
-    /// answers a list to say `@share` or `@no_share`. Nothing serves packed
-    /// yet, so the macros and generators refuse such a schema
-    /// ([`Schema::refuse_packed`]). Absent from a schema's digest unless set.
+    /// answers a list to say `@share` or `@no_share`. The generated server
+    /// then serves packed beside the other types, and the generated Rust client
+    /// has `with_packed`. Absent from a schema's digest unless set.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub packed: bool,
     /// Opt-in framework/database capabilities this schema declared via

@@ -38,17 +38,24 @@ pub(super) fn compose_server_schema(
         Ok(parsed) => parsed,
         Err(error) => return error,
     };
-    let (schema_sha_consts, lock_track, key_tables) = match contracts {
+    let (schema_sha_consts, lock_track, key_tables, packed_shapes) = match contracts {
         None => (
             schema_sha_consts,
             quote! {},
             super::server_key_tables::build(&schema, None, &[]),
+            super::packed_shapes::emit_server(&schema, None),
         ),
         Some(lock_path) => match super::lock_arg::accepted_from_lock(lock_path, &schema) {
             Ok((table, track, lock)) => {
                 let tables =
                     super::server_key_tables::build(&schema, Some((&lock, lock_path)), &table);
-                (schema_sha_consts.with_accepted(table), track, tables)
+                let shapes = super::packed_shapes::emit_server(&schema, Some(&lock));
+                (
+                    schema_sha_consts.with_accepted(table),
+                    track,
+                    tables,
+                    shapes,
+                )
             }
             Err(error) => return error.to_compile_error().into(),
         },
@@ -288,6 +295,7 @@ pub(super) fn compose_server_schema(
                 #subscription_frames
                 #resumable_streams
                 #key_tables
+                #packed_shapes
                 #lock_track
                 pub const MIXINS: &[&str] = &[#(#mixin_names),*];
                 pub const MODELS: &[&str] = &[#(#model_names),*];

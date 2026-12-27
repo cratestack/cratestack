@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use reqwest::header::{CONTENT_TYPE, HeaderMap, HeaderName, HeaderValue};
 
-use super::compact_json;
+use super::{compact_json, packed};
 use cratestack_codec_cbor::CborSeqChunkDecoder;
 use cratestack_codec_cbor::compact::{cbor_from_compact, cbor_to_compact};
 use cratestack_core::CratestackError;
@@ -51,6 +51,9 @@ impl CompactCall {
         plain_accept: &str,
         seq_only: bool,
     ) -> Prepared {
+        if let Some(shape) = &self.packed {
+            return packed::prepare(shape, self.send_compact, body, content_type);
+        }
         let accept = self.accept(plain_accept, seq_only);
         let (body, content_type) = match body {
             Some(named) if self.send_compact => match self.encode_request(content_type, &named) {
@@ -94,6 +97,11 @@ impl CompactCall {
             return Ok(response);
         }
         let content_type = header(&response.headers, "content-type").unwrap_or_default();
+        if let Some(shape) = &self.packed {
+            let packed = packed::open(shape, &content_type, &mut response)?;
+            self.state.set_compact(&self.op, packed);
+            return Ok(response);
+        }
         let Some(plain) = plain_media_type_for(content_type.split(';').next().unwrap_or("").trim())
         else {
             self.state.set_compact(&self.op, false);
@@ -129,9 +137,10 @@ impl CompactCall {
     }
 
     /// A non-2xx answer: a `415` says the server cannot read compact
-    /// bodies (any more), so this op goes back to named requests.
+    /// bodies (any more), so this op goes back to named requests. So does the
+    /// `426` a server gives to a shape it does not serve.
     pub(crate) fn note_failure(&self, status: u16) {
-        if status == 415 {
+        if status == 415 || (status == 426 && self.packed.is_some()) {
             self.state.set_compact(&self.op, false);
         }
     }
@@ -166,7 +175,7 @@ impl CompactCall {
     }
 }
 
-fn header(headers: &[RuntimeHeader], name: &str) -> Option<String> {
+pub(super) fn header(headers: &[RuntimeHeader], name: &str) -> Option<String> {
     headers
         .iter()
         .find(|entry| entry.name.eq_ignore_ascii_case(name))

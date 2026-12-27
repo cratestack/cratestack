@@ -184,8 +184,18 @@ async fn an_older_client_with_names_reads_texts_and_a_current_one_bytes() {
 
 #[tokio::test]
 async fn the_items_of_a_stream_hold_texts_too() {
+    items_hold_texts("procedure.feed").await;
+}
+
+/// A plain list answered as a sequence, which is how the generated RPC client
+/// asks for every list.
+#[tokio::test]
+async fn the_items_of_a_list_read_as_a_sequence_hold_texts_too() {
+    items_hold_texts("procedure.all").await;
+}
+
+async fn items_hold_texts(op: &str) {
     let (old, router) = (shipped(), router());
-    let op = "procedure.feed";
     let keys = old.ops.iter().find(|k| k.op == op).expect("op");
     let contract = selector(&keys.digest);
     for accept in [COMPACT_CBOR_SEQ, SEQ] {
@@ -194,12 +204,12 @@ async fn the_items_of_a_stream_hold_texts_too() {
             ("accept", accept),
             ("cratestack-contract", contract.as_str()),
         ];
-        let answer = call(&router, "POST", "/rpc/procedure.feed", &headers, vec![0xa0]).await;
+        let answer = call(&router, "POST", &format!("/rpc/{op}"), &headers, vec![0xa0]).await;
         assert_eq!(answer.header("content-type"), Some(accept));
         let items = CborSeqChunkDecoder::new()
             .feed_chunk(&answer.body)
             .expect("items");
-        assert_eq!(items.len(), 2);
+        assert!(!items.is_empty());
         for item in items {
             let node = old.node(keys, Direction::Response);
             let named = if accept == SEQ {

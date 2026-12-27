@@ -126,7 +126,8 @@ where
                 .headers()
                 .get(header::CONTENT_TYPE)
                 .and_then(|v| v.to_str().ok())
-                .map(|s| s.to_owned());
+                .map(|s| s.to_owned())
+                .map(|media| super::hash::typed(media, req.headers()));
 
             // Buffer the request body so we can both hash it and replay
             // it into the inner handler.

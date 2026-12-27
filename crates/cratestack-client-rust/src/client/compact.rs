@@ -25,12 +25,14 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
+use cratestack_codec_cbor::packed::Shape;
 use cratestack_core::compact::{Direction, KeyNode, KeyTables};
 use cratestack_core::{ContractSelector, OpContracts};
 use reqwest::Method;
 
 use crate::client::compact_start::{CompactStart, Pins};
 use crate::client::core::CratestackClient;
+use crate::client::packed::PackedShapes;
 use crate::codec::HttpClientCodec;
 use crate::error::{ClientError, HeaderPair};
 
@@ -48,6 +50,8 @@ pub(crate) struct CompactClient {
     pub(crate) idempotent: Mutex<Pins>,
     /// When request bodies start going out compact ([`CompactStart`]).
     pub(crate) start: CompactStart,
+    /// The wire shape of each op, when packed is on.
+    pub(crate) shapes: PackedShapes,
 }
 
 impl CompactClient {
@@ -73,6 +77,7 @@ impl CompactClient {
             compact_ops: Mutex::default(),
             idempotent: Mutex::default(),
             start: CompactStart::Adaptive,
+            shapes: PackedShapes::default(),
         }
     }
 
@@ -127,6 +132,8 @@ pub(crate) struct CompactCall {
     pub(crate) index: usize,
     pub(crate) send_compact: bool,
     pub(crate) selector: String,
+    /// The shape this call is packed by, instead of compact keys.
+    pub(crate) packed: Option<Arc<Shape>>,
 }
 
 impl<C> CratestackClient<C>
@@ -190,6 +197,7 @@ where
             index,
             send_compact,
             selector,
+            packed: None,
         })
     }
 }

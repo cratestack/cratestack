@@ -130,6 +130,7 @@ pub(super) fn compose_client_schema(
         };
 
         let key_tables = super::client_key_tables::emit(&schema);
+        let packed_shapes = super::packed_shapes::emit_client(&schema);
         let expanded = quote! {
             pub mod cratestack_schema {
                 pub const SCHEMA_PATH: &str = #schema_relative;
@@ -145,6 +146,7 @@ pub(super) fn compose_client_schema(
                 /// rejects. See issue #178.
                 #schema_sha_consts
                 #key_tables
+                #packed_shapes
                 pub const MODELS: &[&str] = &[#(#model_names),*];
                 pub const TYPES: &[&str] = &[#(#type_names),*];
                 pub const ENUMS: &[&str] = &[#(#enum_names),*];

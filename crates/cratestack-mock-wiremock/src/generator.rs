@@ -17,9 +17,6 @@ pub fn generate_package(
     schema: &Schema,
     config: &WireMockGeneratorConfig,
 ) -> Result<GeneratedWireMockPackage, WireMockGeneratorError> {
-    if let Err(message) = schema.refuse_packed() {
-        return Err(WireMockGeneratorError::PackedNotServed(message.to_owned()));
-    }
     // Same guard, same shared message, as `generate-typescript`/
     // `generate-dart` (cratestack#590) — schema-wide and up front,
     // before any file is generated, matching those two generators'
