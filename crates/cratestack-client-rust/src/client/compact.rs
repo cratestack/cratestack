@@ -1,7 +1,6 @@
 //! Compact wire keys, client side (`docs/design/compact-wire-keys.md`, proposal C).
-//! Opt-in: [`with_compact_keys`](CratestackClient::with_compact_keys).
-//!
-//! With it on, every call the client can name an op for sends `Accept: <compact>, <plain>`
+//! Opt-in: [`with_compact_keys`](CratestackClient::with_compact_keys). With it on, every call
+//! the client can name an op for sends `Accept: <compact>, <plain>`
 //! and `Cratestack-Contract`, and a compact response is turned back into named bytes before
 //! the normal decode. A request goes out compact only once a response for that op came back
 //! compact, so an old server is never sent a body it cannot read. `/rpc/batch` stays named.
