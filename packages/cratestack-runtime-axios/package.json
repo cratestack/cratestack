@@ -38,7 +38,7 @@
     "lint": "biome check ."
   },
   "peerDependencies": {
-    "axios": "^1.22.0"
+    "axios": "^1.23.0"
   },
   "peerDependenciesMeta": {
     "axios": {
@@ -46,8 +46,8 @@
     }
   },
   "devDependencies": {
-    "axios": "^1.22.0",
-    "typescript": "^7.0.2",
+    "axios": "^1.23.0",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "engines": {
