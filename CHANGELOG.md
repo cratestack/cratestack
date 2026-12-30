@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.26.1 (2026-12-30)
+
 ### Additive: a `String` that becomes an enum without numbers keeps its older clients
 
 **Additive; no digest, no key table and no body of an existing schema changes.** The contract classifier (`cratestack contract check`, `contract lock`, `contracts = "..."`) counts one more retype as compatible: a `String` that is now an enum without numbers, of the same arity, as an argument, a return type or a field of a `type`, at any depth of a list or a `Page`. In a packed body such a value takes a few bits instead of its text, and until now the change cut off every older client of the op.
