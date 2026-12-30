@@ -1,0 +1,468 @@
+{
+  "format": 1,
+  "domain": "cratestack/op-contract/v1",
+  "contracts": {
+    "b4f4471b8d79287bf48bf6e4950b3a733779ad086d6e656083f253c5c89c5511": {
+      "closure": {
+        "enums": [
+          {
+            "name": "Kind",
+            "variants": [
+              "zebra",
+              "apple"
+            ]
+          },
+          {
+            "name": "State",
+            "variants": [
+              "open",
+              "closed"
+            ]
+          }
+        ],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "kind",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Kind"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "past",
+                "ty": {
+                  "arity": "list",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "State"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "state",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "State"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.one",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "kind",
+            "ty": {
+              "arity": "required",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "Kind"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "query",
+        "name": "one",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "b7e4c99dd468f3d5e945595d5a7239dc24e356fd4c5a48b00968cbeece301da5": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "kind",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "past",
+                "ty": {
+                  "arity": "list",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "state",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.one",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [
+          {
+            "name": "kind",
+            "ty": {
+              "arity": "required",
+              "generic_args": [],
+              "ident_args": [],
+              "int_args": [],
+              "name": "String"
+            }
+          }
+        ],
+        "attributes": [],
+        "kind": "query",
+        "name": "one",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "c64b0cafc62ef3152a2b9ad6a328e9f64c2c3ad4d8d28de8a76223f065dc4da8": {
+      "closure": {
+        "enums": [
+          {
+            "name": "Kind",
+            "variants": [
+              "zebra",
+              "apple"
+            ]
+          }
+        ],
+        "models": [],
+        "types": [],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.bare",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [],
+        "attributes": [],
+        "kind": "query",
+        "name": "bare",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Kind"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "cfd210ca0b91715ad9714eafd09fd17a7dc90cb664d6226e57a1ab5943ae2cf7": {
+      "closure": {
+        "enums": [
+          {
+            "name": "Kind",
+            "variants": [
+              "zebra",
+              "apple"
+            ]
+          },
+          {
+            "name": "State",
+            "variants": [
+              "open",
+              "closed"
+            ]
+          }
+        ],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "kind",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "Kind"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "past",
+                "ty": {
+                  "arity": "list",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "State"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "state",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "State"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.all",
+      "kind": "sequence",
+      "model": null,
+      "procedure": {
+        "args": [],
+        "attributes": [],
+        "kind": "query",
+        "name": "all",
+        "return_type": {
+          "arity": "list",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "fcc1ffe0fbecfed99a05504893b9654ba3ff02dc7e5d0cb695933c1c09496cf6": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [
+          {
+            "fields": [
+              {
+                "attributes": [],
+                "name": "kind",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "past",
+                "ty": {
+                  "arity": "list",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "state",
+                "ty": {
+                  "arity": "optional",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              },
+              {
+                "attributes": [],
+                "name": "title",
+                "ty": {
+                  "arity": "required",
+                  "generic_args": [],
+                  "ident_args": [],
+                  "int_args": [],
+                  "name": "String"
+                }
+              }
+            ],
+            "name": "Note"
+          }
+        ],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.all",
+      "kind": "sequence",
+      "model": null,
+      "procedure": {
+        "args": [],
+        "attributes": [],
+        "kind": "query",
+        "name": "all",
+        "return_type": {
+          "arity": "list",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "Note"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    },
+    "ff66105777a20946525beb8121a574d6cb6017dca17e877b01eb25e99958707a": {
+      "closure": {
+        "enums": [],
+        "models": [],
+        "types": [],
+        "views": []
+      },
+      "events": null,
+      "key": "procedure.bare",
+      "kind": "unary",
+      "model": null,
+      "procedure": {
+        "args": [],
+        "attributes": [],
+        "kind": "query",
+        "name": "bare",
+        "return_type": {
+          "arity": "required",
+          "generic_args": [],
+          "ident_args": [],
+          "int_args": [],
+          "name": "String"
+        }
+      },
+      "transport": "rpc",
+      "verb": "query"
+    }
+  },
+  "shapes": {
+    "1ef15c788e94ba653b67e281a6fa0b04000be2ff64051c5878f72fa529c8a0f4": "{\"key\":\"procedure.bare\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":\"String\",\"selectable\":false,\"structs\":[[[],[]]]}",
+    "270f0b345ae1bbaa0dfe140ebcafce62877f7fcef088d9eccf25aa2e3433d145": "{\"key\":\"procedure.all\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"kind\",\"String\"],[\"past\",[\"list\",\"String\"]],[\"state\",[\"opt\",\"String\"]],[\"title\",\"String\"]],[]]]}",
+    "89010ac117b7bb9af815d3366860f1e715849c9ebe53e3c7d828f70d5673e329": "{\"key\":\"procedure.all\",\"kind\":\"sequence\",\"request\":[\"struct\",0],\"response\":[\"list\",[\"struct\",1]],\"selectable\":false,\"structs\":[[[],[]],[[[\"kind\",[\"enum\",[\"apple\",\"zebra\"]]],[\"past\",[\"list\",[\"enum\",[\"closed\",\"open\"]]]],[\"state\",[\"opt\",[\"enum\",[\"closed\",\"open\"]]]],[\"title\",\"String\"]],[]]]}",
+    "9549b79b35eede4c12f3528a61ee11b19de2a1cbcb2526d6fd2d463ad4b4f233": "{\"key\":\"procedure.bare\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"enum\",[\"apple\",\"zebra\"]],\"selectable\":false,\"structs\":[[[],[]]]}",
+    "a439a5d5e01d218950e5e4594ebac9e8584d81b920c4f03dbcad718bde2767a8": "{\"key\":\"procedure.one\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"kind\",[\"enum\",[\"apple\",\"zebra\"]]]],[]],[[[\"kind\",[\"enum\",[\"apple\",\"zebra\"]]],[\"past\",[\"list\",[\"enum\",[\"closed\",\"open\"]]]],[\"state\",[\"opt\",[\"enum\",[\"closed\",\"open\"]]]],[\"title\",\"String\"]],[]]]}",
+    "b726d0ca639689f4f35991e10e1ceafb153d574beed23fe41e2ba25378da7b1b": "{\"key\":\"procedure.one\",\"kind\":\"unary\",\"request\":[\"struct\",0],\"response\":[\"struct\",1],\"selectable\":false,\"structs\":[[[[\"kind\",\"String\"]],[]],[[[\"kind\",\"String\"],[\"past\",[\"list\",\"String\"]],[\"state\",[\"opt\",\"String\"]],[\"title\",\"String\"]],[]]]}"
+  },
+  "generations": [
+    {
+      "client_contract": "601f15227e7e8a8c0e00a7cf6422f3419aa557d7017f30bbb1ce44a4bbc9eb1b",
+      "locked_at": "2026-12-30",
+      "note": "installed app",
+      "ops": {
+        "procedure.all": "fcc1ffe0fbecfed99a05504893b9654ba3ff02dc7e5d0cb695933c1c09496cf6",
+        "procedure.bare": "ff66105777a20946525beb8121a574d6cb6017dca17e877b01eb25e99958707a",
+        "procedure.one": "b7e4c99dd468f3d5e945595d5a7239dc24e356fd4c5a48b00968cbeece301da5"
+      },
+      "shapes": {
+        "procedure.all": "270f0b345ae1bbaa0dfe140ebcafce62877f7fcef088d9eccf25aa2e3433d145",
+        "procedure.bare": "1ef15c788e94ba653b67e281a6fa0b04000be2ff64051c5878f72fa529c8a0f4",
+        "procedure.one": "b726d0ca639689f4f35991e10e1ceafb153d574beed23fe41e2ba25378da7b1b"
+      }
+    },
+    {
+      "client_contract": "82ef9c67609e4da7922947932822f7bf8872f9a9e9bc570c161579cd363b09a8",
+      "locked_at": "2026-12-30",
+      "note": "enums",
+      "ops": {
+        "procedure.all": "cfd210ca0b91715ad9714eafd09fd17a7dc90cb664d6226e57a1ab5943ae2cf7",
+        "procedure.bare": "c64b0cafc62ef3152a2b9ad6a328e9f64c2c3ad4d8d28de8a76223f065dc4da8",
+        "procedure.one": "b4f4471b8d79287bf48bf6e4950b3a733779ad086d6e656083f253c5c89c5511"
+      },
+      "shapes": {
+        "procedure.all": "89010ac117b7bb9af815d3366860f1e715849c9ebe53e3c7d828f70d5673e329",
+        "procedure.bare": "9549b79b35eede4c12f3528a61ee11b19de2a1cbcb2526d6fd2d463ad4b4f233",
+        "procedure.one": "a439a5d5e01d218950e5e4594ebac9e8584d81b920c4f03dbcad718bde2767a8"
+      }
+    }
+  ]
+}

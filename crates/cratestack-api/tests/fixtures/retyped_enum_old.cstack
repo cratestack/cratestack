@@ -1,0 +1,25 @@
+// A `String` that became an enum (old side), for `tests/retyped_enum.rs`: an
+// installed client keeps reading the names.
+
+transport rpc packed
+
+datasource db {
+  provider = "none"
+}
+
+type Note {
+  kind String
+  state String?
+  past String[]
+  title String
+}
+
+procedure one(kind: String): Note
+  @allow(auth() != null || auth() == null)
+
+procedure all(): Note[]
+  @share
+  @allow(auth() != null || auth() == null)
+
+procedure bare(): String
+  @allow(auth() != null || auth() == null)

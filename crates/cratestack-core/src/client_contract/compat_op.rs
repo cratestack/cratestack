@@ -3,7 +3,8 @@
 
 use std::collections::BTreeSet;
 
-use super::owned::{Arg, OpContract, TypeRef};
+use super::compat_ty::{reads_as, widens};
+use super::owned::{Arg, Closure, OpContract, TypeRef};
 
 /// The declarations reachable from the op's input roots and from its output
 /// roots, taken over both contracts (the wider of the two views decides).
@@ -62,38 +63,6 @@ pub(super) fn show(ty: &TypeRef) -> String {
     }
 }
 
-/// `old` is required and `new` is the same type, optional.
-pub(super) fn widens(old: &TypeRef, new: &TypeRef) -> bool {
-    old.arity == "required"
-        && new.arity == "optional"
-        && old.name == new.name
-        && old.generic_args == new.generic_args
-        && old.ident_args == new.ident_args
-        && old.int_args == new.int_args
-}
-
-/// `new` is `old`, or a text that became a type whose text it was: a `String`
-/// that is now a `Uuid` or a `DateTime`, at any depth of a list or a `Page`.
-/// Both read the old text, and a server writes them as text for the old
-/// contract (`KeyTables::add_locked_contract`). A value that is no such text
-/// is refused by the decoder and never changes its meaning.
-pub(super) fn reads_as(old: &TypeRef, new: &TypeRef) -> bool {
-    old.arity == new.arity
-        && old.ident_args == new.ident_args
-        && old.int_args == new.int_args
-        && (old.name == new.name || is_retyped_text(old, new))
-        && old.generic_args.len() == new.generic_args.len()
-        && old
-            .generic_args
-            .iter()
-            .zip(&new.generic_args)
-            .all(|(old, new)| reads_as(old, new))
-}
-
-fn is_retyped_text(old: &TypeRef, new: &TypeRef) -> bool {
-    old.name == "String" && matches!(new.name.as_str(), "Uuid" | "DateTime")
-}
-
 fn same<T: PartialEq + std::fmt::Debug>(what: &str, old: &T, new: &T, reasons: &mut Vec<String>) {
     if old != new {
         reasons.push(format!("{what} changed from {old:?} to {new:?}"));
@@ -101,6 +70,7 @@ fn same<T: PartialEq + std::fmt::Debug>(what: &str, old: &T, new: &T, reasons: &
 }
 
 pub(super) fn op(old: &OpContract, new: &OpContract, reasons: &mut Vec<String>) {
+    let now = &new.closure;
     same("the transport", &old.transport, &new.transport, reasons);
     same("the op key", &old.key, &new.key, reasons);
     same("the op kind", &old.kind, &new.kind, reasons);
@@ -112,7 +82,7 @@ pub(super) fn op(old: &OpContract, new: &OpContract, reasons: &mut Vec<String>) 
         (Some(old), Some(new)) => {
             same("the procedure name", &old.name, &new.name, reasons);
             same("the procedure kind", &old.kind, &new.kind, reasons);
-            if !reads_as(&old.return_type, &new.return_type) {
+            if !reads_as(&old.return_type, &new.return_type, now) {
                 reasons.push(format!(
                     "the return type changed from {} to {}",
                     show(&old.return_type),
@@ -120,7 +90,7 @@ pub(super) fn op(old: &OpContract, new: &OpContract, reasons: &mut Vec<String>) 
                 ));
             }
             attributes("the procedure", &old.attributes, &new.attributes, reasons);
-            args(&old.args, &new.args, reasons);
+            args(&old.args, &new.args, now, reasons);
         }
         _ => reasons.push("the op changed between a model op and a procedure".to_owned()),
     }
@@ -155,7 +125,7 @@ fn trust(attribute: &str) -> &'static str {
     }
 }
 
-fn args(old: &[Arg], new: &[Arg], reasons: &mut Vec<String>) {
+fn args(old: &[Arg], new: &[Arg], closure: &Closure, reasons: &mut Vec<String>) {
     for arg in old {
         let Some(now) = new.iter().find(|a| a.name == arg.name) else {
             reasons.push(format!(
@@ -164,7 +134,7 @@ fn args(old: &[Arg], new: &[Arg], reasons: &mut Vec<String>) {
             ));
             continue;
         };
-        if !reads_as(&arg.ty, &now.ty) && !widens(&arg.ty, &now.ty) {
+        if !reads_as(&arg.ty, &now.ty, closure) && !widens(&arg.ty, &now.ty) {
             reasons.push(format!(
                 "the argument `{}` changed from {} to {}",
                 arg.name,

@@ -40,6 +40,30 @@ fn a_string_may_become_a_uuid_or_a_date_time_outside_models() {
     });
 }
 
+/// An enum without numbers travels as the names the old side read and sent.
+#[test]
+fn a_string_may_become_an_enum_that_travels_as_its_names() {
+    let retype = |s: &mut crate::schema::Schema| type_mut(s, "Ping").fields[0].ty = ty("Tone");
+    compatible(PING, retype);
+    let mut now = base();
+    retype(&mut now);
+    let (old, new) = (contract(&base(), PING), contract(&now, PING));
+    assert!(!classify(&new, &old).is_compatible(), "never back");
+    breaking(PING, "changed from String to Tone", |s| {
+        retype(s);
+        for (at, variant) in enum_mut(s, "Tone").variants.iter_mut().enumerate() {
+            variant.ordinal = Some(at as i64 + 1);
+        }
+    });
+    // Not any name: a struct is no text.
+    breaking(PING, "changed from String to Paint", |s| {
+        type_mut(s, "Ping").fields[0].ty = ty("Paint");
+    });
+    breaking(CREATE, "changed from String to Tone", |s| {
+        s.models[0].fields[1].ty = ty("Tone");
+    });
+}
+
 /// `CursorPage` answers keep their names and have no table for the texts.
 #[test]
 fn a_new_uuid_in_a_cursor_page_is_breaking() {

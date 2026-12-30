@@ -4,15 +4,23 @@
 
 use super::attrs::attribute_name;
 use super::compat_enum::enum_decl;
-use super::compat_op::{Directions, attributes, reads_as, show, widens};
-use super::owned::{Decl, Field, Kind, OpContract};
+use super::compat_op::{Directions, attributes, show};
+use super::compat_ty::{reads_as, widens};
+use super::owned::{Closure, Decl, Field, Kind, OpContract};
 
 pub(super) fn closure(old: &OpContract, new: &OpContract, reasons: &mut Vec<String>) {
     let dirs = Directions::new(old, new);
     for kind in Kind::ALL {
         for was in old.closure.decls(kind) {
             match new.closure.decls(kind).iter().find(|d| d.name == was.name) {
-                Some(now) => decl(kind, was, now, &dirs, old.model.as_deref(), reasons),
+                Some(now) => decl(
+                    kind,
+                    was,
+                    now,
+                    &dirs,
+                    (old.model.as_deref(), &new.closure),
+                    reasons,
+                ),
                 None => reasons.push(format!(
                     "the {} `{}` left the op's contract",
                     kind.word(),
@@ -34,7 +42,7 @@ fn decl(
     old: &Decl,
     new: &Decl,
     dirs: &Directions,
-    op_model: Option<&str>,
+    (op_model, closure): (Option<&str>, &Closure),
     reasons: &mut Vec<String>,
 ) {
     let name = format!("{} `{}`", kind.word(), old.name);
@@ -46,7 +54,7 @@ fn decl(
                 let same = match kind {
                     // A model's field is also a column and a filter (`id__startsWith`).
                     Kind::Model | Kind::View => was.ty == now.ty,
-                    Kind::Type => reads_as(&was.ty, &now.ty),
+                    Kind::Type => reads_as(&was.ty, &now.ty, closure),
                 };
                 field(&at, was, now, same, dirs.input_only(&old.name), reasons);
             }
