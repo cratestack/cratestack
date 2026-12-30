@@ -38,6 +38,7 @@ mod compat;
 mod compat_decl;
 mod compat_enum;
 mod compat_op;
+mod compat_ty;
 mod frames_table;
 mod lock;
 mod lock_date;

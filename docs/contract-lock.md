@@ -89,6 +89,8 @@ hand-edited lock is an error, never a pass (cratestack#1123).
 
 A `String` may become a `Uuid` or a `DateTime` (same arity, on an argument, a return type or a field of a `type`) without losing the clients that are locked: `check` accepts it. Lock the contract with `String` first, then change the type, then lock again. A CBOR client whose `Cratestack-Contract` names the older contract still gets the hyphenated text of a `Uuid`, and one that sends no such header gets 16 bytes. The change stays breaking on a `model` or a `view`.
 
+A `String` may become an enum without numbers under the same rules. Its values travel as their names, so an older client goes on reading and sending text, in every encoding. A text that the enum does not have is refused with a 400, so list every value that older clients send. An enum with numbers (`open = 1`) stays breaking, because the numbers are no text.
+
 ## Related
 
 - [`cratestack-cli` README](../crates/cratestack-cli/README.md)

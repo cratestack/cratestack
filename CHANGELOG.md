@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Additive: a `String` that becomes an enum without numbers keeps its older clients
+
+**Additive; no digest, no key table and no body of an existing schema changes.** The contract classifier (`cratestack contract check`, `contract lock`, `contracts = "..."`) counts one more retype as compatible: a `String` that is now an enum without numbers, of the same arity, as an argument, a return type or a field of a `type`, at any depth of a list or a `Page`. In a packed body such a value takes a few bits instead of its text, and until now the change cut off every older client of the op.
+
+- **On the wire.** The enum travels as its variant names, so an older client reads and sends the texts it always did, in JSON, in CBOR with names or compact keys, and packed in its own shape. A text the enum does not have is refused by the decoder with a 400 before the procedure runs.
+- **Still breaking:** an enum with numbers, the way back from an enum to a `String`, a changed arity, and the retype on a `model` or a `view`.
+- **Tests:** `crates/cratestack-api/tests/retyped_enum.rs` (one schema before and after, across a lock: packed, compact and named clients; a text that the enum lacks), `crates/cratestack-core/src/client_contract/tests_compat_retype.rs`.
+- **Companions:** `docs/contract-lock.md` here.
+
 ## 0.26.0 (2026-12-27)
 
 ### Additive: packed bodies are served, and the generated Rust client speaks them

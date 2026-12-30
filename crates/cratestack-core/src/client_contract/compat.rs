@@ -41,12 +41,13 @@
 //!   ignores keys it does not know;
 //! - one retype is allowed in both directions, for an argument, a return
 //!   type and a field of a `type` (never a model or a view, whose fields are
-//!   columns and filters too): a `String` that
-//!   became a `Uuid` or a `DateTime`, of the same arity. Both decode the text
-//!   an old client sends, and the server writes a `Uuid` as text for a
-//!   contract that says `String` (`KeyTables::add_locked_contract`). It is
-//!   refused for an op whose contract names `CursorPage`: those answers have
-//!   no key table that could say where the texts are;
+//!   columns and filters too): a `String` that became a `Uuid`, a `DateTime`
+//!   or an enum without numbers, of the same arity. Each decodes the text an
+//!   old client sends; an enum's name is a text on the wire, and the server
+//!   writes a `Uuid` as text for a contract that says `String`
+//!   (`KeyTables::add_locked_contract`). A `Uuid` is refused for an op whose
+//!   contract names `CursorPage`: those answers have no key table that could
+//!   say where the texts are;
 //! - enums keep their variants in order; variants may be appended to an
 //!   enum that is input-only.
 //!
