@@ -1,5 +1,10 @@
 ## Unreleased
 
+## 0.26.1 (2026-12-30)
+
+- No functional changes. Version kept in lockstep with the CrateStack
+  workspace, which every published CrateStack artifact shares.
+
 ## 0.26.0 (2026-12-27)
 
 The Dart package's own code did not change; its version stays in lockstep with the
